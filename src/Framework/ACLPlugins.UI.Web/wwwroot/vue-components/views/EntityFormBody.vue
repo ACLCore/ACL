@@ -242,28 +242,25 @@ export default {
   },
   computed: {
     computedGridColumns() {
-      const raw = this.uiConfig && (this.uiConfig.columnDefinitions || this.uiConfig.ColumnDefinitions);
+      const raw = this.uiConfig?.columnDefinitions;
       if (raw) return this.normalizeGridTemplate(raw);
-      const cols = this.uiConfig.formColumns || this.uiConfig.FormColumns || 2;
+      const cols = this.uiConfig.formColumns || 2;
       return `repeat(${cols}, 1fr)`;
     },
     computedFormProps() {
-      let rawProps = this.uiConfig.detailProperties || this.uiConfig.DetailProperties;
+      let rawProps = this.uiConfig.detailProperties;
       if (!rawProps || rawProps.length === 0) {
-        rawProps = this.uiConfig.listProperties || this.uiConfig.ListProperties || this.uiConfig.properties || this.uiConfig.Properties || [];
+        rawProps = this.uiConfig.listProperties || this.uiConfig.properties || [];
       }
       const auditNames = new Set(['createdby', 'createdat', 'updatedby', 'updatedat', 'isdeleted', 'deletedat', 'deletedby']);
-      return rawProps.filter(p => {
-        const name = (p.propertyName || p.PropertyName || '').toLowerCase();
-        return !auditNames.has(name);
-      });
+      return rawProps.filter(p => !auditNames.has((p.propertyName || '').toLowerCase()));
     },
     formGroups() {
       const props = this.computedFormProps;
-      const groupMetaList = this.uiConfig.groups || this.uiConfig.Groups || [];
+      const groupMetaList = this.uiConfig.groups || [];
       const defaultRawStyle = this.uiConfig.defaultGroupStyle !== undefined
         ? this.uiConfig.defaultGroupStyle
-        : (this.uiConfig.DefaultGroupStyle !== undefined ? this.uiConfig.DefaultGroupStyle : 'Line');
+        : 'Line';
 
       const normalizeStyleName = (s) => {
         if (s == null) return 'line';
@@ -276,7 +273,7 @@ export default {
       };
       const defaultStyle = normalizeStyleName(defaultRawStyle);
 
-      const hasAnyGroup = props.some(p => p.group || p.Group);
+      const hasAnyGroup = props.some(p => p.group);
       if (!hasAnyGroup) {
         return [{
           name: null,
@@ -294,35 +291,32 @@ export default {
       let currentGroup = null;
 
       props.forEach(p => {
-        const gName = p.group || p.Group || '';
+        const gName = p.group || '';
         if (!currentGroup || currentGroup.name !== gName) {
-          const matchedMeta = groupMetaList.find(g => (g.name || g.Name) === gName) || {};
-          const propStyle = p.groupStyle || p.GroupStyle;
+          const matchedMeta = groupMetaList.find(g => g.name === gName) || {};
           const rawStyle = matchedMeta.style !== undefined
             ? matchedMeta.style
-            : (matchedMeta.Style !== undefined ? matchedMeta.Style : (propStyle || defaultStyle));
+            : (p.groupStyle || defaultStyle);
           const style = normalizeStyleName(rawStyle);
 
           let groupGrid = null;
-          const groupColDefs = matchedMeta.columnDefinitions || matchedMeta.ColumnDefinitions;
-          const groupFormCols = matchedMeta.formColumns || matchedMeta.FormColumns;
-          if (groupColDefs) {
-            groupGrid = this.normalizeGridTemplate(groupColDefs);
-          } else if (groupFormCols) {
-            groupGrid = `repeat(${groupFormCols}, 1fr)`;
+          if (matchedMeta.columnDefinitions) {
+            groupGrid = this.normalizeGridTemplate(matchedMeta.columnDefinitions);
+          } else if (matchedMeta.formColumns) {
+            groupGrid = `repeat(${matchedMeta.formColumns}, 1fr)`;
           }
 
-          const collapsible = !!(matchedMeta.collapsible || matchedMeta.Collapsible);
-          const defaultCollapsed = !!(matchedMeta.defaultCollapsed || matchedMeta.DefaultCollapsed);
+          const collapsible = !!matchedMeta.collapsible;
+          const defaultCollapsed = !!matchedMeta.defaultCollapsed;
 
           currentGroup = {
             name: gName,
             style, // 'groupbox', 'card', 'line', 'divider', 'plain'
             collapsible,
             defaultCollapsed,
-            description: matchedMeta.description || matchedMeta.Description || '',
-            customClass: matchedMeta.customClass || matchedMeta.CustomClass || '',
-            customStyle: matchedMeta.customStyle || matchedMeta.CustomStyle || '',
+            description: matchedMeta.description || '',
+            customClass: matchedMeta.customClass || '',
+            customStyle: matchedMeta.customStyle || '',
             props: [],
             computedGridColumns: groupGrid || this.computedGridColumns
           };
@@ -345,9 +339,9 @@ export default {
         ...(this.uiConfig.queryProperties || [])
       ];
       all.forEach(p => {
-        const name = p.propertyName || p.PropertyName;
+        const name = p.propertyName;
         if (!name) return;
-        const label = p.label || p.Label || name;
+        const label = p.label || name;
         labels[name] = label;
         labels[name.charAt(0).toLowerCase() + name.slice(1)] = label;
       });
@@ -357,7 +351,7 @@ export default {
       return { ...(this.modelValue || {}), isNew: this.isNew };
     },
     computedFields() {
-      return this.uiConfig.computedFields || this.uiConfig.ComputedFields || [];
+      return this.uiConfig.computedFields || [];
     }
   },
   watch: {
@@ -395,9 +389,9 @@ export default {
     getItemStyle(prop, groupProps) {
       if (!prop) return {};
       const style = {};
-      let row = prop.row || prop.Row;
+      let row = prop.row;
       if (row && groupProps && groupProps.length > 0) {
-        const declaredRows = groupProps.map(p => p.row || p.Row).filter(r => r != null && r > 0);
+        const declaredRows = groupProps.map(p => p.row).filter(r => r != null && r > 0);
         if (declaredRows.length > 0) {
           const minRow = Math.min(...declaredRows);
           if (minRow > 1) {
@@ -405,9 +399,9 @@ export default {
           }
         }
       }
-      const col = prop.column || prop.Column || prop.col || prop.Col;
-      const colSpan = prop.colSpan || prop.ColSpan || ((prop.editorType === 'Memo' || prop.EditorType === 'Memo') ? 2 : 1);
-      const rowSpan = prop.rowSpan || prop.RowSpan || 1;
+      const col = prop.column || prop.col;
+      const colSpan = prop.colSpan || (prop.editorType === 'Memo' ? 2 : 1);
+      const rowSpan = prop.rowSpan || 1;
       if (row) style.gridRow = `${row} / span ${rowSpan}`;
       else if (rowSpan > 1) style.gridRow = `span ${rowSpan}`;
       if (col) style.gridColumn = `${col} / span ${colSpan}`;
@@ -415,7 +409,7 @@ export default {
       return style;
     },
     getPropName(prop) {
-      return prop ? (prop.propertyName || prop.PropertyName || '') : '';
+      return prop?.propertyName || '';
     },
     isPropVisible(prop) {
       if (!window.AclUiRules) return true;
@@ -441,7 +435,7 @@ export default {
       const version = this._editVersion = (this._editVersion || 0) + 1;
       const oldValue = this.getFieldValue(prop);
       const changed = JSON.stringify(oldValue) !== JSON.stringify(val);
-      const message = prop.confirmOnChange || prop.ConfirmOnChange;
+      const message = prop.confirmOnChange;
       const hasOld = oldValue !== null && oldValue !== undefined && oldValue !== '';
       if (message && hasOld && changed) {
         const accepted = window.HostUI?.confirmAsync
