@@ -1,4 +1,5 @@
 import { pickField } from './viewPageMode.js';
+import { normalizeMeta } from './normalizeMeta.js';
 
 // ==========================================================
 // 表格尺寸规范常量（集中统一管理，杜绝模板硬编码魔法数字）
@@ -66,26 +67,25 @@ export function normalizeEditorTypeKey(rawType) {
 
 
 /** 解析列的最小宽度（优先使用后端/自定义 MinWidth，其次走类型规范字典，最终走默认保底值） */
-export function resolveColumnMinWidth(col) {
-  const explicit = col?.minWidth ?? col?.MinWidth;
-  const num = Number(explicit);
+export function resolveColumnMinWidth(rawCol) {
+  const col = normalizeMeta(rawCol);
+  const num = Number(col?.minWidth);
   if (Number.isFinite(num) && num > 0) {
     return num;
   }
-  const rawType = col?.selection ? 'Selection' : (col?.editorType || col?.EditorType || '');
+  const rawType = col?.selection ? 'Selection' : (col?.editorType || '');
   const key = normalizeEditorTypeKey(rawType);
   return TABLE_COLUMN_DEFAULTS.MIN_WIDTH_MAP[key] ?? TABLE_COLUMN_DEFAULTS.DEFAULT_MIN_WIDTH;
 }
 
 /** 解析列的初始宽度（优先使用持久化 width / 后端 Width，其次走类型默认值，未指定则返回 null 走自适应） */
-export function resolveColumnWidth(col) {
-  const explicit = col?.width ?? col?.Width;
-  const num = Number(explicit);
+export function resolveColumnWidth(rawCol) {
+  const col = normalizeMeta(rawCol);
+  const num = Number(col?.width);
   if (Number.isFinite(num) && num > 0) {
     return num;
   }
-  const rawType = col?.editorType || col?.EditorType || '';
-  const key = normalizeEditorTypeKey(rawType);
+  const key = normalizeEditorTypeKey(col?.editorType || '');
   return TABLE_COLUMN_DEFAULTS.DEFAULT_WIDTH_MAP[key] ?? null;
 }
 
@@ -258,10 +258,11 @@ export function fromSiteInputValue(val, type) {
   return new Date(utcMs).toISOString();
 }
 
-export function formatCellDisplay(val, col) {
+export function formatCellDisplay(val, rawCol) {
   if (val === null || val === undefined || val === '') return '';
-  const type = col?.editorType || col?.EditorType || '';
-  const fmt = col?.format || col?.Format || '';
+  const col = normalizeMeta(rawCol);
+  const type = col?.editorType || '';
+  const fmt = col?.format || '';
   const fmtLower = fmt ? fmt.toLowerCase() : '';
   if (type === 'Date' || type === 'DateTime' || type === 'Time'
       || fmtLower === 'date' || fmtLower === 'dateonly' || fmtLower === 'time' || fmtLower === 'timeonly'
@@ -290,8 +291,9 @@ export function formatCellDisplay(val, col) {
   return val;
 }
 
-export function cellInputType(col) {
-  const t = (col?.editorType || col?.EditorType || '').toLowerCase();
+export function cellInputType(rawCol) {
+  const col = normalizeMeta(rawCol);
+  const t = (col?.editorType || '').toLowerCase();
   if (t === 'number' || t === 'amount') return 'number';
   if (t === 'datetime') return 'datetime-local';
   if (t === 'time') return 'time';
@@ -299,25 +301,27 @@ export function cellInputType(col) {
   return 'text';
 }
 
-export function formatCellInputValue(val, col) {
-  const t = (col?.editorType || col?.EditorType || '');
+export function formatCellInputValue(val, rawCol) {
+  const col = normalizeMeta(rawCol);
+  const t = col?.editorType || '';
   if (t === 'Date' || t === 'DateTime' || t === 'Time') {
     return toSiteInputValue(val, t);
   }
   return val;
 }
 
-export function getEnumOptions(col, dictCache = {}) {
-  if (!col) return [];
-  const propName = col.propertyName || col.PropertyName;
+export function getEnumOptions(rawCol, dictCache = {}) {
+  if (!rawCol) return [];
+  const col = normalizeMeta(rawCol);
+  const propName = col.propertyName;
   const camel = propName ? (propName.charAt(0).toLowerCase() + propName.slice(1)) : '';
   
-  const inlineOpts = col.enumOptions || col.EnumOptions;
+  const inlineOpts = col.enumOptions;
   if (inlineOpts && Array.isArray(inlineOpts) && inlineOpts.length > 0) {
     return inlineOpts.map(o => ({
-      label: o.label || o.Label || o.name || o.Name || o.key || o.Key || String(o.value ?? o.Value),
-      value: o.value !== undefined ? o.value : o.Value,
-      key: o.key || o.Key || o.name || o.Name
+      label: o.label || o.name || o.key || String(o.value),
+      value: o.value,
+      key: o.key || o.name
     }));
   }
 
@@ -348,17 +352,17 @@ export function getEnumLabel(propertyName, val, col, dictCache = {}) {
   return matched ? matched.label : val;
 }
 
-export function getColumnTitle(col) {
-  if (!col) return '';
-  const label = col.label || col.Label || col.title || col.Title || col.propertyName || col.field || '';
-  const isReq = col.isRequired || col.IsRequired;
-  return isReq ? `* ${label}` : label;
+export function getColumnTitle(rawCol) {
+  if (!rawCol) return '';
+  const col = normalizeMeta(rawCol);
+  const label = col.label || col.title || col.propertyName || col.field || '';
+  return col.isRequired ? `* ${label}` : label;
 }
 
-export function getColumnAlign(col) {
-  if (!col) return 'left';
-  const explicit = col.align || col.Align;
-  if (explicit) return explicit;
+export function getColumnAlign(rawCol) {
+  if (!rawCol) return 'left';
+  const col = normalizeMeta(rawCol);
+  if (col.align) return col.align;
   if (col.editorType === 'Number' || col.editorType === 'Amount') return 'right';
   if (col.editorType === 'Date' || col.editorType === 'DateTime' || col.editorType === 'Time' || col.editorType === 'Bool') return 'center';
   return 'left';
@@ -378,50 +382,45 @@ export function mapTemplateToEditorType(template) {
   return '';
 }
 
-export function normalizeTableColumn(col) {
-  if (!col) return null;
-  const template = col.template || col.Template || '';
-  const type = col.type || col.Type || '';
-  const field = col.field || col.Field || col.propertyName || col.PropertyName || '';
-  const editorType = col.editorType || col.EditorType || mapTemplateToEditorType(template) || '';
-  const options = col.options || col.Options || col.enumOptions || col.EnumOptions;
-  const isReadonly = !!(col.readonly || col.Readonly || col.isReadonly || col.IsReadonly);
-  const label = col.label || col.Label || col.title || col.Title || field;
+export function normalizeTableColumn(rawCol) {
+  if (!rawCol) return null;
+  const col = normalizeMeta(rawCol);
+  const template = col.template || '';
+  const type = col.type || '';
+  const field = col.field || col.propertyName || '';
+  const editorType = col.editorType || mapTemplateToEditorType(template) || '';
+  const options = col.options || col.enumOptions;
+  const isReadonly = !!(col.readonly || col.isReadonly);
+  const label = col.label || col.title || field;
   return {
     ...col,
     field,
-    propertyName: col.propertyName || col.PropertyName || field,
-    title: col.title || col.Title || label,
+    propertyName: col.propertyName || field,
+    title: col.title || label,
     label,
-    width: col.width ?? col.Width,
-    minWidth: col.minWidth ?? col.MinWidth,
-    align: col.align || col.Align,
-    headerAlign: col.headerAlign || col.HeaderAlign,
-    sortable: col.sortable ?? col.Sortable ?? col.isSortable ?? col.IsSortable,
-    mergeCells: (col.mergeCells ?? col.MergeCells) === true,
+    sortable: col.sortable ?? col.isSortable,
+    mergeCells: col.mergeCells === true,
     type,
     template,
     editorType,
     options,
-    enumOptions: col.enumOptions || col.EnumOptions || options,
-    actions: col.actions || col.Actions || [],
-    placeholder: col.placeholder || col.Placeholder || '',
-    min: col.min ?? col.Min,
-    max: col.max ?? col.Max,
-    className: col.className || col.ClassName || '',
-    cellComponent: col.cellComponent || col.CellComponent || '',
-    linkUrlTemplate: col.linkUrlTemplate || col.LinkUrlTemplate || '',
-    linkTitleTemplate: col.linkTitleTemplate || col.LinkTitleTemplate || '',
-    linkTarget: col.linkTarget || col.LinkTarget || '',
-    valueField: col.valueField || col.ValueField || '',
-    displayField: col.displayField || col.DisplayField || '',
+    enumOptions: col.enumOptions || options,
+    actions: col.actions || [],
+    placeholder: col.placeholder || '',
+    className: col.className || '',
+    cellComponent: col.cellComponent || '',
+    linkUrlTemplate: col.linkUrlTemplate || '',
+    linkTitleTemplate: col.linkTitleTemplate || '',
+    linkTarget: col.linkTarget || '',
+    valueField: col.valueField || '',
+    displayField: col.displayField || '',
     readonly: isReadonly,
     isReadonly,
-    isMultiSelect: !!(col.isMultiSelect || col.IsMultiSelect),
-    fixed: col.fixed || col.Fixed || ((col.isFixedColumn || col.IsFixedColumn) ? 'left' : null),
-    tooltip: col.info || col.Info || col.tooltip || col.Tooltip || '',
-    infoPlacement: col.infoPlacement || col.InfoPlacement || 'top',
-    treeNode: !!(col.treeNode || col.TreeNode || col.isTreeNode || col.IsTreeNode)
+    isMultiSelect: !!col.isMultiSelect,
+    fixed: col.fixed || (col.isFixedColumn ? 'left' : null),
+    tooltip: col.info || col.tooltip || '',
+    infoPlacement: col.infoPlacement || 'top',
+    treeNode: !!(col.treeNode || col.isTreeNode)
   };
 }
 
@@ -456,20 +455,22 @@ export function columnHasEditRender(col) {
   return template === 'input' || template === 'number' || template === 'select' || !!col.editorType;
 }
 
-export function columnSupportsFilter(col) {
-  if (!col) return false;
+export function columnSupportsFilter(rawCol) {
+  if (!rawCol) return false;
+  const col = normalizeMeta(rawCol);
   if (col.selection?.storage === 'collection') return false;
-  if (col.filterable === false || col.Filterable === false) return false;
+  if (col.filterable === false) return false;
   const kind = resolveColumnKind(col);
   return kind !== 'seq' && kind !== 'actions';
 }
 
-export function isColumnSortable(col) {
-  if (!col) return false;
+export function isColumnSortable(rawCol) {
+  if (!rawCol) return false;
+  const col = normalizeMeta(rawCol);
   const kind = resolveColumnKind(col);
   if (kind === 'seq' || kind === 'actions' || kind === 'image') return false;
-  if (col.sortable === false || col.Sortable === false || col.isSortable === false || col.IsSortable === false) return false;
-  if (col.sortable === true || col.Sortable === true || col.isSortable === true || col.IsSortable === true) return true;
+  if (col.sortable === false || col.isSortable === false) return false;
+  if (col.sortable === true || col.isSortable === true) return true;
   if (col.sortable != null) return !!col.sortable;
   if (col.isSortable != null) return col.isSortable !== false;
   return true;
@@ -485,12 +486,12 @@ export function setRowFieldValue(row, propName, val) {
 }
 
 function isBoolEditor(col) {
-  const editor = col?.editorType || col?.EditorType || '';
+  const editor = col?.editorType || '';
   return editor === 'Bool' || editor === 'Checkbox' || editor === 'Switch';
 }
 
 function propNameOf(col) {
-  return col?.propertyName || col?.PropertyName || col?.field || col?.Field || '';
+  return col?.propertyName || col?.field || '';
 }
 
 /**
@@ -528,7 +529,8 @@ export function buildRow(columns, opts = {}) {
   const row = { isNew: true };
   const keyLower = keyField ? keyField.toLowerCase() : '';
 
-  for (const col of columns || []) {
+  for (const rawCol of columns || []) {
+    const col = normalizeMeta(rawCol);
     const name = propNameOf(col);
     if (!name) continue;
     const lower = name.toLowerCase();
@@ -545,9 +547,7 @@ export function buildRow(columns, opts = {}) {
       continue;
     }
 
-    const hasDefault = col.hasDefaultValue ?? col.HasDefaultValue;
-    const defaultVal = col.defaultValue ?? col.DefaultValue;
-    if (hasDefault && defaultVal !== undefined) setRowFieldValue(row, name, defaultVal);
+    if (col.hasDefaultValue && col.defaultValue !== undefined) setRowFieldValue(row, name, col.defaultValue);
     else if (isBoolEditor(col)) setRowFieldValue(row, name, false);
   }
 
@@ -558,18 +558,19 @@ export function buildRow(columns, opts = {}) {
   return row;
 }
 
-export function isCellReadonly(col, row) {
-  if (!col) return false;
+export function isCellReadonly(rawCol, row) {
+  if (!rawCol) return false;
+  const col = normalizeMeta(rawCol);
   const ctx = { isNew: !!(row?.isNew || row?._isNew || (!row?.id && !row?.Id)) };
   const data = { ...(row || {}), isNew: ctx.isNew };
   if (window.AclUiRules) {
     return window.AclUiRules.isReadonly(col, data, ctx);
   }
-  if (col.isReadonly || col.IsReadonly || col.readonly) return true;
+  if (col.isReadonly || col.readonly) return true;
   if (ctx.isNew) {
-    return !!(col.isReadonlyOnInsert || col.IsReadonlyOnInsert);
+    return !!col.isReadonlyOnInsert;
   }
-  return !!(col.isReadonlyOnUpdate || col.IsReadonlyOnUpdate);
+  return !!col.isReadonlyOnUpdate;
 }
 
 export function getDropdownCellValue(row, col, dictCache = {}) {

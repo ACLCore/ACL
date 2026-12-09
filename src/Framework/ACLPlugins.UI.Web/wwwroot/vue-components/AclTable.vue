@@ -656,6 +656,7 @@ import AclFluentCheckbox from '/_content/ACLPlugins.Core/vue-components/AclFluen
 import AclMultiSelect from '/_content/ACLPlugins.Core/vue-components/AclMultiSelect.vue';
 import AclColumnFilter from '/_content/ACLPlugins.Core/vue-components/AclColumnFilter.vue';
 import { registerAclTableFilter } from '/_content/ACLPlugins.Core/vue-components/views/helpers/aclTableFilter.js';
+import { resolveTreeConfig, resolveTreeParentKey, normalizeTransformRootParents } from '/_content/ACLPlugins.Core/vue-components/views/helpers/treeReorder.js';
 import '/_content/ACLPlugins.Core/vue-components/helpers/infoPopover.js';
 import {
   resolveColumnMinWidth,
@@ -863,30 +864,7 @@ export default {
       return typeof source === 'object' ? source : {};
     },
     resolvedTreeConfig() {
-      if (!this.treeConfigSource) return null;
-      const source = this.rawTreeConfig || {};
-      const showLine = (source.showLine ?? source.line ?? source.Line) !== false;
-      const indent = source.indent ?? source.Indent;
-      // omit 业务字段与废弃 line，避免 vxe delProp 警告；rootParentValue 不进 vxe
-      const rest = { ...source };
-      delete rest.line;
-      delete rest.Line;
-      delete rest.rootParentValue;
-      delete rest.RootParentValue;
-      delete rest.indent;
-      delete rest.Indent;
-      delete rest.showLine;
-      return Object.assign({
-        childrenField: 'children',
-        rowField: this.keyField || 'id',
-        parentField: 'parentId',
-        transform: false,
-        expandAll: false,
-        showLine,
-        indent: indent ?? 16,
-        accordion: false,
-        reserve: true
-      }, rest, { showLine, indent: indent ?? 16 });
+      return resolveTreeConfig(this.treeConfigSource, this.keyField || 'id');
     },
     /** TreeGrid + 序号列：展开三角挂在最左侧序号列，业务列不再重复 tree-node */
     treeExpandOnSeq() {
@@ -1419,26 +1397,15 @@ export default {
      * 只在数据/配置变更时调用；保存前由列表页把 null 映射回 RootParentValue。
      */
     applyTransformRootParentNormalize(data) {
-      const cfg = this.rawTreeConfig;
-      const list = data || [];
-      if (!this.treeConfigSource || !cfg || !(cfg.transform ?? cfg.Transform)) return;
-      const parentField = cfg.parentField || cfg.ParentField || 'parentId';
-      const rootVal = String(cfg.rootParentValue ?? cfg.RootParentValue ?? '0');
-      for (const item of list) {
-        if (!item || typeof item !== 'object') continue;
-        const key = this.resolveTreeParentKey(item, parentField);
-        const pVal = item[key];
-        if (pVal !== null && pVal !== undefined && String(pVal) === rootVal) {
-          item[key] = null;
-        }
-      }
+      if (!this.treeConfigSource) return;
+      normalizeTransformRootParents(data, this.rawTreeConfig);
     },
     /**
      * tree-config.expandAll 只在首次同步绑定时生效；异步 load 后需显式展开。
      */
     applyTreeExpandAll() {
       const cfg = this.resolvedTreeConfig;
-      if (!cfg || !(cfg.expandAll ?? cfg.ExpandAll)) return;
+      if (!cfg || !cfg.expandAll) return;
       const $table = this.$refs.vxeTableRef;
       if (!$table || typeof $table.setAllTreeExpand !== 'function') return;
       try {
@@ -1446,22 +1413,16 @@ export default {
       } catch (_) { /* vxe 未就绪时忽略，下次 data/treeConfig 变更会再试 */ }
     },
     resolveTreeParentKey(item, parentField) {
-      if (!item || !parentField) return parentField || 'parentId';
-      if (Object.prototype.hasOwnProperty.call(item, parentField)) return parentField;
-      const camel = parentField.charAt(0).toLowerCase() + parentField.slice(1);
-      const pascal = parentField.charAt(0).toUpperCase() + parentField.slice(1);
-      if (Object.prototype.hasOwnProperty.call(item, camel)) return camel;
-      if (Object.prototype.hasOwnProperty.call(item, pascal)) return pascal;
-      return parentField;
+      return resolveTreeParentKey(item, parentField);
     },
     columnTitle(col) {
       return getColumnTitle(col);
     },
     resolveInfoText(col) {
-      return col.tooltip || col.info || col.Tooltip || col.Info || '';
+      return col.tooltip || col.info || '';
     },
     resolveInfoPlacement(col) {
-      return col.infoPlacement || col.InfoPlacement || 'top';
+      return col.infoPlacement || 'top';
     },
     onInfoClick(e, col) {
       e?.stopPropagation();

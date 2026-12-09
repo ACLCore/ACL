@@ -29,7 +29,7 @@
       :query-properties="uiConfig.queryProperties"
       :query-params="queryParams"
       :dict-cache="dictDataCache"
-      :column-definitions="uiConfig.queryColumnDefinitions || uiConfig.QueryColumnDefinitions"
+      :column-definitions="uiConfig.queryColumnDefinitions"
       @search="doSearch"
       @reset="resetQuery" />
 
@@ -139,6 +139,9 @@ import { preloadCommandModules, isCommandDisabled, getIconClass, exportModeOf } 
 import { fetchTableConfig, saveTableConfig, resetTableConfig } from '../helpers/tableConfigHelper.js';
 import { getRowValue, buildRow, collectSelectionAliases, readColumnFilters } from '../helpers/columnSchema.js';
 import { clearDependentSelections, writeSelectionField } from '../../helpers/selectionDependencies.js';
+import { applyTreeRowDrop } from '../helpers/treeReorder.js';
+import { parseCssText, evalRowExpression, resolveRowStyle, resolveCellStyle } from '../helpers/styleRuleEvaluator.js';
+import { quoteFilterValue, hasQueryValue, appendColumnFilters, appendPageScopedFilters, appendQueryPropertyFilters } from '../helpers/filterExpression.js';
 
 export default {
   name: 'PageListView',
@@ -299,7 +302,7 @@ export default {
       if (declared && declared.length > 0) return declared;
       const auditNames = new Set(['createdby', 'createdat', 'updatedby', 'updatedat', 'isdeleted', 'deletedat', 'deletedby']);
       const source = this.uiConfig.listProperties || this.uiConfig.properties || [];
-      return source.filter(p => !auditNames.has((p.propertyName || p.PropertyName || '').toLowerCase()));
+      return source.filter(p => !auditNames.has((p.propertyName || '').toLowerCase()));
     },
     /** 给表单弹窗的配置：带上兜底后的表单字段，不改动上游的 uiConfig。 */
     formUiConfig() {
@@ -309,13 +312,13 @@ export default {
       return resolveEditMode(this.uiConfig);
     },
     dataEntityName() {
-      return this.uiConfig.entityName || this.uiConfig.EntityName || this.entityName;
+      return this.uiConfig.entityName || this.entityName;
     },
     effectiveViewCode() {
-      return this.viewCode || this.uiConfig.viewCode || this.uiConfig.ViewCode || this.entityName;
+      return this.viewCode || this.uiConfig.viewCode || this.entityName;
     },
     tableSortConfig() {
-      const isServer = this.uiConfig?.isServerSort ?? this.uiConfig?.IsServerSort;
+      const isServer = this.uiConfig?.isServerSort;
       if (typeof isServer === 'boolean') {
         return { remote: isServer, trigger: 'cell' };
       }
@@ -351,7 +354,7 @@ export default {
     /** 服务端列定义 + 用户列偏好（宽度/显隐/固定/顺序），按顺序排好后交给表格。 */
     allTableColumns() {
       const merged = this.baseColumns.map((p, index) => {
-        const name = p.propertyName || p.PropertyName || '';
+        const name = p.propertyName || '';
         const pref = this.columnPrefs[name];
         const col = { ...p };
         col.order = index;
@@ -367,39 +370,38 @@ export default {
       return merged;
     },
     isTreeGrid() {
-      return Boolean(this.uiConfig?.treeGrid?.enabled ?? this.uiConfig?.TreeGrid?.Enabled);
+      return Boolean(this.uiConfig?.treeGrid?.enabled);
     },
     resolvedTreeGridMeta() {
-      return this.uiConfig?.treeGrid || this.uiConfig?.TreeGrid || null;
+      return this.uiConfig?.treeGrid || null;
     },
     treeConfig() {
       if (!this.isTreeGrid) return null;
       const meta = this.resolvedTreeGridMeta || {};
-      const showLine = (meta.showLine ?? meta.ShowLine ?? meta.line ?? meta.Line) !== false;
+      const showLine = (meta.showLine ?? meta.line) !== false;
       return {
-        transform: meta.transform ?? meta.Transform ?? true,
-        rowField: meta.rowField ?? meta.RowField ?? 'id',
-        parentField: meta.parentField ?? meta.ParentField ?? 'parentId',
-        childrenField: meta.childrenField ?? meta.ChildrenField ?? 'children',
-        rootParentValue: meta.rootParentValue ?? meta.RootParentValue ?? '0',
-        expandAll: !!(meta.expandAll ?? meta.ExpandAll),
+        transform: meta.transform ?? true,
+        rowField: meta.rowField ?? 'id',
+        parentField: meta.parentField ?? 'parentId',
+        childrenField: meta.childrenField ?? 'children',
+        rootParentValue: meta.rootParentValue ?? '0',
+        expandAll: !!meta.expandAll,
         showLine,
-        indent: meta.indent ?? meta.Indent ?? 16,
-        accordion: !!(meta.accordion ?? meta.Accordion),
-        reserve: (meta.reserve ?? meta.Reserve) !== false
+        indent: meta.indent ?? 16,
+        accordion: !!meta.accordion,
+        reserve: meta.reserve !== false
       };
     },
     /** 树表默认关分页；非树表保持 AclTable 默认（true） */
     treeGridShowPager() {
       if (!this.isTreeGrid) return true;
-      const meta = this.resolvedTreeGridMeta || {};
-      return !!(meta.showPager ?? meta.ShowPager ?? false);
+      return !!this.resolvedTreeGridMeta?.showPager;
     },
     visibleColumns() {
       const cols = this.allTableColumns.filter(c => {
         if (c.visible === false) return false;
         if (this.parentField) {
-          const name = c.propertyName || c.PropertyName || '';
+          const name = c.propertyName || '';
           if (name && name.toLowerCase() === String(this.parentField).toLowerCase()) {
             return false;
           }
@@ -410,22 +412,19 @@ export default {
       // 默认有序号列时，展开三角由 AclTable 挂在最左侧 seq，业务列无需再标 treeNode
       if (this.showSeqColumn) {
         return cols.map(c => {
-          if (!(c.treeNode || c.TreeNode || c.isTreeNode || c.IsTreeNode)) return c;
+          if (!(c.treeNode || c.isTreeNode)) return c;
           const next = { ...c };
           delete next.treeNode;
-          delete next.TreeNode;
           delete next.isTreeNode;
-          delete next.IsTreeNode;
           return next;
         });
       }
       const meta = this.resolvedTreeGridMeta || {};
-      const treeNodeProp = (meta.treeNodeProperty || meta.TreeNodeProperty || '').toLowerCase();
+      const treeNodeProp = (meta.treeNodeProperty || '').toLowerCase();
       let marked = false;
       const withTree = cols.map(c => {
-        const name = (c.propertyName || c.PropertyName || '').toLowerCase();
-        const explicit = !!(c.treeNode || c.TreeNode || c.isTreeNode || c.IsTreeNode)
-          || (!!treeNodeProp && name === treeNodeProp);
+        const name = (c.propertyName || '').toLowerCase();
+        const explicit = !!(c.treeNode || c.isTreeNode) || (!!treeNodeProp && name === treeNodeProp);
         if (explicit) {
           marked = true;
           return { ...c, treeNode: true };
@@ -434,11 +433,11 @@ export default {
       });
       if (marked) return withTree;
       const fallbackIdx = withTree.findIndex(c => {
-        const kind = String(c.template || c.Template || c.editorType || c.EditorType || '').toLowerCase();
-        const type = String(c.type || c.Type || '').toLowerCase();
+        const kind = String(c.template || c.editorType || '').toLowerCase();
+        const type = String(c.type || '').toLowerCase();
         if (type === 'seq') return false;
         if (kind === 'actions') return false;
-        return !!(c.propertyName || c.PropertyName || c.field || c.Field);
+        return !!(c.propertyName || c.field);
       });
       if (fallbackIdx >= 0) {
         withTree[fallbackIdx] = { ...withTree[fallbackIdx], treeNode: true };
@@ -446,27 +445,20 @@ export default {
       return withTree;
     },
     showQueryInChildTab() {
-      const cfg = this.uiConfig || {};
-      return !!(cfg.showQueryInChildTab ?? cfg.ShowQueryInChildTab);
+      return !!this.uiConfig?.showQueryInChildTab;
     },
     showSeqColumn() {
-      const cfg = this.uiConfig || {};
-      const val = cfg.showSeq !== undefined ? cfg.showSeq : (cfg.ShowSeq !== undefined ? cfg.ShowSeq : undefined);
-      return val !== false;
+      return this.uiConfig?.showSeq !== false;
     },
     showCheckboxColumn() {
-      const cfg = this.uiConfig || {};
-      const val = cfg.showCheckbox !== undefined ? cfg.showCheckbox : (cfg.ShowCheckbox !== undefined ? cfg.ShowCheckbox : undefined);
       // 未配置时默认不显示；只有显式 true 才出勾选列
-      return val === true;
+      return this.uiConfig?.showCheckbox === true;
     },
     allowRowDrag() {
-      const cfg = this.uiConfig || {};
-      return !!(cfg.allowRowDrag ?? cfg.AllowRowDrag);
+      return !!this.uiConfig?.allowRowDrag;
     },
     listRowHeight() {
-      const raw = this.uiConfig?.listRowHeight ?? this.uiConfig?.ListRowHeight;
-      const n = Number(raw);
+      const n = Number(this.uiConfig?.listRowHeight);
       return Number.isFinite(n) && n > 0 ? n : 28;
     },
     inlineEditConfig() {
@@ -480,12 +472,10 @@ export default {
       };
     },
     filterTreeMeta() {
-      const cfg = this.uiConfig || {};
-      return cfg.filterTree || cfg.FilterTree || null;
+      return this.uiConfig?.filterTree || null;
     },
     filterTreeTitle() {
-      const meta = this.filterTreeMeta;
-      return (meta && (meta.title || meta.Title)) || '';
+      return this.filterTreeMeta?.title || '';
     },
     visibleTreeRows() {
       const kw = (this.treeKeyword || '').trim().toLowerCase();
@@ -575,7 +565,7 @@ export default {
       }
     },
     async loadClientScripts() {
-      const scripts = this.uiConfig?.clientScripts || this.uiConfig?.ClientScripts || [];
+      const scripts = this.uiConfig?.clientScripts || [];
       this.rowChangeHandlers = [];
       if (!Array.isArray(scripts) || scripts.length === 0) return;
       const dynamicImport = new Function('url', 'return import(url)');
@@ -619,7 +609,7 @@ export default {
     },
     /** 行内编辑后，按 uiConfig.computedFields 重算只读计算列（如标液消耗量） */
     applyRowComputedFields(row, changedField) {
-      const fields = this.uiConfig?.computedFields || this.uiConfig?.ComputedFields || [];
+      const fields = this.uiConfig?.computedFields || [];
       if (!Array.isArray(fields) || fields.length === 0) return;
       if (!window.AclUiRules?.applyComputedFields) return;
 
@@ -627,7 +617,7 @@ export default {
       const relevant = !changed
         ? fields
         : fields.filter(f => {
-            const deps = f.dependsOn || f.DependsOn || [];
+            const deps = f.dependsOn || [];
             if (!Array.isArray(deps) || deps.length === 0) return true;
             const c = changed.toLowerCase();
             return deps.some(d => String(d).toLowerCase() === c);
@@ -680,149 +670,23 @@ export default {
      * 若把整棵子树 Level 标脏，批量子项会带着旧 ETag，与规则侧写撞车，误报「其他用户已修改」。
      */
     applyTreeRowDragEnd({ rows, dragRow, newRow, dragPos, dragToChild }) {
-      const cfg = this.treeConfig || {};
-      const pField = cfg.parentField || 'parentId';
-      const childrenField = cfg.childrenField || 'children';
-      const rootRaw = cfg.rootParentValue ?? cfg.RootParentValue ?? '0';
-      const rowId = (row) => (row == null ? null : (row.id ?? row.Id));
-      const rowParent = (row) => (row == null ? null : (row.parentId ?? row.ParentId ?? row[pField]));
-      /** 雪花 ID 必须保持字符串；Number() 会截断 2^53 以上的精度 */
-      const toParentId = (v) => {
-        if (v == null || v === '' || String(v) === 'null') return String(rootRaw);
-        return String(v);
-      };
-      const markDirty = (row) => {
-        if (!row || row.isNew || row._isNew) return;
-        this.manuallyUpdatedRows.set(String(row.id ?? row.Id), row);
-        row._isDirty = true;
-      };
-      const setParent = (row, parentId) => {
-        const next = toParentId(parentId);
-        const prev = toParentId(rowParent(row));
-        row.parentId = next;
-        row.ParentId = next;
-        row[pField] = next;
-        if (prev !== next) markDirty(row);
-      };
-      const setOrder = (row, order) => {
-        if ((row.sortOrder ?? row.SortOrder) === order) return;
-        row.sortOrder = order;
-        row.SortOrder = order;
-        markDirty(row);
-      };
-      const setLevel = (row, level) => {
-        if ((row.level ?? row.Level) === level) return;
-        row.level = level;
-        row.Level = level;
-      };
-      /** 挂到目标下：vxe Ctrl、行中部意图，或历史 inner */
-      const toChild = !!(dragToChild || dragPos === 'inner');
-      /** top/bottom → 与目标同父（平级）；toChild → 目标的子 */
-      const resolveDropParentId = () => {
-        if (!dragRow || !newRow || dragRow === newRow) return rowParent(dragRow);
-        if (toChild) return rowId(newRow);
-        return rowParent(newRow);
-      };
-
-      const relevelFlat = (list) => {
-        const byId = new Map();
-        list.forEach((row) => {
-          const id = rowId(row);
-          if (id != null) byId.set(String(id), row);
-        });
-        const levelCache = new Map();
-        const calcLevel = (row) => {
-          const id = String(rowId(row) ?? '');
-          if (levelCache.has(id)) return levelCache.get(id);
-          const pid = toParentId(rowParent(row));
-          let level = 1;
-          if (pid !== String(rootRaw) && byId.has(pid)) level = calcLevel(byId.get(pid)) + 1;
-          levelCache.set(id, level);
-          return level;
-        };
-        list.forEach((row) => { if (row) setLevel(row, calcLevel(row)); });
-      };
-
-      const hasNested = rows.some(r => Array.isArray(r?.[childrenField] || r?.children) && (r[childrenField] || r.children).length);
-      if (hasNested) {
-        const walk = (nodes, parentId, parentLevel) => {
-          (nodes || []).forEach((node, i) => {
-            if (!node) return;
-            setParent(node, parentId);
-            setOrder(node, i + 1);
-            const level = parentLevel + 1;
-            setLevel(node, level);
-            const kids = node[childrenField] || node.children;
-            if (Array.isArray(kids) && kids.length) walk(kids, rowId(node), level);
-          });
-        };
-        walk(rows, rootRaw, 0);
-        // vxe 默认要 Ctrl 才挂子；中部意图时若仍是平级，强制改父并重建 transform 树
-        if (toChild && dragRow && newRow && dragRow !== newRow
-          && toParentId(rowParent(dragRow)) !== toParentId(rowId(newRow))) {
-          setParent(dragRow, rowId(newRow));
-          markDirty(dragRow);
-          if (newRow.isLeaf != null || newRow.IsLeaf != null) {
-            newRow.isLeaf = false;
-            newRow.IsLeaf = false;
-          }
-          relevelFlat(this.tableData || []);
-          this._reloadTreeAfterNest = true;
+      const { reloadTree } = applyTreeRowDrop({
+        rows,
+        tableData: this.tableData || [],
+        dragRow,
+        newRow,
+        dragPos,
+        dragToChild,
+        treeConfig: this.treeConfig || {},
+        markDirty: (row) => {
+          if (!row || row.isNew || row._isNew) return;
+          this.manuallyUpdatedRows.set(String(row.id ?? row.Id), row);
+          row._isDirty = true;
         }
-      } else {
-        // transform 扁平：用 drop 语义写 ParentId（不能只信 vxe 已改的值，拖回下级时易仍是平级）
-        if (dragRow) {
-          setParent(dragRow, resolveDropParentId());
-          markDirty(dragRow);
-          if (toChild && newRow && (newRow.isLeaf != null || newRow.IsLeaf != null)) {
-            newRow.isLeaf = false;
-            newRow.IsLeaf = false;
-          }
-        }
-        const byParent = new Map();
-        rows.forEach((row) => {
-          if (!row) return;
-          const pid = toParentId(rowParent(row));
-          if (!byParent.has(pid)) byParent.set(pid, []);
-          byParent.get(pid).push(row);
-        });
-        byParent.forEach((siblings) => {
-          siblings.forEach((row, i) => setOrder(row, i + 1));
-        });
-        relevelFlat(rows);
-        if (toChild) this._reloadTreeAfterNest = true;
-      }
+      });
 
-      // 保证 tableData 引用仍覆盖全部行（含待删隐藏行）
-      const flat = [];
-      const collect = (nodes) => {
-        (nodes || []).forEach((n) => {
-          if (!n) return;
-          flat.push(n);
-          const kids = n[childrenField] || n.children;
-          if (Array.isArray(kids) && kids.length) collect(kids);
-        });
-      };
-      if (hasNested) collect(rows);
-      else flat.push(...rows);
-      const shown = new Set(flat);
-      const hidden = this.tableData.filter(r => !shown.has(r));
-      if (hidden.length) {
-        // 不改树结构顺序，只确保待删行仍在数据源里
-        hidden.forEach(r => {
-          if (!this.tableData.includes(r)) this.tableData.push(r);
-        });
-      }
-
-      // 仅「强制挂子」时重建：清掉嵌套 children，避免 transform 与 children 双源打架导致行消失
-      if (this._reloadTreeAfterNest) {
-        this._reloadTreeAfterNest = false;
+      if (reloadTree) {
         const list = this.tableData || [];
-        list.forEach((r) => {
-          if (!r) return;
-          if (Object.prototype.hasOwnProperty.call(r, 'children')) delete r.children;
-          if (Object.prototype.hasOwnProperty.call(r, 'Children')) delete r.Children;
-        });
         this.$nextTick(() => {
           const $table = this.$refs.mainTable?.$refs?.vxeTableRef;
           if (!$table) return;
@@ -832,94 +696,17 @@ export default {
       }
     },
     resolveRowStyle({ row }) {
-      const rules = this.uiConfig?.rowStyleRules || this.uiConfig?.RowStyleRules || [];
-      if (!Array.isArray(rules) || rules.length === 0) return null;
-
-      if (window.AclUiRules?.resolveRowStyle) {
-        return window.AclUiRules.resolveRowStyle(rules, row, {
-          isNew: !!(row?.isNew || (!row?.id && !row?.Id))
-        });
-      }
-
-      for (const rule of rules) {
-        const expr = rule.legacyExpression || rule.LegacyExpression || rule.expression || rule.Expression;
-        const styleText = (rule.style && (rule.style.inlineStyle || rule.style.InlineStyle))
-          || rule.style || rule.Style || '';
-        if (!expr || !this.evalRowExpression(expr, row)) continue;
-
-        const style = this.parseCssText(typeof styleText === 'string' ? styleText : '');
-        const cssClass = (rule.style && (rule.style.cssClass || rule.style.CssClass)) || rule.cssClass || rule.CssClass;
-        if (cssClass) style.className = cssClass;
-        return style;
-      }
-      return null;
+      return resolveRowStyle(this.uiConfig?.rowStyleRules || [], row);
     },
     /** 列 StyleWhen → 单元格样式（仅命中列） */
     resolveCellStyle({ row, field }) {
-      if (!row || !field || !window.AclUiRules?.getFieldStyle) return null;
-      const cols = this.visibleColumns || [];
-      const col = cols.find(c => {
-        const name = c.propertyName || c.PropertyName || '';
-        return String(name).toLowerCase() === String(field).toLowerCase();
-      });
-      if (!col) return null;
-      const rules = col.dynamicRules || col.DynamicRules || [];
-      if (!Array.isArray(rules) || rules.length === 0) return null;
-
-      const merged = window.AclUiRules.getFieldStyle(col, row, {
-        isNew: !!(row.isNew || row._isNew || (!row.id && !row.Id))
-      });
-      const inline = merged?.inlineStyle;
-      if (!inline || typeof inline !== 'object' || Object.keys(inline).length === 0) return null;
-      return inline;
+      return resolveCellStyle(this.visibleColumns, row, field);
     },
     evalRowExpression(expression, row) {
-      try {
-        let expr = String(expression);
-        const names = new Set();
-        const idRe = /[A-Za-z_][A-Za-z0-9_]*/g;
-        let m;
-        while ((m = idRe.exec(expr)) !== null) {
-          const token = m[0];
-          if (['true', 'false', 'null', 'undefined', 'and', 'or', 'not'].includes(token.toLowerCase())) continue;
-          names.add(token);
-        }
-
-        for (const name of names) {
-          const val = this.getRowValue(row, name);
-          const num = Number(val);
-          const lit = (val === null || val === undefined || val === '')
-            ? '0'
-            : (Number.isFinite(num) ? String(num) : JSON.stringify(String(val)));
-          expr = expr.replace(new RegExp(`\\b${name}\\b`, 'g'), lit);
-        }
-
-        expr = expr
-          .replace(/&&/g, '&&')
-          .replace(/\|\|/g, '||')
-          .replace(/\bAND\b/gi, '&&')
-          .replace(/\bOR\b/gi, '||');
-
-        if (!/^[\d\s.<>=!&|()+\-*/]+$/.test(expr)) return false;
-        // eslint-disable-next-line no-new-func
-        return !!Function(`"use strict"; return (${expr});`)();
-      } catch (_) {
-        return false;
-      }
+      return evalRowExpression(expression, row, (r, name) => this.getRowValue(r, name));
     },
     parseCssText(cssText) {
-      const style = {};
-      if (!cssText) return style;
-      String(cssText).split(';').forEach(part => {
-        const idx = part.indexOf(':');
-        if (idx <= 0) return;
-        const key = part.slice(0, idx).trim();
-        const val = part.slice(idx + 1).trim();
-        if (!key) return;
-        const camel = key.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
-        style[camel] = val;
-      });
-      return style;
+      return parseCssText(cssText);
     },
     async fetchTableConfig() {
       const savedConfig = await fetchTableConfig(this.tableId);
@@ -1037,94 +824,24 @@ export default {
       return `${this.sortField} ${this.sortOrder}`;
     },
     quoteFilterValue(val) {
-      if (val === true || val === false) return String(val);
-      const s = val === null || val === undefined ? '' : String(val);
-      if (s === '') return null;
-      if (/^-?\d+(\.\d+)?$/.test(s)) return s;
-      if (s === 'true' || s === 'false') return s;
-      return `'${s.replace(/'/g, "''")}'`;
+      return quoteFilterValue(val);
     },
     appendColumnFilters(filterParts) {
-      const map = this.columnFilters || {};
-      Object.keys(map).forEach(field => {
-        const quoted = (map[field] || []).map(v => this.quoteFilterValue(v)).filter(v => v !== null);
-        if (!quoted.length) return;
-        if (quoted.length === 1) filterParts.push(`${field} eq ${quoted[0]}`);
-        else filterParts.push(`${field} in ${quoted.join(',')}`);
-      });
+      appendColumnFilters(filterParts, this.columnFilters);
     },
     hasQueryValue(val) {
-      if (val === false || val === 0) return true;
-      if (val === null || val === undefined || val === '') return false;
-      if (Array.isArray(val)) return val.length > 0;
-      return true;
+      return hasQueryValue(val);
     },
     appendPageScopedFilters(filterParts) {
-      const pageQuery = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
-      const meta = this.filterTreeMeta;
-      const param = (meta && (meta.filterParameter || meta.FilterParameter)) || 'treeCategoryId';
-      const cfg = this.uiConfig || {};
-      const declared = cfg.filterParameters || cfg.FilterParameters || [];
-      declared.forEach(name => {
-        if (!pageQuery || name.toLowerCase() === param.toLowerCase()) return;
-        const val = pageQuery.get(name);
-        if (val) filterParts.push(`${name} eq '${String(val).replace(/'/g, "''")}'`);
+      appendPageScopedFilters(filterParts, {
+        search: typeof window !== 'undefined' ? window.location.search : '',
+        filterTreeMeta: this.filterTreeMeta,
+        uiConfig: this.uiConfig,
+        treeSelectedId: this.treeSelectedId
       });
-      if (this.treeSelectedId !== null && this.treeSelectedId !== undefined && this.treeSelectedId !== '') {
-        const quotedTree = this.quoteFilterValue(this.treeSelectedId);
-        if (quotedTree !== null) filterParts.push(`${param} eq ${quotedTree}`);
-      }
     },
     appendQueryPropertyFilters(filterParts) {
-      if (!this.queryParams || !Array.isArray(this.uiConfig.queryProperties)) return;
-      this.uiConfig.queryProperties.forEach(qProp => {
-        const k = qProp.propertyName || qProp.PropertyName;
-        const editorType = qProp.editorType || qProp.EditorType;
-        if (editorType === 'DateRange' || editorType === 'DateTimeRange') {
-          const startVal = this.queryParams[k + '_start'];
-          const endVal = this.queryParams[k + '_end'];
-          if (startVal) {
-            const formatted = startVal.includes('T') ? startVal.replace('T', ' ') : (startVal.includes(' ') ? startVal : `${startVal} 00:00:00`);
-            filterParts.push(`${k} ge ${formatted}`);
-          }
-          if (endVal) {
-            const formatted = endVal.includes('T') ? (endVal.length === 16 ? `${endVal.replace('T', ' ')}:59` : endVal.replace('T', ' ')) : (endVal.includes(' ') ? endVal : `${endVal} 23:59:59`);
-            filterParts.push(`${k} le ${formatted}`);
-          }
-          return;
-        }
-        const rawVal = this.queryParams[k];
-        if (!this.hasQueryValue(rawVal)) return;
-        let op = (qProp.queryOperator ?? qProp.QueryOperator);
-        if (typeof op === 'number') {
-          const opMap = { 0: 'eq', 1: 'neq', 2: 'gt', 3: 'ge', 4: 'lt', 5: 'le', 6: 'like', 7: 'startswith', 8: 'endswith', 9: 'in' };
-          op = opMap[op] || 'eq';
-        } else {
-          // 元数据按枚举名给出（Equal、GreaterThanOrEqual…），要换成 filter 语法的操作符
-          const nameMap = {
-            equal: 'eq', notequal: 'neq', greaterthan: 'gt', greaterthanorequal: 'ge',
-            lessthan: 'lt', lessthanorequal: 'le', like: 'like', startswith: 'startswith', endswith: 'endswith', in: 'in'
-          };
-          const lowered = (op || 'eq').toLowerCase();
-          op = nameMap[lowered] || lowered;
-        }
-        if (op === 'in') {
-          const parts = (Array.isArray(rawVal) ? rawVal : String(rawVal).split(','))
-            .map(v => this.quoteFilterValue(typeof v === 'string' ? v.trim() : v))
-            .filter(v => v !== null);
-          if (parts.length) filterParts.push(`${k} in (${parts.join(',')})`);
-          return;
-        }
-        let val = Array.isArray(rawVal) ? rawVal.join(',') : rawVal;
-        if (typeof val === 'string') val = val.trim();
-        if (!this.hasQueryValue(val)) return;
-        if (op === 'like') {
-          filterParts.push(`contains(${k},'${String(val).replace(/'/g, "''")}')`);
-        } else {
-          const quoted = this.quoteFilterValue(val);
-          if (quoted !== null) filterParts.push(`${k} ${op} ${quoted}`);
-        }
-      });
+      appendQueryPropertyFilters(filterParts, this.queryParams, this.uiConfig?.queryProperties);
     },
     resetQuery() {
       return this.fetchData(true, { queryParams: {}, currentPage: 1, childCacheMap: {} });
@@ -1146,7 +863,7 @@ export default {
         currentRow: this.currentRow,
         entityName: this.dataEntityName,
         viewCode: this.effectiveViewCode,
-        pageCode: this.uiConfig.pageCode || this.uiConfig.PageCode || '',
+        pageCode: this.uiConfig.pageCode || '',
         view: this.uiConfig,
         context: this.context,
         domainName: this.uiConfig.domainName || '',
@@ -1221,7 +938,7 @@ export default {
     applyTreeGridPageSize() {
       if (!this.isTreeGrid) return;
       const meta = this.resolvedTreeGridMeta || {};
-      const size = Number(meta.treePageSize ?? meta.TreePageSize ?? 5000);
+      const size = Number(meta.treePageSize ?? 5000);
       if (Number.isFinite(size) && size > 0) {
         this.pageSize = size;
       }
@@ -1523,10 +1240,7 @@ export default {
       const props = (this.uiConfig.listProperties && this.uiConfig.listProperties.length > 0)
         ? this.uiConfig.listProperties
         : (this.uiConfig.properties || []);
-      const colMeta = props.find(p => {
-        const name = p.propertyName || p.PropertyName;
-        return name && name.toLowerCase() === propName.toLowerCase();
-      });
+      const colMeta = props.find(p => p.propertyName && p.propertyName.toLowerCase() === propName.toLowerCase());
       if (!colMeta) return true;
 
       const ctx = { isNew: !!(row?.isNew || (!row?.id && !row?.Id)) };
@@ -1538,11 +1252,11 @@ export default {
         return true;
       }
 
-      if (colMeta.isReadonly || colMeta.IsReadonly) return false;
+      if (colMeta.isReadonly) return false;
       if (ctx.isNew) {
-        if (colMeta.isReadonlyOnInsert || colMeta.IsReadonlyOnInsert) return false;
+        if (colMeta.isReadonlyOnInsert) return false;
       } else {
-        if (colMeta.isReadonlyOnUpdate || colMeta.IsReadonlyOnUpdate) return false;
+        if (colMeta.isReadonlyOnUpdate) return false;
       }
       return true;
     },
@@ -1604,11 +1318,11 @@ export default {
       const props = this.uiConfig?.listProperties || this.uiConfig?.properties || [];
       const missing = [];
       for (const prop of props) {
-        if (!(prop.isRequired || prop.IsRequired)) continue;
-        const key = prop.propertyName || prop.PropertyName;
+        if (!prop.isRequired) continue;
+        const key = prop.propertyName;
         const value = this.getRowValue(row, key);
         if (value == null || (typeof value === 'string' && value.trim() === '')) {
-          missing.push(prop.label || prop.Label || key);
+          missing.push(prop.label || key);
         }
       }
       return missing;
@@ -1685,8 +1399,8 @@ export default {
       }
     },
     hasSaveCommand() {
-      const cmds = this.uiConfig?.commands || this.uiConfig?.Commands || [];
-      return cmds.some(c => c && (c.builtInAction === 'SaveData' || c.BuiltInAction === 'SaveData'));
+      const cmds = this.uiConfig?.commands || [];
+      return cmds.some(c => c && c.builtInAction === 'SaveData');
     },
     normalizeRecordPayload(record) {
       const rec = { ...(record || {}) };
@@ -1699,9 +1413,9 @@ export default {
     },
     /** 列表列都能改时，才把 vxe 的行差异当成未保存。只读树（角色权限）加载时会改父级字段，不能因此拦住换行。 */
     listHasEditableColumn() {
-      const cols = this.uiConfig?.listProperties || this.uiConfig?.ListProperties || [];
+      const cols = this.uiConfig?.listProperties || [];
       if (!cols.length) return true;
-      return cols.some(col => col && col.isReadonly !== true && col.IsReadonly !== true);
+      return cols.some(col => col && col.isReadonly !== true);
     },
     getPendingChangeCount() {
       const insertCount = this.stagedRows.length;
@@ -1771,7 +1485,7 @@ export default {
           for (const child of [...(this.formUiConfig?.children || this.uiConfig.children || []),
             ...(this.formUiConfig?.detailProperties || []), ...(this.uiConfig.listProperties || [])]
               .filter(prop => prop.childEntityName || prop.selection?.storage === 'collection')) {
-            const prop = child.propertyName || child.PropertyName;
+            const prop = child.propertyName;
             if (!prop || stagedChildren.has(prop.toLowerCase())) continue;
             delete rec[prop];
             delete rec[prop.charAt(0).toLowerCase() + prop.slice(1)];
@@ -1793,12 +1507,12 @@ export default {
       };
 
       const listProps = this.uiConfig.listProperties || this.uiConfig.properties || [];
-      const requiredProps = listProps.filter(p => p.isRequired || p.IsRequired);
+      const requiredProps = listProps.filter(p => p.isRequired);
       if (requiredProps.length > 0) {
         const checkRequired = (record, idx, template) => {
           for (const prop of requiredProps) {
-            const k = prop.propertyName || prop.PropertyName;
-            const label = prop.label || prop.Label || k;
+            const k = prop.propertyName;
+            const label = prop.label || k;
             const v = this.getRowValue(record, k);
             if (v === null || v === undefined || (typeof v === 'string' && v.trim() === '')) {
               return this.t(template, idx + 1, label);

@@ -81,7 +81,7 @@
                         class="acl-action-btn"
                         @click="runStageCommand(child, cmd)">
                         <iconify-icon slot="start" :icon="getIconClass(cmd)"></iconify-icon>
-                        {{ cmd.label || cmd.Label || cmd.name || cmd.code }}
+                        {{ cmd.label || cmd.name || cmd.code }}
                       </fluent-button>
                       <fluent-button
                         v-if="childStageCommands(child).length === 0"
@@ -126,6 +126,7 @@ import { loadEntityChildRows } from './helpers/entityListData.js';
 import { normalizeTableColumn, coerceIfSafeNumber, buildRow, collectSelectionAliases } from '/_content/ACLPlugins.Core/vue-components/views/helpers/columnSchema.js';
 import { preloadCommandModules, getCommandModule, runCustomCommand, getIconClass } from '/_content/ACLPlugins.Core/vue-components/views/helpers/commandRunner.js';
 import { pickField, persistedRowId, entityIdEq, prepareEntityPayload, newRowPositionOf, sortOrderForInsertedRow } from '/_content/ACLPlugins.Core/vue-components/views/helpers/viewPageMode.js';
+import { normalizeMeta } from './helpers/normalizeMeta.js';
 
 
 export default {
@@ -172,25 +173,18 @@ export default {
   computed: {
     computedGridColumns() {
       // 后端约定输出 CSS；此处兜底规范化别名（* / Auto / 纯数字）
-      const raw = this.uiConfig
-        && (this.uiConfig.columnDefinitions || this.uiConfig.ColumnDefinitions);
+      const raw = this.uiConfig?.columnDefinitions;
       if (raw) {
         return this.normalizeGridTemplate(raw);
       }
-      const cols = this.uiConfig.formColumns || this.uiConfig.FormColumns || 2;
+      const cols = this.uiConfig.formColumns || 2;
       return `repeat(${cols}, 1fr)`;
     },
     computedDialogWidth() {
-      if (this.uiConfig && (this.uiConfig.dialogWidth || this.uiConfig.DialogWidth)) {
-        return this.uiConfig.dialogWidth || this.uiConfig.DialogWidth;
-      }
-      return '840px'; // 默认 3 列弹窗黄金宽度
+      return this.uiConfig?.dialogWidth || '840px'; // 默认 3 列弹窗黄金宽度
     },
     computedDialogHeight() {
-      if (this.uiConfig && (this.uiConfig.dialogHeight || this.uiConfig.DialogHeight)) {
-        return this.uiConfig.dialogHeight || this.uiConfig.DialogHeight;
-      }
-      return 'auto';
+      return this.uiConfig?.dialogHeight || 'auto';
     },
     suppressFormScroll() {
       const h = this.computedDialogHeight;
@@ -198,15 +192,15 @@ export default {
     },
     dialogAction() {
       if (this.isView) return this.t('查看');
-      const label = this.uiConfig?.actionLabel || this.uiConfig?.ActionLabel;
+      const label = this.uiConfig?.actionLabel;
       if (label) return this.t(label);
       return this.isNew ? this.t('新增') : this.t('编辑');
     },
     moduleCode() {
-      return this.uiConfig?.moduleCode || this.uiConfig?.ModuleCode || (this.uiConfig?.moduleKey ? `ACLPlugins.${this.uiConfig.moduleKey}` : '') || '';
+      return this.uiConfig?.moduleCode || (this.uiConfig?.moduleKey ? `ACLPlugins.${this.uiConfig.moduleKey}` : '') || '';
     },
     pageViewClass() {
-      return this.uiConfig?.pageViewClass || this.uiConfig?.PageViewClass || '';
+      return this.uiConfig?.pageViewClass || '';
     },
     /** 新增时，必须先保存主记录才能维护的子表不显示，避免空表和「请先保存」提示。 */
     visibleFormChildren() {
@@ -217,10 +211,7 @@ export default {
     computedFormProps() {
       const rawProps = this.uiConfig.detailProperties || [];
       const auditNames = new Set(['createdby', 'createdat', 'updatedby', 'updatedat', 'isdeleted', 'deletedat', 'deletedby']);
-      return rawProps.filter(p => {
-        const name = (p.propertyName || p.PropertyName || '').toLowerCase();
-        return !auditNames.has(name);
-      });
+      return rawProps.filter(p => !auditNames.has((p.propertyName || '').toLowerCase()));
     },
     // 字段名 → 中文标题，供"请先选择供应商"这类联动提示使用
     fieldLabels() {
@@ -231,9 +222,9 @@ export default {
         ...(this.uiConfig.queryProperties || [])
       ];
       all.forEach(p => {
-        const name = p.propertyName || p.PropertyName;
+        const name = p.propertyName;
         if (!name) return;
-        const label = p.label || p.Label || name;
+        const label = p.label || name;
         labels[name] = label;
         const camel = name.charAt(0).toLowerCase() + name.slice(1);
         labels[camel] = label;
@@ -245,7 +236,7 @@ export default {
       return { ...this.formData, isNew: this.isNew, isView: this.isView };
     },
     computedFields() {
-      return this.uiConfig.computedFields || this.uiConfig.ComputedFields || [];
+      return this.uiConfig.computedFields || [];
     }
   },
   watch: {
@@ -300,10 +291,10 @@ export default {
     getItemStyle(prop) {
       if (!prop) return {};
       const style = {};
-      const row = prop.row || prop.Row;
-      const col = prop.column || prop.Column || prop.col || prop.Col;
-      const colSpan = prop.colSpan || prop.ColSpan || ((prop.editorType === 'Memo' || prop.EditorType === 'Memo') ? 2 : 1);
-      const rowSpan = prop.rowSpan || prop.RowSpan || 1;
+      const row = prop.row;
+      const col = prop.column || prop.col;
+      const colSpan = prop.colSpan || (prop.editorType === 'Memo' ? 2 : 1);
+      const rowSpan = prop.rowSpan || 1;
 
       if (row) {
         style.gridRow = `${row} / span ${rowSpan}`;
@@ -319,8 +310,7 @@ export default {
       return style;
     },
     getPropName(prop) {
-      if (!prop) return '';
-      return prop.propertyName || prop.PropertyName || '';
+      return prop?.propertyName || '';
     },
     ruleContext() {
       return { isNew: this.isNew };
@@ -334,15 +324,14 @@ export default {
       if (window.AclUiRules) {
         return window.AclUiRules.isRequired(prop, this.formDataWithMeta, this.ruleContext());
       }
-      return !!(prop.isRequired || prop.IsRequired);
+      return !!prop.isRequired;
     },
     isPropReadonly(prop) {
       if (window.AclUiRules) {
         return window.AclUiRules.isReadonly(prop, this.formDataWithMeta, this.ruleContext());
       }
-      if (prop.isReadonly || prop.IsReadonly) return true;
-      if (this.isNew) return !!(prop.isReadonlyOnInsert || prop.IsReadonlyOnInsert);
-      return !!(prop.isReadonlyOnUpdate || prop.IsReadonlyOnUpdate);
+      if (prop.isReadonly) return true;
+      return this.isNew ? !!prop.isReadonlyOnInsert : !!prop.isReadonlyOnUpdate;
     },
     getFieldValue(prop) {
       const key = this.getPropName(prop);
@@ -365,7 +354,7 @@ export default {
       const oldValue = this.getFieldValue(prop);
       const changed = JSON.stringify(oldValue) !== JSON.stringify(val);
       const hasOld = oldValue !== null && oldValue !== undefined && oldValue !== '';
-      const message = prop.confirmOnChange || prop.ConfirmOnChange;
+      const message = prop.confirmOnChange;
       if (message && hasOld && changed) {
         const accepted = await this.confirmChange(message);
         if (record !== this.formData || version !== this._fieldChangeVersion || this.visible === false) return;
@@ -395,8 +384,7 @@ export default {
     applyDefaultValues() {
       if (!this.isNew) return;
       for (const prop of this.computedFormProps) {
-        const declared = prop.hasDefaultValue ?? prop.HasDefaultValue;
-        if (!declared) continue;
+        if (!prop.hasDefaultValue) continue;
 
         const current = this.getFieldValue(prop);
         if (current !== '' && current !== null && current !== undefined) continue;
@@ -407,7 +395,7 @@ export default {
     },
     /** @today / @now 这类动态 token 在新建瞬间求值 */
     resolveDefaultValue(prop) {
-      const raw = prop.defaultValue ?? prop.DefaultValue ?? null;
+      const raw = prop.defaultValue ?? null;
       if (typeof raw !== 'string') return raw;
 
       const now = new Date();
@@ -444,7 +432,7 @@ export default {
     isEmptyValue(prop, val) {
       if (val === null || val === undefined) return true;
       if (typeof val === 'string' && val.trim() === '') return true;
-      const type = (prop.editorType || prop.EditorType || '').toLowerCase();
+      const type = (prop.editorType || '').toLowerCase();
       const name = this.getPropName(prop);
       if (type === 'lookup' || type === 'lookuppopup' || type === 'remoteselect' || type === 'cascader' || /Id$/i.test(name)) {
         return String(val) === '0';
@@ -461,7 +449,7 @@ export default {
         const key = this.getPropName(prop);
         if (!key) continue;
         const val = this.getFieldValue(prop);
-        const label = prop.label || prop.Label || key;
+        const label = prop.label || key;
 
         if (this.isPropRequired(prop) && this.isEmptyValue(prop, val)) {
           errors[key] = [this.t('{0}不能为空', label)];
@@ -489,18 +477,18 @@ export default {
         ...(this.uiConfig.properties || [])
       ];
       
-      const enumProps = allProps.filter(p => p.editorType === 'Dropdown' || p.editorType === 'Enum' || p.EditorType === 'Dropdown' || p.EditorType === 'Enum');
+      const enumProps = allProps.filter(p => p.editorType === 'Dropdown' || p.editorType === 'Enum');
       for (const prop of enumProps) {
-        const propName = prop.propertyName || prop.PropertyName;
+        const propName = prop.propertyName;
         if (!propName) continue;
         const camel = propName.charAt(0).toLowerCase() + propName.slice(1);
 
-        const enumOpts = prop.enumOptions || prop.EnumOptions;
+        const enumOpts = prop.enumOptions;
         if (enumOpts && Array.isArray(enumOpts) && enumOpts.length > 0) {
           const opts = enumOpts.map(o => ({
-            label: o.label || o.Label || o.name || o.Name || o.key || o.Key || String(o.value ?? o.Value),
-            value: o.value !== undefined ? o.value : o.Value,
-            key: o.key || o.Key || o.name || o.Name
+            label: o.label || o.name || o.key || String(o.value),
+            value: o.value,
+            key: o.key || o.name
           }));
           this.dictDataCache[propName] = opts;
           if (camel) this.dictDataCache[camel] = opts;
@@ -509,15 +497,15 @@ export default {
 
         if (this.dictDataCache[propName]) continue;
         
-        const configuredDictCode = prop.dictCode || prop.DictCode;
+        const configuredDictCode = prop.dictCode;
         if (!configuredDictCode) continue;
 
         try {
           let res = await fetch(`/api/dict/data/${configuredDictCode}`);
           if (res.ok) {
-            let data = await res.json();
+            const data = normalizeMeta(await res.json());
             if (data && data.length > 0) {
-              const opts = data.map(d => ({ label: d.label || d.Label || d.value || d.Value, value: d.value || d.Value, key: d.key || d.Key || d.name || d.Name }));
+              const opts = data.map(d => ({ label: d.label || d.value, value: d.value, key: d.key || d.name }));
               this.dictDataCache[propName] = opts;
               if (camel) this.dictDataCache[camel] = opts;
             }
@@ -528,10 +516,10 @@ export default {
       }
     },
     childPropName(child) {
-      return child?.propertyName || child?.PropertyName || '';
+      return child?.propertyName || '';
     },
     childLabel(child) {
-      return child?.label || child?.Label || this.childPropName(child) || '明细';
+      return child?.label || this.childPropName(child) || '明细';
     },
     getIconClass,
     childCamelName(child) {
@@ -540,10 +528,10 @@ export default {
       return name.charAt(0).toLowerCase() + name.slice(1);
     },
     childEntityNameOf(child) {
-      return child?.childEntityName || child?.ChildEntityName || '';
+      return child?.childEntityName || '';
     },
     childViewKey(child) {
-      return child?.viewCode || child?.ViewCode || this.childEntityNameOf(child);
+      return child?.viewCode || this.childEntityNameOf(child);
     },
     ensureChildList(child) {
       const prop = this.childPropName(child);
@@ -578,8 +566,7 @@ export default {
     },
     /** 弹窗排除：AttachChild（attached）永不进弹窗；BindChildProperty.HideInDialog 也不进弹窗。 */
     childExcludedFromDialog(child) {
-      return child?.attached === true || child?.Attached === true
-        || child?.hideInDialog === true || child?.HideInDialog === true;
+      return child?.attached === true || child?.hideInDialog === true;
     },
     dialogChildren() {
       return (this.uiConfig?.children || []).filter(child => !this.childExcludedFromDialog(child));
@@ -589,10 +576,10 @@ export default {
       if (!prop || !this.childUiByProp[prop]) return true;
       const cmds = this.childStageCommands(child);
       if (!cmds.length) return false;
-      return cmds.every(cmd => getCommandModule(cmd.code || cmd.Code)?.stageNeedsParent);
+      return cmds.every(cmd => getCommandModule(cmd.code)?.stageNeedsParent);
     },
     childParentField(child) {
-      return child?.parentField || child?.ParentField || ((this.uiConfig?.entityName || '') + 'Id');
+      return child?.parentField || ((this.uiConfig?.entityName || '') + 'Id');
     },
     currentRecordId() {
       return persistedRowId(this.formData);
@@ -613,7 +600,7 @@ export default {
       } catch (err) {
         // 读不全就不能整表提交，否则缺的行会被当成删除。
         this.childLoadFailed = true;
-        this.$toast?.error(`${child?.label || child?.Label || '明细'}加载失败：${err?.message || err}`);
+        this.$toast?.error(`${child?.label || '明细'}加载失败：${err?.message || err}`);
       } finally {
         this.childLoading = { ...this.childLoading, [prop]: false };
       }
@@ -674,10 +661,10 @@ export default {
         try {
           const res = await fetch(`/api/meta/${viewKey}/ui`);
           const api = window.AclApi ? await window.AclApi.readApi(res) : { ok: res.ok, data: await res.json().catch(() => null) };
-          const meta = api.data || api;
-          const list = meta?.listProperties || meta?.ListProperties || [];
-          const details = meta?.detailProperties || meta?.DetailProperties || [];
-          const commands = meta?.commands || meta?.Commands || [];
+          const meta = normalizeMeta(api.data || api);
+          const list = meta?.listProperties || [];
+          const details = meta?.detailProperties || [];
+          const commands = meta?.commands || [];
           await preloadCommandModules(commands);
           const stageCommands = commands.filter(c => getCommandModule(c.code)?.supportsStaging);
           this.childUiByProp = {
@@ -685,9 +672,9 @@ export default {
             [prop]: {
               columns: list.map(c => normalizeTableColumn(c)).filter(Boolean),
               selectionAliases: collectSelectionAliases(list, details),
-              entityName: dataEntity || meta?.entityName || meta?.EntityName || viewKey,
-              allowRowDrag: !!(meta.allowRowDrag ?? meta.AllowRowDrag),
-              newRowPosition: meta.newRowPosition ?? meta.NewRowPosition ?? null,
+              entityName: dataEntity || meta?.entityName || viewKey,
+              allowRowDrag: !!meta?.allowRowDrag,
+              newRowPosition: meta?.newRowPosition ?? null,
               stageCommands
             }
           };
@@ -726,7 +713,7 @@ export default {
       const list = this.ensureChildList(child);
       const selected = this.childSelection[this.childPropName(child)] || [];
       if (!selected.length) {
-        this.$toast?.warning(`请先勾选要删除的${child?.label || child?.Label || '行'}`);
+        this.$toast?.warning(`请先勾选要删除的${child?.label || '行'}`);
         return;
       }
       const drop = new Set(selected);
@@ -775,8 +762,8 @@ export default {
 
       if (this.uiConfig && this.uiConfig.detailProperties) {
         for (const prop of this.uiConfig.detailProperties) {
-          if (prop.editorType === 'Dropdown' || prop.editorType === 'Enum' || prop.EditorType === 'Dropdown' || prop.EditorType === 'Enum') {
-            const propName = prop.propertyName || prop.PropertyName;
+          if (prop.editorType === 'Dropdown' || prop.editorType === 'Enum') {
+            const propName = prop.propertyName;
             const camel = propName ? (propName.charAt(0).toLowerCase() + propName.slice(1)) : '';
             const val = record[propName] ?? (camel ? record[camel] : null);
             if (val !== null && val !== undefined && val !== '') {
@@ -786,7 +773,7 @@ export default {
                 if (camel && camel !== propName) record[camel] = numVal;
               } else {
                 // 若为英文枚举名（如 "Product"），且能匹配到 enumOptions 中的 key，则归一化为对应 int
-                const opts = prop.enumOptions || prop.EnumOptions;
+                const opts = prop.enumOptions;
                 if (opts && Array.isArray(opts)) {
                   const matched = opts.find(o => String(o.key || o.name || '').toLowerCase() === String(val).trim().toLowerCase());
                   if (matched && matched.value !== undefined) {
@@ -800,9 +787,8 @@ export default {
               if (camel && camel !== propName) record[camel] = null;
             }
           }
-          if (prop.editorType === 'Bool' || prop.editorType === 'Checkbox' || prop.editorType === 'Switch' ||
-              prop.EditorType === 'Bool' || prop.EditorType === 'Checkbox' || prop.EditorType === 'Switch') {
-            const propName = prop.propertyName || prop.PropertyName;
+          if (prop.editorType === 'Bool' || prop.editorType === 'Checkbox' || prop.editorType === 'Switch') {
+            const propName = prop.propertyName;
             const val = record[propName] ?? (propName ? record[propName.charAt(0).toLowerCase() + propName.slice(1)] : null);
             record[propName] = Boolean(val);
           }

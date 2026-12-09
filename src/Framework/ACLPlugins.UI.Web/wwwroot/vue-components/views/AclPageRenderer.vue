@@ -94,6 +94,7 @@ import PageChildTabs from './components/PageChildTabs.vue';
 import { loadEntityRows, loadEntitySelectionRows, saveEntityChanges, loadEntityFilterRows, exportEntityRows } from './helpers/entityListData.js';
 import { resolveEditMode, EditMode, isPresentId, isNewTabContext, tabEditUrl, tabEditViewCode, withAttachmentTab, isAttachmentsFlag, isUnsavedRow, persistedRowId } from './helpers/viewPageMode.js';
 import { registerAclTableFilter } from './helpers/aclTableFilter.js';
+import { normalizeMeta, normalizeUiConfig } from './helpers/normalizeMeta.js';
 
 export default {
   name: 'AclPageRenderer',
@@ -167,33 +168,30 @@ export default {
   },
   computed: {
     showChildrenWhenUnselected() {
-      return this.uiConfig.showChildrenWhenUnselected === true || this.uiConfig.ShowChildrenWhenUnselected === true;
+      return this.uiConfig.showChildrenWhenUnselected === true;
     },
     listChildren() {
       if (this.suppressChildPanel) return [];
-      const columns = this.uiConfig.listProperties || this.uiConfig.properties || [];
-      const children = (this.uiConfig.children || []).filter(child => {
-        return true;
-      });
+      const children = (this.uiConfig.children || []).filter(() => true);
       return withAttachmentTab(children, isAttachmentsFlag(this.uiConfig));
     },
     dataEntityName() {
-      return this.uiConfig.entityName || this.uiConfig.EntityName || this.entityName;
+      return this.uiConfig.entityName || this.entityName;
     },
     viewCode() {
-      return this.uiConfig.viewCode || this.uiConfig.ViewCode || this.entityName;
+      return this.uiConfig.viewCode || this.entityName;
     },
     useCustomLayout() {
       return !this.suppressChildPanel && !this.parentField && !!this.layoutNode;
     },
     layoutNode() {
-      return this.uiConfig.layout || this.uiConfig.Layout || null;
+      return this.uiConfig.layout || null;
     },
     isRecordView() {
       const cfg = this.uiConfig || {};
       // Silent/IsPart：不进菜单、免进页权，不代表表单页；列表子表也可 Silent。
       // 真正的记录/内容页看 IsContentView / IsRecordView。
-      if (cfg.isContentView || cfg.IsContentView || cfg.isRecordView || cfg.IsRecordView) return true;
+      if (cfg.isContentView || cfg.isRecordView) return true;
       if (resolveEditMode(cfg) !== EditMode.Tab) return false;
       return isPresentId(this.recordId) || isNewTabContext(this.context);
     },
@@ -206,10 +204,10 @@ export default {
       };
     },
     moduleCode() {
-      return this.uiConfig?.moduleCode || this.uiConfig?.ModuleCode || (this.uiConfig?.moduleKey ? `ACLPlugins.${this.uiConfig.moduleKey}` : '') || '';
+      return this.uiConfig?.moduleCode || (this.uiConfig?.moduleKey ? `ACLPlugins.${this.uiConfig.moduleKey}` : '') || '';
     },
     pageViewClass() {
-      return this.uiConfig?.pageViewClass || this.uiConfig?.PageViewClass || '';
+      return this.uiConfig?.pageViewClass || '';
     },
     viewMode() {
       if (this.useCustomLayout) return 'Layout';
@@ -254,7 +252,7 @@ export default {
       return runCustomCommand(command, context);
     },
     async prepareListRow(row) {
-      if (!(this.uiConfig.hasNumberRule || this.uiConfig.HasNumberRule)) return;
+      if (!this.uiConfig.hasNumberRule) return;
       if (!window.AclBillNo?.tryFill) throw new Error('单号生成脚本未加载，请刷新页面');
       const result = await window.AclBillNo.tryFill(row, this.uiConfig, this.dataEntityName);
       if (result && !result.ok) throw new Error(result.message || '单号生成失败');
@@ -286,20 +284,16 @@ export default {
       try {
         let raw;
         if (this.uiConfigOverride) {
-          raw = this.cloneUiConfig(this.uiConfigOverride);
+          raw = normalizeUiConfig(this.cloneUiConfig(this.uiConfigOverride));
           delete raw.layout;
-          delete raw.Layout;
         } else {
           const requestedView = this.context?.viewCode || this.context?.ViewCode || this.entityName;
           const res = await fetch(`/api/meta/${encodeURIComponent(requestedView)}/ui`);
           const api = await window.AclApi.readApi(res);
           if (!api.ok) return;
-          raw = api.data || {};
+          raw = normalizeUiConfig(api.data || {});
         }
 
-        if (!Array.isArray(raw.queryProperties)) {
-          raw.queryProperties = [];
-        }
         this.uiConfig = raw;
         await this.loadDictionaries();
         await preloadCommandModules(this.uiConfig.commands);
@@ -322,24 +316,24 @@ export default {
         ...(this.uiConfig.properties || [])
       ];
       allProps.forEach(p => {
-        const name = p?.propertyName || p?.PropertyName;
+        const name = p?.propertyName;
         if (name && !propsMap.has(name)) {
           propsMap.set(name, p);
         }
       });
 
       for (const p of propsMap.values()) {
-        if (p.editorType !== 'Dropdown' && p.editorType !== 'Enum' && !p.dictCode && !p.enumOptions && !p.EnumOptions) continue;
+        if (p.editorType !== 'Dropdown' && p.editorType !== 'Enum' && !p.dictCode && !p.enumOptions) continue;
 
-        const propName = p.propertyName || p.PropertyName;
+        const propName = p.propertyName;
         const camel = propName ? (propName.charAt(0).toLowerCase() + propName.slice(1)) : '';
 
-        const inlineOpts = p.enumOptions || p.EnumOptions;
+        const inlineOpts = p.enumOptions;
         if (inlineOpts && Array.isArray(inlineOpts) && inlineOpts.length > 0) {
           const opts = inlineOpts.map(o => ({
-            label: o.label || o.Label || o.name || o.Name || o.key || o.Key || String(o.value ?? o.Value),
-            value: o.value !== undefined ? o.value : o.Value,
-            key: o.key || o.Key || o.name || o.Name
+            label: o.label || o.name || o.key || String(o.value),
+            value: o.value,
+            key: o.key || o.name
           }));
           this.dictDataCache[propName] = opts;
           if (camel) this.dictDataCache[camel] = opts;
@@ -350,11 +344,11 @@ export default {
           try {
             const res = await fetch(`/api/dict/get/${p.dictCode}`);
             if (res.ok) {
-              const data = await res.json();
+              const data = normalizeMeta(await res.json());
               const opts = data.map(d => ({
-                label: d.label || d.Label || d.name || d.Name,
-                value: d.value || d.Value || d.code || d.Code,
-                key: d.key || d.Key || d.name || d.Name
+                label: d.label || d.name,
+                value: d.value ?? d.code,
+                key: d.key || d.name
               }));
               this.dictDataCache[propName] = opts;
               if (camel) this.dictDataCache[camel] = opts;

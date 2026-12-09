@@ -1,0 +1,442 @@
+/* Fluent UI 全局视口容器 */
+.fluent-login-viewport {
+position: fixed;
+top: 0;
+left: 0;
+right: 0;
+bottom: 0;
+z-index: 99999;
+background: #f4f6fa;
+background-image: radial-gradient(#e2e8f0 1px, transparent 1px);
+background-size: 20px 20px;
+display: flex;
+flex-direction: column;
+font-family: "Segoe UI", "Segoe UI Variable Text", -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue", Arial, sans-serif;
+color: #242424;
+user-select: none;
+}
+
+/* 顶部品牌导航条 */
+.fluent-login-topbar {
+height: 48px;
+background: #ffffff;
+border-bottom: 1px solid #e5e7eb;
+display: flex;
+align-items: center;
+justify-content: space-between;
+padding: 0 24px;
+box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+}
+
+.fluent-brand-group {
+display: flex;
+align-items: center;
+gap: 10px;
+}
+
+.fluent-logo-badge {
+width: 24px;
+height: 24px;
+background: #0f172a;
+color: #ffffff;
+font-size: 13px;
+font-weight: 700;
+display: flex;
+align-items: center;
+justify-content: center;
+border-radius: 6px;
+}
+
+.fluent-brand-text {
+font-size: 14px;
+font-weight: 600;
+color: #1e293b;
+letter-spacing: -0.2px;
+}
+
+.fluent-topbar-right {
+display: flex;
+align-items: center;
+gap: var(--acl-gap-md);
+}
+
+.fluent-lang-btn {
+display: inline-flex;
+align-items: center;
+gap: var(--acl-gap-sm);
+padding: 3px var(--acl-gap-md);
+font-size: var(--acl-font-size-base);
+font-weight: var(--acl-font-weight-medium);
+color: var(--acl-color-text-secondary);
+background: var(--acl-color-bg-card);
+border: 1px solid var(--acl-color-border-light);
+border-radius: var(--acl-btn-border-radius);
+cursor: pointer;
+line-height: 1.5;
+transition: all 0.15s ease-in-out;
+}
+
+.fluent-lang-btn:hover {
+color: var(--acl-color-text-primary);
+background: var(--acl-color-bg-hover);
+border-color: var(--acl-color-border);
+}
+
+.fluent-lang-btn:active {
+transform: scale(0.97);
+}
+
+.fluent-lang-icon {
+width: 14px;
+height: 14px;
+color: var(--acl-color-text-muted);
+flex-shrink: 0;
+}
+
+.fluent-lang-btn:hover .fluent-lang-icon {
+color: var(--acl-color-primary);
+}
+
+.fluent-version-pill {
+font-size: 11px;
+color: #64748b;
+background: #f1f5f9;
+padding: 2px 8px;
+border-radius: 4px;
+border: 1px solid #e2e8f0;
+}
+
+/* 登录主区域 */
+.fluent-login-main {
+flex: 1;
+display: flex;
+flex-direction: column;
+align-items: center;
+justify-content: center;
+padding: 24px;
+}
+
+/* Fluent 卡片 */
+.fluent-login-card {
+width: 100%;
+max-width: 420px;
+background: #ffffff;
+border: 1px solid #e2e8f0;
+border-radius: 8px;
+box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.05), 0 2px 6px -1px rgba(0, 0, 0, 0.02);
+padding: 32px;
+}
+
+.fluent-card-header {
+display: flex;
+align-items: center;
+gap: 14px;
+}
+
+.fluent-header-icon-box {
+width: 40px;
+height: 40px;
+background: #eff6ff;
+border: 1px solid #bfdbfe;
+border-radius: 8px;
+display: flex;
+align-items: center;
+justify-content: center;
+color: #0f6cbd;
+flex-shrink: 0;
+}
+
+.fluent-svg-icon {
+width: 22px;
+height: 22px;
+}
+
+.fluent-card-title {
+margin: 0 0 2px 0;
+font-size: 17px;
+font-weight: 600;
+color: #0f172a;
+}
+
+.fluent-card-subtitle {
+margin: 0;
+font-size: 12px;
+color: #64748b;
+line-height: 1.4;
+}
+
+.fluent-divider {
+height: 1px;
+background: #f1f5f9;
+margin: 18px 0;
+}
+
+/* 提示栏 */
+.fluent-alert {
+display: flex;
+align-items: center;
+gap: 8px;
+padding: 9px 12px;
+border-radius: 6px;
+font-size: 12px;
+margin-bottom: 16px;
+}
+
+.fluent-alert-danger {
+background: #fef2f2;
+border: 1px solid #fecaca;
+color: #b91c1c;
+}
+
+.fluent-alert-success {
+background: #f0fdf4;
+border: 1px solid #bbf7d0;
+color: #15803d;
+}
+
+.fluent-alert-info {
+background: #eff6ff;
+border: 1px solid #bfdbfe;
+color: #1d4ed8;
+align-items: flex-start;
+}
+
+.fluent-alert-svg {
+width: 16px;
+height: 16px;
+flex-shrink: 0;
+}
+
+/* 表单控件 */
+.fluent-form-item {
+margin-bottom: 14px;
+}
+
+.fluent-form-label {
+display: block;
+font-size: 12px;
+font-weight: 600;
+color: #334155;
+margin-bottom: 6px;
+}
+
+.fluent-input-wrapper {
+position: relative;
+display: flex;
+align-items: center;
+}
+
+.fluent-input-prefix {
+position: absolute;
+left: 10px;
+display: flex;
+align-items: center;
+color: #94a3b8;
+pointer-events: none;
+}
+
+.fluent-field-svg {
+width: 16px;
+height: 16px;
+}
+
+.fluent-input {
+width: 100%;
+height: 36px;
+padding: 0 34px 0 32px;
+background: #ffffff;
+border: 1px solid #d1d5db;
+border-radius: 4px;
+font-size: 13px;
+color: #1e293b;
+outline: none;
+transition: all 0.15s ease-in-out;
+}
+
+.fluent-input:hover {
+border-color: #9ca3af;
+}
+
+.fluent-input:focus {
+border-color: #0f6cbd;
+box-shadow: 0 0 0 2px rgba(15, 108, 189, 0.15);
+}
+
+.fluent-btn-icon {
+position: absolute;
+right: 8px;
+background: transparent;
+border: none;
+cursor: pointer;
+color: #94a3b8;
+padding: 4px;
+display: flex;
+align-items: center;
+justify-content: center;
+}
+
+.fluent-btn-icon:hover {
+color: #475569;
+}
+
+.fluent-form-options {
+display: flex;
+justify-content: space-between;
+align-items: center;
+font-size: 12px;
+margin: 16px 0 20px 0;
+}
+
+.fluent-checkbox-label {
+display: flex;
+align-items: center;
+gap: 6px;
+color: #475569;
+cursor: pointer;
+}
+
+.fluent-checkbox {
+width: 14px;
+height: 14px;
+accent-color: #0f6cbd;
+cursor: pointer;
+}
+
+.fluent-link {
+color: #0f6cbd;
+text-decoration: none;
+}
+
+.fluent-link:hover {
+text-decoration: underline;
+}
+
+/* Fluent 按钮 */
+.fluent-btn {
+width: 100%;
+height: 36px;
+border-radius: 4px;
+font-size: 13px;
+font-weight: 600;
+cursor: pointer;
+border: 1px solid transparent;
+display: flex;
+align-items: center;
+justify-content: center;
+gap: 8px;
+transition: all 0.15s ease-in-out;
+}
+
+.fluent-btn-primary {
+background: #0f6cbd;
+color: #ffffff;
+}
+
+.fluent-btn-primary:hover:not(:disabled) {
+background: #115ea3;
+}
+
+.fluent-btn-primary:active:not(:disabled) {
+background: #0c3b5e;
+}
+
+.fluent-btn-primary:disabled {
+background: #e2e8f0;
+color: #94a3b8;
+cursor: not-allowed;
+}
+
+/* 快速体验卡片区 (与控制台工作台卡片质感保持一致) */
+.fluent-demo-panel {
+margin-top: 20px;
+padding-top: 16px;
+border-top: 1px solid #f1f5f9;
+}
+
+.fluent-demo-title {
+font-size: 11px;
+font-weight: 600;
+color: #64748b;
+display: block;
+margin-bottom: 8px;
+}
+
+.fluent-demo-cards {
+display: flex;
+flex-direction: column;
+gap: 6px;
+}
+
+.fluent-demo-card {
+background: #f8fafc;
+border: 1px solid #e2e8f0;
+border-radius: 6px;
+padding: 8px 12px;
+cursor: pointer;
+transition: all 0.15s ease-in-out;
+}
+
+.fluent-demo-card:hover {
+background: #ffffff;
+border-color: #0f6cbd;
+box-shadow: 0 2px 6px rgba(15, 108, 189, 0.08);
+}
+
+.demo-card-top {
+display: flex;
+align-items: center;
+justify-content: space-between;
+margin-bottom: 2px;
+}
+
+.demo-role-name {
+font-size: 12px;
+font-weight: 600;
+color: #1e293b;
+}
+
+.demo-account-text {
+font-size: 11px;
+color: #64748b;
+}
+
+.fluent-pill-success {
+font-size: 10px;
+font-weight: 600;
+background: #f0fdf4;
+color: #15803d;
+border: 1px solid #bbf7d0;
+padding: 1px 6px;
+border-radius: 9999px;
+}
+
+.fluent-pill-info {
+font-size: 10px;
+font-weight: 600;
+background: #f0f9ff;
+color: #0369a1;
+border: 1px solid #bae6fd;
+padding: 1px 6px;
+border-radius: 9999px;
+}
+
+/* 转圈动画 */
+.fluent-spinner {
+width: 14px;
+height: 14px;
+border: 2px solid rgba(255, 255, 255, 0.4);
+border-top-color: #ffffff;
+border-radius: 50%;
+animation: fluentSpin 0.7s linear infinite;
+}
+
+@keyframes fluentSpin {
+to { transform: rotate(360deg); }
+}
+
+.fluent-login-footer {
+margin-top: 20px;
+font-size: 12px;
+color: #94a3b8;
+text-align: center;
+}

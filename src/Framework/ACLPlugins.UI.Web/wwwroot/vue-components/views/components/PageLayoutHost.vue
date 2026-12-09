@@ -119,6 +119,7 @@ import PageColumnResizer from './PageColumnResizer.vue';
 import PageChildTabs from './PageChildTabs.vue';
 import PageLayoutPanel from './PageLayoutPanel.vue';
 import { partRecordId, pickField, withAttachmentTab, isAttachmentsFlag } from '../helpers/viewPageMode.js';
+import { normalizeMeta } from '../helpers/normalizeMeta.js';
 
 export default {
   name: 'PageLayoutHost',
@@ -174,7 +175,7 @@ export default {
       };
     },
     rawNodes() {
-      return this.node.nodes || this.node.Nodes || [];
+      return this.node.nodes || [];
     },
     /** 展开：单 Content 直接显示；Tabs 合成一页；否则原样（并在横排插入分割条） */
     shownNodes() {
@@ -185,7 +186,7 @@ export default {
     },
     displayNodes() {
       const nodes = this.rawNodes;
-      const presentation = String(this.node.presentation || this.node.Presentation || '').toLowerCase();
+      const presentation = String(this.node.presentation || '').toLowerCase();
 
       // Row/Column 下多个 Child/Part/Panel Content + Tabs → 合成 tabs 面板
       if (presentation === 'tabs') {
@@ -208,7 +209,7 @@ export default {
 
       // Row 下仅一个 ColumnGroup：直接展开为当前层横排（分割条仅来自元数据里的 Splitter，不自动插入）
       if (this.kind === 'row' && nodes.length === 1 && this.kindOf(nodes[0]) === 'columngroup') {
-        return this.mapHorizontalNodes(nodes[0].nodes || nodes[0].Nodes || []);
+        return this.mapHorizontalNodes(nodes[0].nodes || []);
       }
 
       if (this.isHorizontal) {
@@ -239,8 +240,8 @@ export default {
     },
     childLayoutNodes(n) {
       if (!n) return [];
-      if (this.isTabsPane(n)) return n._tabContents || n._TabContents || [];
-      return n.nodes || n.Nodes || [];
+      if (this.isTabsPane(n)) return n._tabContents || [];
+      return n.nodes || [];
     },
     removeUnboundChild(n) {
       if (!n) return null;
@@ -271,7 +272,6 @@ export default {
       if (this.isTabsPane(n)) return null;
       const copy = { ...n };
       if (Array.isArray(n.nodes)) copy.nodes = filtered;
-      else if (Array.isArray(n.Nodes)) copy.Nodes = filtered;
       return copy;
     },
     hasSelection(value) {
@@ -279,34 +279,31 @@ export default {
     },
     kindOf(n) {
       if (!n) return '';
-      if (n.kind === 'TabsPane' || n.Kind === 'TabsPane') return 'tabspane';
-      return String(n.kind || n.Kind || '').toLowerCase();
+      if (n.kind === 'TabsPane') return 'tabspane';
+      return String(n.kind || '').toLowerCase();
     },
     contentOf(n) {
-      return String(n.content || n.Content || '').toLowerCase();
+      return String(n.content || '').toLowerCase();
     },
     sizeOf(n) {
-      return String(n.size || n.Size || '*').trim();
+      return String(n.size || '*').trim();
     },
     childProp(n) {
-      return n.childProperty || n.ChildProperty || '';
+      return n.childProperty || '';
     },
     childFilterOf(n) {
-      const f = n.childFilter || n.ChildFilter;
-      if (!f) return null;
-      const field = f.field || f.Field;
-      const value = f.value ?? f.Value;
-      if (!field) return null;
-      return { field, value: value == null ? '' : String(value) };
+      const f = n.childFilter;
+      if (!f || !f.field) return null;
+      return { field: f.field, value: f.value == null ? '' : String(f.value) };
     },
     panelUrl(n) {
-      return n.scriptUrl || n.ScriptUrl || '';
+      return n.scriptUrl || '';
     },
     panelKey(n) {
-      return n.panelKey || n.PanelKey || '';
+      return n.panelKey || '';
     },
     panelTitle(n) {
-      return n.title || n.Title || '';
+      return n.title || '';
     },
     isContainer(n) {
       const k = this.kindOf(n);
@@ -359,13 +356,13 @@ export default {
     containsTabs(n) {
       if (!n) return false;
       if (this.isTabsPane(n)) return true;
-      if (String(n.presentation || n.Presentation || '').toLowerCase() === 'tabs') return true;
-      return (n.nodes || n.Nodes || []).some(c => this.containsTabs(c));
+      if (String(n.presentation || '').toLowerCase() === 'tabs') return true;
+      return (n.nodes || []).some(c => this.containsTabs(c));
     },
     childrenOfProp(n) {
       if (!n) return '';
       if (this.kindOf(n) === 'content' && this.contentOf(n) === 'childrenof') return this.childProp(n);
-      const nodes = n.nodes || n.Nodes || [];
+      const nodes = n.nodes || [];
       if (nodes.length === 1) return this.childrenOfProp(nodes[0]);
       return '';
     },
@@ -383,27 +380,25 @@ export default {
     resolveChild(n) {
       const prop = this.childProp(n);
       if (!prop) return null;
-      return (this.childrenMeta || []).find(c =>
-        String(c.propertyName || c.PropertyName) === prop
-      ) || null;
+      return (this.childrenMeta || []).find(c => String(c.propertyName) === prop) || null;
     },
     childViewKey(child) {
       if (!child) return '';
-      return child.viewCode || child.ViewCode || child.childEntityName || child.ChildEntityName || '';
+      return child.viewCode || child.childEntityName || '';
     },
     childLabel(n) {
       const c = this.resolveChild(n);
-      return (c && (c.label || c.Label || c.propertyName || c.PropertyName)) || '子表记录';
+      return (c && (c.label || c.propertyName)) || '子表记录';
     },
     selectionOf(n) {
       const prop = this.childProp(n);
       return prop ? this.selection[prop] : null;
     },
     partViewCode(n) {
-      return n.viewCode || n.ViewCode || '';
+      return n.viewCode || '';
     },
     partBindField(n) {
-      return n.bindField || n.BindField || '';
+      return n.bindField || '';
     },
     partRecordIdOf(n) {
       const bind = this.partBindField(n) || 'Id';
@@ -413,7 +408,7 @@ export default {
       return null;
     },
     partContextOf(n) {
-      const fields = n.passFields || n.PassFields || [];
+      const fields = n.passFields || [];
       const ctx = {};
       fields.forEach(f => {
         const val = pickField(this.masterRow, f);
@@ -436,9 +431,7 @@ export default {
       if (key !== '__master__') this.ensureGrandchildren(key);
     },
     async ensureGrandchildren(childProp) {
-      const child = (this.childrenMeta || []).find(c =>
-        String(c.propertyName || c.PropertyName) === childProp
-      );
+      const child = (this.childrenMeta || []).find(c => String(c.propertyName) === childProp);
       if (!child) return;
       const entity = this.childViewKey(child);
       if (!entity || this.grandchildCache[childProp]) return;
@@ -446,12 +439,13 @@ export default {
         const res = await fetch(`/api/meta/${entity}/ui`);
         const api = await window.AclApi.readApi(res);
         if (api.ok && api.data) {
-          const list = (api.data.children || api.data.Children || []).map(g => ({
-            propertyName: g.propertyName || g.PropertyName,
-            label: g.label || g.Label,
-            childEntityName: g.childEntityName || g.ChildEntityName,
-            viewCode: g.viewCode || g.ViewCode,
-            parentField: g.parentField || g.ParentField
+          const meta = normalizeMeta(api.data);
+          const list = (meta.children || []).map(g => ({
+            propertyName: g.propertyName,
+            label: g.label,
+            childEntityName: g.childEntityName,
+            viewCode: g.viewCode,
+            parentField: g.parentField
           }));
           this.grandchildCache = { ...this.grandchildCache, [childProp]: list };
         }
@@ -461,11 +455,9 @@ export default {
     },
     grandchildrenOf(n) {
       const all = this.grandchildCache[this.childProp(n)] || [];
-      const only = n.grandchildProperty || n.GrandchildProperty;
+      const only = n.grandchildProperty;
       if (!only) return all;
-      return all.filter(g =>
-        String(g.propertyName || g.PropertyName) === String(only)
-      );
+      return all.filter(g => String(g.propertyName) === String(only));
     },
     tabChildrenFrom(n) {
       const contents = n._tabContents || [];
@@ -489,24 +481,24 @@ export default {
             label: this.panelTitle(tn) || viewCode,
             viewCode,
             bindField: this.partBindField(tn),
-            passFields: tn.passFields || tn.PassFields || []
+            passFields: tn.passFields || []
           };
         }
         const c = this.resolveChild(tn);
         if (!c) return null;
-        const propertyName = c.propertyName || c.PropertyName;
+        const propertyName = c.propertyName;
         const filter = this.childFilterOf(tn);
-        const title = tn.title || tn.Title;
+        const title = tn.title;
         return {
           kind: 'child',
           key: filter
             ? `child:${propertyName}:${filter.field}=${filter.value}`
             : `child:${propertyName}`,
           propertyName,
-          label: title || c.label || c.Label,
-          childEntityName: c.childEntityName || c.ChildEntityName,
-          viewCode: c.viewCode || c.ViewCode,
-          parentField: c.parentField || c.ParentField,
+          label: title || c.label,
+          childEntityName: c.childEntityName,
+          viewCode: c.viewCode,
+          parentField: c.parentField,
           rowFilter: filter
         };
       }).filter(Boolean);
@@ -519,7 +511,7 @@ export default {
           const prop = this.childProp(n);
           if (prop) this.ensureGrandchildren(prop);
         }
-        (n.nodes || n.Nodes || []).forEach(walk);
+        (n.nodes || []).forEach(walk);
       };
       walk(this.node);
     }
