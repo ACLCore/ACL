@@ -6,7 +6,7 @@
 
 [简体中文](./README.md) | English
 
-A modular, hot-pluggable enterprise application platform built on **.NET 10+** — **no backend/frontend split required**. Build multi-organization **MES, MOM, WMS, QMS, ERP, and APS** systems inside a single deployable application.
+A modular, hot-pluggable enterprise application platform built on **.NET 10+** — **no backend/frontend split: start a single application to run everything (no separate frontend and backend servers to launch)**. Built for multi-organization **MES, MOM, WMS, QMS, ERP, and APS** systems.
 
 ![ACLPlugins Product Demo](./docs/images/demo.gif)
 
@@ -14,7 +14,7 @@ A modular, hot-pluggable enterprise application platform built on **.NET 10+** �
 
 | Dimension | Traditional Split Backend/Frontend Frameworks | ACLPlugins |
 | --- | --- | --- |
-| **No Split Backend/Frontend** | Separate backend API + frontend SPA repos, dual builds, CORS & Nginx wiring, duplicated DTOs | **Single unified application**: no backend/frontend split — one process hosts APIs, business plugins, and UI out of the box |
+| **No Split Backend/Frontend** | Requires maintaining and launching separate backend API and frontend dev/prod servers, plus CORS & Nginx wiring | **Launch one process, run everything**: no separate frontend or backend to start — a single executable hosts APIs, business plugins, and UI out of the box |
 | **Frontend Stack** | Locked into one SPA framework (Vue or React), with repetitive CRUD boilerplate | **Zero frontend code for standard CRUD**; mix **Blazor / Vue / React** freely per custom page (dashboards, scheduling, Gantt, etc.) |
 | **CRUD & Validation** | Repeat validation across entity, DTO, frontend form, backend API, and Excel import | **Write validation once**: rules declared on the entity automatically enforce across forms, save APIs, and batch imports |
 | **Menus & Permissions** | Click-configured in admin UI or maintained via fragile SQL seed scripts | **Code-first menus**: declare menus & toolbar permissions via `IMenuRegistrar` and `PageView<T>`; auto-synced when plugins load/unload |
