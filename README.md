@@ -140,21 +140,22 @@ msgstr "Supplier Code"
 
 环境要求：[.NET 10 SDK](https://dotnet.microsoft.com/download)（默认使用 SQLite，无需提前安装数据库或 Redis）。
 
-### 方式一：命令行启动
+### 方式一：命令行一键启动
 
 ```bash
-# 1. 编译整个解决方案（底座 + 所有内置插件，自动输出到 Host/plugins）
-dotnet build src/ACLPlugins.slnx
+# 1. 拉取代码（国内推荐 Gitee 浅克隆，几秒下完）
+git clone --depth 1 https://gitee.com/ACLCore/acl.git
+# 或 GitHub: git clone --depth 1 https://github.com/ACLCore/ACL.git
+cd acl
 
-# 2. 启动 Web 宿主
+# 2. 直接启动宿主（会自动并行编译所有内置插件，无需单独编译解决方案）
 dotnet run --project src/ACLPlugins.Host/ACLPlugins.Host.csproj --launch-profile http
 ```
 
-### 方式二：Visual Studio / Rider 启动
+### 方式二：Visual Studio / Rider 直接按 F5
 
 1. 打开 `src/ACLPlugins.slnx`
-2. 先执行一次 **生成解决方案（Build Solution）**，让内置插件编译并输出到 `src/ACLPlugins.Host/plugins`
-3. 将 `ACLPlugins.Host` 设为启动项目，按 `F5` 运行
+2. 将 `ACLPlugins.Host` 设为启动项目，**直接按 `F5` 运行**（构建 Host 时会自动并行编译所有内置插件到 `plugins/`）
 
 ### 访问与体验
 

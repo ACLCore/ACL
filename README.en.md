@@ -140,21 +140,21 @@ When you need a shop-floor dashboard, scheduling board, or rich interactive work
 
 Prerequisite: [.NET 10 SDK](https://dotnet.microsoft.com/download) (uses SQLite by default — no external database or Redis required).
 
-### Option 1: CLI
+### Option 1: Single-Command CLI
 
 ```bash
-# 1. Build the entire solution (platform + built-in plugins copied to Host/plugins)
-dotnet build src/ACLPlugins.slnx
+# 1. Shallow clone
+git clone --depth 1 https://github.com/ACLCore/ACL.git
+cd ACL
 
-# 2. Run the web host
+# 2. Run the web host directly (automatically builds all built-in plugins in parallel)
 dotnet run --project src/ACLPlugins.Host/ACLPlugins.Host.csproj --launch-profile http
 ```
 
-### Option 2: Visual Studio / JetBrains Rider
+### Option 2: Visual Studio / JetBrains Rider — Just Press F5
 
 1. Open `src/ACLPlugins.slnx`
-2. Run **Build Solution** first so built-in plugins compile and copy into `src/ACLPlugins.Host/plugins`
-3. Set `ACLPlugins.Host` as the startup project and press `F5`
+2. Set `ACLPlugins.Host` as the startup project and **press `F5`** (building `ACLPlugins.Host` automatically builds all built-in plugins into `plugins/`)
 
 ### First Run & Configuration
 
