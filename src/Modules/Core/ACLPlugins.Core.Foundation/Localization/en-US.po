@@ -1,0 +1,290 @@
+msgid ""
+msgstr ""
+"Language: en-US\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+# 计量单位 (MeasureUnit)
+msgid "计量单位"
+msgstr "Unit of Measure"
+
+msgid "选择计量单位"
+msgstr "Select Unit of Measure"
+
+msgid "单位编码"
+msgstr "Unit Code"
+
+msgid "单位名称"
+msgstr "Unit Name"
+
+msgid "精度"
+msgstr "Precision"
+
+msgid "符号"
+msgstr "Symbol"
+
+msgid "类别"
+msgstr "Category"
+
+msgid "小数位数"
+msgstr "Decimal Places"
+
+msgid "排序号"
+msgstr "Sort Order"
+
+msgid "数量"
+msgstr "Quantity"
+
+msgid "重量"
+msgstr "Weight"
+
+msgid "长度"
+msgstr "Length"
+
+msgid "面积"
+msgstr "Area"
+
+msgid "体积"
+msgstr "Volume"
+
+msgid "时间"
+msgstr "Time"
+
+msgid "其它"
+msgstr "Other"
+
+# 编码规则 (CodeRule / CodeRuleDetail)
+msgid "编码规则"
+msgstr "Numbering Rules"
+
+msgid "编码段"
+msgstr "Segments"
+
+msgid "编码段明细"
+msgstr "Segment Details"
+
+msgid "参数"
+msgstr "Parameters"
+
+msgid "预览编码"
+msgstr "Preview Code"
+
+msgid "规则编号"
+msgstr "Rule Code"
+
+msgid "规则名称"
+msgstr "Rule Name"
+
+msgid "规则类别"
+msgstr "Rule Category"
+
+msgid "业务对象生成规则唯一标识"
+msgstr "Unique identifier for business object numbering rule"
+
+msgid "规则类别在「数据模型 → 模型定义 → 编码规则类别 → 模型数据」中维护"
+msgstr "Rule categories are maintained under Data Model -> Model Definitions -> Numbering Rule Category -> Model Data"
+
+msgid "选择编码段算法"
+msgstr "Select Segment Algorithm"
+
+msgid "算法名称"
+msgstr "Algorithm Name"
+
+msgid "实现类名"
+msgstr "Class Name"
+
+msgid "段类型"
+msgstr "Segment Type"
+
+msgid "DLL 名称"
+msgstr "DLL Name"
+
+# 页面业务配置 (PageConfig)
+msgid "页面配置"
+msgstr "Page Configuration"
+
+msgid "页面业务配置"
+msgstr "Page Business Config"
+
+msgid "页面标识"
+msgstr "Page Code"
+
+msgid "配置项键"
+msgstr "Config Key"
+
+msgid "配置项名称"
+msgstr "Config Name"
+
+msgid "配置类型"
+msgstr "Config Type"
+
+msgid "当前配置值"
+msgstr "Current Value"
+
+msgid "默认值"
+msgstr "Default Value"
+
+msgid "组织工厂"
+msgstr "Organization / Plant"
+
+msgid "业务说明"
+msgstr "Description"
+
+# 层级分类 (Taxonomy / TaxonomyTerm)
+msgid "层级分类"
+msgstr "Taxonomies"
+
+msgid "层级明细"
+msgstr "Taxonomy Terms"
+
+msgid "层级代码"
+msgstr "Term Code"
+
+msgid "层级名称"
+msgstr "Term Name"
+
+msgid "层级序列"
+msgstr "Level"
+
+msgid "上级层级"
+msgstr "Parent Term"
+
+msgid "选择分类节点"
+msgstr "Select Taxonomy Node"
+
+msgid "选择内容项"
+msgstr "Select Content Item"
+
+msgid "说明"
+msgstr "Description"
+
+# 全部附件 (SysAttachment)
+msgid "全部附件"
+msgstr "All Attachments"
+
+msgid "上传"
+msgstr "Upload"
+
+msgid "下载"
+msgstr "Download"
+
+msgid "预览附件"
+msgstr "Preview Attachment"
+
+msgid "宿主实体"
+msgstr "Owner Entity"
+
+msgid "宿主Id"
+msgstr "Owner ID"
+
+msgid "文件名"
+msgstr "File Name"
+
+msgid "大小"
+msgstr "Size"
+
+msgid "上传时间"
+msgstr "Uploaded Time"
+
+msgid "存储键"
+msgstr "Storage Key"
+
+msgid "类型"
+msgstr "Type"
+
+# 模型定义命令
+msgid "保存模型定义"
+msgstr "Save Model Definition"
+
+msgid "新增分组"
+msgstr "Add Group"
+
+msgid "修改分组"
+msgstr "Edit Group"
+
+msgid "删除分组"
+msgstr "Delete Group"
+
+msgid "新增模型"
+msgstr "Add Model"
+
+msgid "修改模型"
+msgstr "Edit Model"
+
+msgid "设置字段"
+msgstr "Configure Field"
+
+msgid "修改字段"
+msgstr "Edit Field"
+
+msgid "删除字段"
+msgstr "Delete Field"
+
+msgid "单文件上限 (MB)"
+msgstr "Max File Size (MB)"
+
+msgid "限时访问链接有效期 (秒)"
+msgstr "Signed URL TTL (s)"
+
+msgid "允许上传后缀（逗号分隔，留空不限）"
+msgstr "Allowed Extensions (comma-separated, blank for unrestricted)"
+
+msgid "附件槽位"
+msgstr "Attachment Slot"
+
+msgid "扩展名"
+msgstr "Extension"
+
+msgid "存储档案"
+msgstr "Storage Profile"
+
+msgid "文件摘要"
+msgstr "File Hash (SHA-256)"
+
+msgid "禁止上传此类型文件：{0}"
+msgstr "Forbidden file type: {0}"
+
+msgid "文件超出大小限制（上限 {0} MB）"
+msgstr "File exceeds maximum size ({0} MB)"
+
+msgid "附件数量已达上限（最多 {0} 个）"
+msgstr "Attachment limit reached (max {0})"
+
+msgid "不支持的文件类型：{0}（允许：{1}）"
+msgstr "Unsupported file type: {0} (allowed: {1})"
+
+msgid "无"
+msgstr "None"
+
+msgid "访问链接无效或已过期"
+msgstr "Access link is invalid or expired"
+
+msgid "文件超过 10 MB 预览限制，请下载查看"
+msgstr "File exceeds 10 MB preview limit; please download to view"
+
+msgid "连接测试失败：探测文件校验不通过"
+msgstr "Connection test failed: probe verification mismatch"
+
+msgid "连接测试成功"
+msgstr "Connection test succeeded"
+
+msgid "文件不存在：{0}"
+msgstr "File not found: {0}"
+
+msgid "文件已存在：{0}"
+msgstr "File already exists: {0}"
+
+msgid "存储键格式无效。"
+msgstr "Invalid storage key."
+
+msgid "存储路径超出根目录范围。"
+msgstr "Storage path escapes root directory."
+
+msgid "本地存储根目录不能为空。"
+msgstr "Local storage root directory is required."
+
+msgid "未找到存储配置档案：{0}。"
+msgstr "Storage profile not found: {0}."
+
+msgid "存储提供者（{0}）未安装或未启用。"
+msgstr "Storage provider ({0}) is not installed or enabled."

@@ -1,0 +1,38 @@
+<Project>
+  <ItemGroup>
+    <PackageReference Include="Nerdbank.GitVersioning" Version="3.6.143" PrivateAssets="all" />
+    <!-- Microsoft.Data.Sqlite 10.0.9（SqlSugarCore 传递依赖）会拉入 SQLitePCLRaw.bundle_e_sqlite3 2.1.11，
+         进而锁定有漏洞的 SQLitePCLRaw.lib.e_sqlite3 2.1.11（GHSA-2m69-gcr7-jv3q / CVE-2025-6965）。
+         3.0.5 改用 SQLite 3.53.4 原生库，覆盖各项目上不一致的 2.1.11 / 3.0.3 解析结果。 -->
+    <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" Version="3.0.5" />
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.13" />
+    <PackageReference Include="MySqlConnector" Version="2.6.2" />
+    <PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" Version="4.14.0" PrivateAssets="all" />
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)BannedSymbols.txt" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(MSBuildProjectName)' != 'ACLPlugins.Generators'">
+    <ProjectReference Include="$(MSBuildThisFileDirectory)Framework\ACLPlugins.Generators\ACLPlugins.Generators.csproj"
+                      OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <!-- 全局统一程序集与 DLL 详细信息 (版权、公司、产品名称、作者) -->
+    <Authors>ACL Team</Authors>
+    <Company>佛山生菜科技</Company>
+    <Copyright>Copyright © 2026 佛山生菜科技. All rights reserved.</Copyright>
+    <Product>ACLPlugins Community Edition</Product>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+
+    <!-- 全局统一的项目根目录与插件输出目录 (避免在各个 .csproj 中手写 ..\..\ 相对路径) -->
+    <RootFolderPath>$(MSBuildThisFileDirectory)</RootFolderPath>
+    <HostPluginsDir>$(MSBuildThisFileDirectory)ACLPlugins.Host\plugins\</HostPluginsDir>
+  </PropertyGroup>
+
+  <ItemGroup Condition="Exists('$(MSBuildProjectDirectory)\Localization')">
+    <None Include="Localization\**\*.po"
+          Link="Localization\$(MSBuildProjectName)\%(RecursiveDir)%(Filename)%(Extension)"
+          CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

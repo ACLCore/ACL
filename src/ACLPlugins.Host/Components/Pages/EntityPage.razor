@@ -1,0 +1,47 @@
+@using ACLPlugins.Core.Hosting
+@page "/view/{EntityName}"
+@page "/view/{Module}/{EntityName}"
+@page "/page/{EntityName}"
+@page "/entity/{EntityName}"
+@inject IJSRuntime JSRuntime
+@inject NavigationManager Navigation
+@implements IAsyncDisposable
+
+<div style="height: 100%; display: flex; flex-direction: column; padding: 0;">
+    <div id="@ContainerId" @key="EntityName" style="flex: 1; display: flex; flex-direction: column; min-height: 0; overflow: hidden;"></div>
+</div>
+
+@code {
+    [Parameter]
+    public string EntityName { get; set; } = "";
+
+    /// <summary>侧栏地址里的模块段。页面仍按 <see cref="EntityName"/> 挂载。</summary>
+    [Parameter]
+    public string? Module { get; set; }
+
+    [SupplyParameterFromQuery]
+    public string? Id { get; set; }
+
+    private VueMountSession? _session;
+
+    private string ContainerId => EntityPageMount.ContainerId(string.IsNullOrWhiteSpace(EntityName) ? "_" : EntityName);
+
+    protected override void OnInitialized()
+    {
+        _session = new VueMountSession(JSRuntime);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_session == null || string.IsNullOrWhiteSpace(EntityName))
+            return;
+
+        await _session.ApplyAsync(EntityPageMount.FromRoute(EntityName, Id, Navigation.Uri));
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_session != null)
+            await _session.DisposeAsync();
+    }
+}

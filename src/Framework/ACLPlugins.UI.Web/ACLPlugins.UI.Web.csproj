@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <!-- 页面和插件脚本按 _content/ACLPlugins.Core/... 引用这些资源 -->
+    <StaticWebAssetBasePath>_content/ACLPlugins.Core</StaticWebAssetBasePath>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.FluentUI.AspNetCore.Components" Version="5.0.1" />
+    <PackageReference Include="Microsoft.FluentUI.AspNetCore.Components.Icons" Version="5.0.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ACLPlugins.Abstractions\ACLPlugins.Abstractions.csproj" />
+    <ProjectReference Include="..\ACLPlugins.Core\ACLPlugins.Core.csproj" />
+  </ItemGroup>
+
+</Project>

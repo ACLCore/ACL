@@ -1,0 +1,116 @@
+@namespace ACLPlugins.Core.Menus.Components
+@using ACLPlugins.Core
+@using Microsoft.FluentUI.AspNetCore.Components
+@using Icons = Microsoft.FluentUI.AspNetCore.Components.Icons
+
+<div class="menu-builder-pane left-pane">
+    <div class="pane-header">
+        <div class="pane-title-group">
+            <FluentIcon Value="@(new Icons.Regular.Size20.Apps())" Color="Color.Primary" />
+            <span class="pane-title">@UiText.T("可用业务模块")</span>
+            <FluentBadge Appearance="BadgeAppearance.Ghost" Style="font-size: 11px; padding: 1px 6px;">@Modules.Count</FluentBadge>
+        </div>
+        <FluentButton Appearance="ButtonAppearance.Subtle" Size="ButtonSize.Small" @onclick="OnRefresh" IconStart="@(new Icons.Regular.Size16.ArrowClockwise())" Title="@UiText.T("刷新模块列表")">
+            @UiText.T("刷新")
+        </FluentButton>
+    </div>
+
+    <!-- Available Modules Search Input Box -->
+    <div class="module-search-container">
+        <FluentTextInput TextInputType="TextInputType.Search"
+                         Value="@SearchQuery"
+                         @oninput="OnSearchInput"
+                         Placeholder="@UiText.T("搜索模块名称、插件来源...")"
+                         Style="width: 100%;" />
+    </div>
+
+    <!-- Draggable Modules List -->
+    <div class="module-list-scroll">
+        @if (!Modules.Any())
+        {
+            <div class="module-empty-state">
+                <FluentIcon Value="@(new Icons.Regular.Size24.Dismiss())" Color="Color.Default" />
+                <span>@UiText.T("未找到匹配的业务模块")</span>
+            </div>
+        }
+        else
+        {
+            @foreach (var g in Groups)
+            {
+                var searching = !string.IsNullOrWhiteSpace(SearchQuery);
+                var open = searching || _expanded.Contains(g.Key);
+                <div class="module-group" data-module-group="@g.Key">
+                    <div class="module-group-header"
+                         role="button"
+                         aria-expanded="@(open ? "true" : "false")"
+                         @onclick="() => Toggle(g.Key)">
+                        <span class="group-chevron">
+                            <FluentIcon Value="@(open ? (Icon)new Icons.Regular.Size12.ChevronDown() : new Icons.Regular.Size12.ChevronRight())" Color="Color.Default" />
+                        </span>
+                        <FluentIcon Value="@(open ? (Icon)new Icons.Regular.Size16.FolderOpen() : new Icons.Regular.Size16.Folder())" Color="Color.Primary" />
+                        <span class="group-name">@UiText.T(g.Key)</span>
+                        <FluentBadge Appearance="BadgeAppearance.Ghost" Style="font-size: 10px; font-weight: 500;">@g.Count()</FluentBadge>
+                    </div>
+                    @if (searching || _expanded.Contains(g.Key))
+                    {
+                        @foreach (var m in g)
+                        {
+                            var displayTitle = UiText.T(m.Title);
+                            var displayPlugin = UiText.T(m.PluginName);
+                            <div class="module-drag-card in-group"
+                                 draggable="true"
+                                 title="@($"{displayTitle} · {displayPlugin}\n{m.Path}")"
+                                 @ondragstart="@(() => OnDragStart.InvokeAsync(m))">
+                                <span class="drag-handle" title="@UiText.T("按住拖拽至右侧目录树")">
+                                    <FluentIcon Value="@(new Icons.Regular.Size16.ReOrderDotsVertical())" Color="Color.Default" />
+                                </span>
+                                <div class="module-icon">
+                                    <iconify-icon icon="@m.IconClass" width="15" height="15"></iconify-icon>
+                                </div>
+                                <div class="module-info">
+                                    <span class="module-name">@displayTitle</span>
+                                    <span class="module-path">@m.Path</span>
+                                </div>
+                            </div>
+                        }
+                    }
+                </div>
+            }
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter]
+    public List<PluginMenuDeclaration> Modules { get; set; } = new();
+
+    // 按所属模块（插件）分组；默认全部折叠，搜索时自动展开命中的模块。
+    private readonly HashSet<string> _expanded = new();
+
+    private IEnumerable<IGrouping<string, PluginMenuDeclaration>> Groups =>
+        Modules.GroupBy(m => string.IsNullOrWhiteSpace(m.PluginName) ? "其他" : m.PluginName)
+               .OrderBy(g => g.Key, StringComparer.CurrentCulture);
+
+    private void Toggle(string key)
+    {
+        // 搜索过滤状态下所有命中组默认展开展示，点击不污染常态的 _expanded 集合
+        if (!string.IsNullOrWhiteSpace(SearchQuery)) return;
+
+        if (!_expanded.Remove(key)) _expanded.Add(key);
+    }
+
+    [Parameter]
+    public string SearchQuery { get; set; } = string.Empty;
+
+    [Parameter]
+    public EventCallback<ChangeEventArgs> OnSearchInput { get; set; }
+
+    [Parameter]
+    public EventCallback OnClearSearch { get; set; }
+
+    [Parameter]
+    public EventCallback OnRefresh { get; set; }
+
+    [Parameter]
+    public EventCallback<PluginMenuDeclaration> OnDragStart { get; set; }
+}

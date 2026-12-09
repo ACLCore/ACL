@@ -1,0 +1,2260 @@
+/* ================================================================
+
+   ACLPlugins Default Theme — 默认主题配置文件 (theme-default.css)
+
+   ================================================================
+
+   所有 UI 设计令牌（Design Tokens）集中定义在此文件。
+
+   修改主题时只需调整此文件中的 CSS 变量值即可全局生效。
+
+   ================================================================ */
+
+:root {
+
+  /* ── 1. Typography 字体系统 ── */
+
+  --acl-font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+
+  --acl-font-size-base: 12px;       /* 全局基础字体大小 */
+
+  --acl-font-size-sm: 11px;         /* 辅助小字体大小 */
+
+  --acl-font-size-lg: 13px;         /* 大字体大小 */
+
+  --acl-font-size-h1: 15px;         /* 一级标题大小 */
+
+  --acl-font-size-h2: 14px;         /* 二级标题大小 */
+
+  --acl-font-size-h3: 13px;         /* 三级标题大小 */
+
+  --acl-line-height-base: 1.4;
+
+  --acl-font-weight-normal: 400;
+
+  --acl-font-weight-medium: 500;
+
+  --acl-font-weight-semibold: 600;
+
+  /* ── 2. Colors 全局颜色系统 ── */
+
+  /* 文字 */
+
+  --acl-color-text-primary: #333333;   /* 正文主要文字颜色 */
+
+  --acl-color-text-secondary: #555555; /* 次要文字/图标颜色 */
+
+  --acl-color-text-muted: #999999;     /* 占位符/禁用文字颜色 */
+
+  --acl-color-text-inverse: #ffffff;   /* 反白文字颜色 */
+
+  /* 背景 */
+
+  --acl-color-bg-page: #f8fafc;        /* 整体页面灰色底色 */
+
+  --acl-color-bg-card: #ffffff;        /* 业务卡片纯白背景 */
+
+  --acl-color-bg-header: #ffffff;      /* 顶栏背景色 */
+
+  --acl-color-bg-hover: #f1f5f9;       /* 通用悬停（Hover）微灰背景色 */
+
+  --acl-color-bg-selected: #e6f7ff;    /* 通用选中态背景色 */
+
+  --acl-color-bg-editor: #ffffff;      /* 输入框背景色 */
+
+  /* 边框 */
+
+  --acl-color-border: #d9d9d9;         /* 控件标准边框颜色 */
+
+  --acl-color-border-light: #e2e8f0;   /* 极浅分割线颜色 */
+
+  /* 主题色 */
+
+  --acl-color-primary: #0078d4;        /* 主色调（微软蓝，可换 #00875a 品牌绿 / #0284c7 科技青） */
+
+  --acl-color-link: #006bb7;           /* 文本超链接颜色 */
+
+  /* 状态色 — 每种状态包含：前景色 / 背景色 / 背景悬停色 / 文字色 */
+
+  --acl-color-success:          #107c10; /* 成功状态绿色 */
+
+  --acl-color-success-bg:       #f1faf1;
+
+  --acl-color-success-bg-hover: #dff6dd;
+
+  --acl-color-success-text:     #0e6b0e;
+
+  --acl-color-warning:          #ffc107; /* 警告状态黄色 */
+
+  --acl-color-warning-bg:       #fff8e1;
+
+  --acl-color-warning-bg-hover: #fff0b3;
+
+  --acl-color-warning-text:     #856404;
+
+  --acl-color-danger:           #d13438; /* 危险/错误状态红色 */
+
+  --acl-color-danger-bg:        #fdf3f4;
+
+  --acl-color-danger-bg-hover:  #fde7e9;
+
+  --acl-color-danger-text:      #a4262c;
+
+  --acl-color-info:             #0078d4; /* 信息提示状态蓝色 */
+
+  --acl-color-info-bg:          #f0f6ff;
+
+  --acl-color-info-bg-hover:    #ddeeff;
+
+  --acl-color-info-text:        #004f8c;
+
+  --acl-color-inactive:         #c4c4c4; /* 未激活/停用灰度 */
+
+  /* 工作流活动分类色 — 与 workflow-designer.js 的 categoryColors 保持一致
+
+     （X6 的 SVG attrs 无法解析 CSS 变量，故画布侧同色值需在 JS 内单独维护） */
+
+  --acl-color-activity-approval: #0078d4; /* 审批 */
+
+  --acl-color-activity-routing:  #5c2d91; /* 工艺路线 */
+
+  --acl-color-activity-control:  #008272; /* 控制流 */
+
+  --acl-color-activity-event:    #107c41; /* 事件 */
+
+  /* ── 3. Table 表格 UI ── */
+
+  --acl-table-row-height: 28px;              /* 表格数据行高度 */
+
+  --acl-table-header-height: 30px;           /* 表格列头高度 */
+
+  --acl-table-cell-padding-x: 6px;           /* 单元格水平内边距 */
+
+  --acl-table-font-size: 12px;               /* 表格文字字号 */
+
+  --acl-table-header-bg: var(--acl-color-bg-page);            /* 表格列头背景色（Slate-50 清爽浅灰） */
+
+  --acl-table-header-color: var(--acl-color-text-secondary);         /* 表格列头文字颜色（深石墨灰） */
+
+  --acl-table-header-border-bottom: var(--acl-color-border-light); /* 表格列头底部分割线 */
+
+  --acl-table-body-bg: var(--acl-color-bg-card);
+
+  --acl-table-row-stripe-bg: #fafafa;        /* 表格隔行斑马线浅灰底色 */
+
+  --acl-table-border-color: #f1f5f9;         /* 表格单元格极浅网格线 */
+
+  --acl-table-row-border-bottom: #f1f5f9;    /* 行底分割线 */
+
+  --acl-table-row-hover-bg: var(--acl-color-bg-hover);         /* 鼠标滑过行时的背景色 */
+
+  --acl-table-row-selected-bg: var(--acl-color-bg-selected);      /* 鼠标点击选中行时的淡天青背景色 */
+
+  --acl-table-badge-height: 16px;
+
+  --acl-table-badge-font-size: 10px;
+
+  --acl-table-header-icon-size: 8px;          /* 列头排序/过滤图标字号 */
+
+  --acl-table-header-icon-gap: 6px;           /* 排序图标与过滤图标间距 */
+
+  /* ── 4. Controls 控件 (Input, Select, Checkbox, Switch) ── */
+
+  --acl-control-height: 26px;                /* 表单控件默认高度 */
+
+  --acl-control-font-size: 12px;             /* 表单控件文字字号 */
+
+  --acl-control-padding-x: 6px;              /* 表单控件水平内边距 */
+
+  --acl-control-border-radius: var(--acl-radius-md, 4px);          /* 表单控件圆角 */
+
+  --acl-checkbox-size: 14px;                 /* Fluent 紧凑尺寸 (14px) */
+
+
+
+  /* ── 5. Buttons 按钮 ── */
+
+  --acl-btn-height: 24px;                    /* 按钮默认高度 */
+
+  --acl-btn-font-size: 12px;                 /* 按钮文字字号 */
+
+  --acl-btn-padding-x: 6px;                  /* 按钮水平内边距 */
+
+  --acl-btn-min-width: 56px;
+
+  --acl-btn-icon-size: 14px;                 /* 按钮图标大小 */
+
+  --acl-btn-border-radius: var(--acl-radius-md, 4px);              /* 按钮圆角 */
+
+  /* ── 6. Layout 布局与双侧边栏 ── */
+
+  --acl-sidebar-width: 210px;
+
+  --acl-double-sidebar-primary-width: 50px;
+
+  --acl-double-sidebar-primary-bg: var(--acl-color-bg-card, #ffffff);
+
+  --acl-double-sidebar-primary-border: var(--acl-color-border-light, #e2e8f0);
+
+  --acl-double-sidebar-logo-bg: #0f172a;
+
+  --acl-double-sidebar-logo-color: #ffffff;
+
+  
+
+  --acl-double-sidebar-submenu-width: 210px;
+
+  --acl-double-sidebar-submenu-bg: var(--acl-color-bg-card, #ffffff);
+
+  --acl-double-sidebar-submenu-border: var(--acl-color-border-light, #e2e8f0);
+
+  --acl-double-sidebar-submenu-header-color: var(--acl-color-text-primary, #0f172a);
+
+  
+
+  --acl-double-sidebar-item-hover-bg: var(--acl-color-bg-hover, #f1f5f9);
+
+  --acl-double-sidebar-item-active-color: var(--acl-color-primary, #0078d4);
+
+  --acl-double-sidebar-item-active-bg: color-mix(in srgb, var(--acl-color-primary, #0078d4) 10%, var(--acl-color-bg-card, #ffffff));
+
+  --acl-content-padding: 6px;
+
+  --acl-header-title-size: 13px;
+
+  --acl-card-border-radius: var(--acl-radius-md, 4px);
+
+  --acl-card-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+
+  /* ── 7. Browser Tags View 多页签与右键菜单 ── */
+
+  /* 页签复用全局语义色；主题颜色只在全局颜色系统中定义。 */
+
+  --acl-tab-bg: var(--acl-color-bg-page);
+
+  --acl-tab-text: var(--acl-color-text-secondary);
+
+  --acl-tab-border: var(--acl-color-border-light);
+
+  --acl-tab-hover-bg: var(--acl-color-bg-hover);
+
+  --acl-tab-hover-text: var(--acl-color-text-primary);
+
+  
+
+  --acl-tab-active-bg: var(--acl-color-bg-card);
+
+  --acl-tab-active-text: var(--acl-color-primary);
+
+  --acl-tab-active-border: var(--acl-color-border-light);
+
+  --acl-tab-active-shadow: 0 -2px 5px rgba(0, 0, 0, 0.04);
+
+  
+
+  --acl-tab-close-icon: var(--acl-color-text-muted);
+
+  --acl-tab-close-hover-bg: var(--acl-color-danger);
+
+  --acl-tab-close-hover-color: var(--acl-color-text-inverse);
+
+  
+
+  --acl-context-menu-bg: var(--acl-color-bg-card, #ffffff);
+
+  --acl-context-menu-border: var(--acl-color-border-light, #e2e8f0);
+
+  --acl-context-menu-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+
+  --acl-context-menu-item-hover-bg: var(--acl-color-bg-hover, #f1f5f9);
+
+  --acl-context-menu-item-hover-color: var(--acl-color-primary, #0284c7);
+
+  --acl-context-menu-danger-hover-bg: var(--acl-color-danger-bg, #fef2f2);
+
+  --acl-context-menu-danger-hover-color: var(--acl-color-danger, #ef4444);
+
+  /* ── 8. Sidebar Toggle Button ── */
+
+  --acl-sidebar-toggle-btn-color: #64748b;
+
+  --acl-sidebar-toggle-btn-hover-bg: #e2e8f0;
+
+  --acl-sidebar-toggle-btn-hover-color: #0f172a;
+
+  /* ── 9. Spacing 间距与表单密度规范 (基于 12px 紧凑工业标准) ── */
+
+  --acl-gap-xs: 4px;
+
+  --acl-gap-sm: 6px;
+
+  --acl-gap-md: 8px;
+
+  --acl-gap-lg: 12px;
+
+  --acl-gap-xl: 16px;
+
+  --acl-padding-card: 4px 8px 8px 8px;
+
+  --acl-padding-query: 4px 10px;
+
+  /* 表单栅格与元素密度 Tokens */
+
+  --acl-form-row-gap: 8px;                         /* 表单行间距 (垂直) */
+
+  --acl-form-col-gap: 12px;                        /* 表单列间距 (水平) */
+
+  --acl-form-item-gap: 4px;                        /* 标签与控件纵向间距 */
+
+  --acl-form-group-margin: 10px;                   /* 表单各分组外间距 (垂直) */
+
+  --acl-form-fieldset-padding: 4px 10px 8px 10px;   /* GroupBox/FieldSet 内边距 (上 右 下 左) */
+
+  --acl-form-card-padding: 8px 10px;               /* Card 分组内容区内边距 */
+
+  --acl-form-card-header-padding: 5px 10px;        /* Card 分组头部内边距 */
+
+  --acl-form-body-padding: 4px 6px;                /* 表单主体外层内边距 */
+
+  /* ── Chat 对话 ── */
+
+  --acl-chat-sidebar-width: 240px;
+
+  --acl-chat-column-max-width: 760px;
+
+  --acl-chat-header-height: 46px;
+
+  --acl-chat-bubble-radius: 8px;
+
+  --acl-chat-avatar-size: 28px;
+
+  --acl-chat-line-height: 1.65;
+
+  --acl-chat-composer-min-height: 64px;
+
+  --acl-chat-suggest-min-width: 220px;
+
+  --acl-chat-user-max-width: 78%;
+
+  --acl-chat-select-width: 140px;
+
+  /* ── 10. Dialog 弹窗 ── */
+
+  --acl-dialog-width: 780px;
+
+  --acl-dialog-height: 520px;
+
+  --acl-dialog-padding: 12px 16px;
+
+  --acl-dialog-title-size: 13px;
+
+  --acl-dialog-overlay-bg: rgba(0, 0, 0, 0.45);
+
+  --acl-dialog-z-index: 100000;
+
+  --acl-drawer-width: 592px;
+
+  --acl-drawer-height: 320px;
+
+  --acl-drawer-z-index: 1100;
+
+  /* ── 11. Pager 分页 ── */
+
+  --acl-pager-height: 28px;
+
+  --acl-pager-font-size: 12px;
+
+  /* ── 12. Scrollbar 滚动条 ── */
+
+  --acl-scrollbar-size: 8px;
+
+  --acl-scrollbar-thumb: rgba(0, 0, 0, 0.25);
+
+  --acl-scrollbar-thumb-hover: rgba(0, 0, 0, 0.45);
+
+  /* ── 13. Bool Icon ── */
+
+  --acl-bool-icon-size: 12px;
+
+  /* ── 14. Tab ── */
+
+  --acl-shell-header-height: 38px;
+
+  --acl-tab-container-height: 34px;
+
+  --acl-tab-height: 28px;
+
+  --acl-tab-padding-x: 8px;
+
+  --acl-tab-font-size: 12px;
+
+  /* ═══════════════════════════════════════════════════
+
+     VXE-Table v4 Native Token 映射 (由上层 ACL Token 驱动)
+
+     ═══════════════════════════════════════════════════ */
+
+  --vxe-ui-font-family: var(--acl-font-family);
+
+  --vxe-ui-font-size-default: var(--acl-table-font-size);
+
+  --vxe-ui-font-size-medium: var(--acl-table-font-size);
+
+  --vxe-ui-font-size-small: var(--acl-table-font-size);
+
+  --vxe-ui-font-size-mini: var(--acl-table-font-size);
+
+  --vxe-ui-font-color: var(--acl-color-text-primary) !important;
+
+  --vxe-ui-table-header-font-color: var(--acl-table-header-color) !important;
+
+  --vxe-ui-table-row-height-default: var(--acl-table-row-height, 28px) !important;
+
+  --vxe-ui-table-row-height-medium: var(--acl-table-row-height, 28px) !important;
+
+  --vxe-ui-table-row-height-small: var(--acl-table-row-height, 28px) !important;
+
+  --vxe-ui-table-row-height-mini: var(--acl-table-row-height, 28px) !important;
+
+  --vxe-ui-table-header-row-height-default: var(--acl-table-header-height, 30px) !important;
+
+  --vxe-ui-table-header-row-height-medium: var(--acl-table-header-height, 30px) !important;
+
+  --vxe-ui-table-header-row-height-small: var(--acl-table-header-height, 30px) !important;
+
+  --vxe-ui-table-header-row-height-mini: var(--acl-table-header-height, 30px) !important;
+
+  --vxe-ui-table-cell-padding-default: var(--acl-table-cell-padding-x, 4px) !important;
+
+  --vxe-ui-table-cell-padding-medium: var(--acl-table-cell-padding-x, 4px) !important;
+
+  --vxe-ui-table-cell-padding-small: var(--acl-table-cell-padding-x, 4px) !important;
+
+  --vxe-ui-table-cell-padding-mini: var(--acl-table-cell-padding-x, 4px) !important;
+
+  --vxe-ui-table-header-background-color: var(--acl-table-header-bg) !important;
+
+  --vxe-ui-table-border-color: var(--acl-table-border-color) !important;
+
+  --vxe-ui-table-row-hover-background-color: var(--acl-table-row-hover-bg) !important;
+
+  --vxe-ui-table-row-current-background-color: var(--acl-table-row-selected-bg) !important;
+
+  /* Legacy fallback support */
+
+  --vxe-font-family: var(--acl-font-family);
+
+  --vxe-font-size: var(--acl-table-font-size);
+
+  --vxe-font-color: var(--acl-color-text-primary);
+
+  --vxe-table-header-bg-color: var(--acl-table-header-bg);
+
+  --vxe-table-header-font-color: var(--acl-table-header-color);
+
+  --vxe-table-border-color: var(--acl-table-border-color);
+
+  --vxe-primary-color: var(--acl-color-primary);
+
+  --vxe-button-default-bg-color: var(--neutral-fill-rest);
+
+  --vxe-table-row-hover-bg-color: var(--acl-table-row-hover-bg);
+
+  --vxe-table-row-current-bg-color: var(--acl-table-row-selected-bg);
+
+  --vxe-table-row-striped-bg-color: var(--neutral-fill-layer-rest);
+
+  --vxe-table-row-height-default: var(--acl-table-row-height) !important;
+
+  --vxe-table-row-height-medium: var(--acl-table-row-height) !important;
+
+  --vxe-table-row-height-small: var(--acl-table-row-height) !important;
+
+  --vxe-table-row-height-mini: var(--acl-table-row-height) !important;
+
+  --vxe-table-header-row-height-default: var(--acl-table-header-height) !important;
+
+  --vxe-table-header-row-height-medium: var(--acl-table-header-height) !important;
+
+  --vxe-table-header-row-height-small: var(--acl-table-header-height) !important;
+
+  --vxe-table-header-row-height-mini: var(--acl-table-header-height) !important;
+
+  /* 兼容仍使用旧变量名的 Blazor/业务样式；Vue 使用 ACL 主题变量。 */
+
+  /* ── 字体 ── */
+
+  /* ── 主题色（accent）—— 由 --acl-color-primary 单一驱动 ── */
+
+
+  /* ── 旧业务样式的中性色别名 ── */
+
+  --neutral-foreground-rest:       var(--acl-color-text-primary) !important;
+
+  --neutral-foreground-hint:       var(--acl-color-text-muted) !important;
+
+  --neutral-fill-rest:             #f3f3f3 !important;
+
+  /* ── 边框 ── */
+
+  --neutral-stroke-rest:           var(--acl-color-border) !important;
+
+  /* ── 圆角 ── */
+
+  --acl-radius-sm:                 2px;
+
+  --acl-radius-md:                 4px;
+
+  --acl-radius-lg:                 6px;
+
+  --acl-radius-xl:                 8px;
+
+
+}
+
+/* ═══════════════════════════════════════════════════
+
+   Global Element Styles (driven by ACL tokens)
+
+   ═══════════════════════════════════════════════════ */
+
+html, body {
+
+  font-family: var(--acl-font-family);
+
+  font-size: var(--acl-font-size-base);
+
+  line-height: var(--acl-line-height-base);
+
+}
+
+h1 { font-size: var(--acl-font-size-h1); }
+
+h2 { font-size: var(--acl-font-size-h2); }
+
+h3 { font-size: var(--acl-font-size-h3); }
+
+h4, h5, h6 { font-size: var(--acl-font-size-base); }
+
+label, span, p, td, th, li, a {
+
+  font-size: var(--acl-font-size-base);
+
+}
+
+/* ── Global Scrollbar ── */
+
+::-webkit-scrollbar {
+
+  width: var(--acl-scrollbar-size) !important;
+
+  height: var(--acl-scrollbar-size) !important;
+
+}
+
+::-webkit-scrollbar-track {
+
+  background: transparent !important;
+
+}
+
+::-webkit-scrollbar-thumb {
+
+  background: var(--acl-scrollbar-thumb) !important;
+
+  border-radius: 4px !important;
+
+}
+
+::-webkit-scrollbar-thumb:hover {
+
+  background: var(--acl-scrollbar-thumb-hover) !important;
+
+}
+
+* {
+
+  scrollbar-width: thin;
+
+  scrollbar-color: var(--acl-scrollbar-thumb) transparent;
+
+}
+
+/* ── VXE-Table Cell & Row Height Hard Overrides ── */
+.vxe-table--render-default .vxe-body--row,
+.vxe-table--render-default .vxe-body--column {
+  height: var(--acl-table-row-height, 28px) !important;
+  padding: 0 !important;
+}
+.vxe-table--render-default .vxe-header--row,
+.vxe-table--render-default .vxe-header--column {
+  height: var(--acl-table-header-height, 30px) !important;
+  padding: 0 !important;
+}
+
+.vxe-table--render-default .vxe-cell {
+  padding: 0 var(--acl-table-cell-padding-x, 4px) !important;
+  font-size: var(--acl-table-font-size, 12px) !important;
+  line-height: var(--acl-table-row-height, 28px) !important;
+  box-sizing: border-box !important;
+}
+
+.vxe-table--render-default .vxe-header--column .vxe-cell {
+  height: var(--acl-table-header-height, 30px) !important;
+  line-height: var(--acl-table-header-height, 30px) !important;
+  display: flex !important;
+  align-items: center !important;
+}
+
+.vxe-table--render-default .vxe-body--column.col--actived .vxe-cell {
+  padding: 0 !important;
+}
+
+.vxe-table--render-default th.col--checkbox .vxe-cell,
+.vxe-table--render-default td.col--checkbox .vxe-cell,
+.vxe-table--render-default th.col--radio .vxe-cell,
+.vxe-table--render-default td.col--radio .vxe-cell {
+  padding: 0 !important;
+  margin: 0 !important;
+  text-align: center !important;
+  display: flex !important;
+  justify-content: center !important;
+  align-items: center !important;
+  height: var(--acl-table-row-height, 28px) !important;
+  width: 100% !important;
+}
+.vxe-table--render-default th.col--checkbox .vxe-cell,
+.vxe-table--render-default th.col--radio .vxe-cell {
+  height: var(--acl-table-header-height, 30px) !important;
+}
+
+.vxe-table--render-default th.col--checkbox .vxe-cell--title,
+.vxe-table--render-default th.col--checkbox .vxe-cell--wrapper,
+.vxe-table--render-default .col--checkbox .vxe-cell--checkbox,
+.vxe-table--render-default .col--radio .vxe-cell--radio {
+  display: inline-flex !important;
+  justify-content: center !important;
+  align-items: center !important;
+  width: 100% !important;
+  height: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  line-height: 1 !important;
+}
+
+.vxe-table--render-default .vxe-checkbox--icon,
+.vxe-table--render-default .vxe-radio--icon {
+  font-size: 14px !important;
+  line-height: 1 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  vertical-align: middle !important;
+}
+
+/* ── Badge in Table ── */
+
+.vxe-table--render-default .vxe-cell fluent-badge {
+
+  font-size: var(--acl-table-badge-font-size) !important;
+
+  padding: 0 3px !important;
+
+  height: var(--acl-table-badge-height) !important;
+
+  line-height: var(--acl-table-badge-height) !important;
+
+}
+
+/* ── Global Fluent UI Control Compact Sizing ── */
+
+fluent-text-input {
+
+  font-size: var(--acl-control-font-size) !important;
+
+  height: var(--acl-control-height) !important;
+
+  /* VXE uses pre-line for cells. Do not preserve template whitespace inside single-line controls. */
+  white-space: normal;
+
+}
+
+fluent-text-input::part(root) {
+
+  height: var(--acl-control-height) !important;
+
+  padding-inline: var(--acl-control-padding-x, 6px) !important;
+
+}
+
+fluent-text-input::part(control) {
+
+  font-size: var(--acl-control-font-size) !important;
+
+  padding: 0 !important;
+
+}
+
+/* ── Memo textarea compact sizing ── */
+
+fluent-textarea {
+  --inline-size: 100%;
+  --min-block-size: 80px;
+  --padding-block: 5px;
+  --padding-inline: var(--acl-control-padding-x, 6px);
+  --control-padding-inline: 0px;
+  --font-size: var(--acl-control-font-size, 12px);
+  --line-height: 18px;
+  display: block;
+  width: 100%;
+}
+
+fluent-textarea::part(control) {
+  font-family: var(--acl-font-family);
+  font-size: var(--acl-control-font-size, 12px);
+  line-height: 18px;
+  padding: 0 !important;
+}
+
+fluent-dropdown {
+  --colorStrokeFocus2: transparent;
+  --colorStrokeFocus1: var(--colorNeutralStroke1);
+  --colorNeutralStroke1Hover: var(--colorNeutralStroke1);
+  --colorCompoundBrandStroke: transparent;
+  --colorCompoundBrandBackgroundHover: transparent;
+  --colorCompoundBrandBackgroundPressed: transparent;
+  /* v3's control has no exposed part. Size it through its Fluent spacing tokens. */
+  --spacingVerticalSNudge: 0px;
+  --spacingVerticalXS: 0px;
+  --spacingHorizontalMNudge: var(--acl-control-padding-x, 6px);
+  --spacingHorizontalSNudge: var(--acl-control-padding-x, 6px);
+  min-width: 160px;
+
+  font-size: var(--acl-control-font-size, 12px) !important;
+
+  height: var(--acl-control-height, 26px) !important;
+
+  min-height: var(--acl-control-height, 26px) !important;
+
+  position: relative;
+
+}
+
+fluent-dropdown > [slot="control"] {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  height: calc(var(--acl-control-height, 26px) - 2px);
+  min-height: calc(var(--acl-control-height, 26px) - 2px);
+  padding: 0;
+  font-size: var(--acl-control-font-size, 12px);
+  font-family: var(--acl-font-family);
+  line-height: 16px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+fluent-listbox {
+
+  background-color: var(--acl-color-bg-card, #ffffff) !important;
+
+  background: var(--acl-color-bg-card, #ffffff) !important;
+
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.16) !important;
+
+  border: 1px solid var(--acl-color-border, #d9d9d9) !important;
+
+  border-radius: var(--acl-control-border-radius, 3px) !important;
+
+  z-index: 9999 !important;
+
+}
+
+fluent-option {
+
+  background-color: var(--acl-color-bg-card, #ffffff) !important;
+
+  font-size: var(--acl-control-font-size, 12px) !important;
+
+  font-family: var(--acl-font-family) !important;
+
+  min-height: 24px !important;
+
+  height: 24px !important;
+
+  line-height: 24px !important;
+
+}
+
+fluent-option:hover {
+
+  background-color: var(--acl-color-bg-hover, #f1f5f9) !important;
+
+}
+
+/* v3 buttons and checkboxes render on the host, without a control part. */
+fluent-button,
+fluent-anchor-button {
+  box-sizing: border-box;
+  min-width: var(--acl-btn-min-width, 56px);
+  height: var(--acl-btn-height, 24px);
+  min-height: var(--acl-btn-height, 24px);
+  padding: 0 var(--acl-btn-padding-x, 6px);
+  font-family: var(--acl-font-family);
+  font-size: var(--acl-btn-font-size, 12px);
+  font-weight: var(--acl-font-weight-normal, 400);
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+/* v3 vertical divider defaults to min-height: 84px and stretches inside flex toolbars */
+fluent-divider[vertical],
+fluent-divider[orientation="vertical"] {
+  width: 1px;
+  min-width: 1px;
+  max-width: 1px;
+  min-height: 0;
+  flex: 0 0 1px;
+  align-self: center;
+}
+
+fluent-checkbox {
+  --size: var(--acl-checkbox-size, 14px);
+  width: var(--acl-checkbox-size, 14px);
+  height: var(--acl-checkbox-size, 14px);
+  flex-shrink: 0;
+  margin: 0;
+  vertical-align: middle;
+}
+
+/* ── Switch 全局紧凑尺寸 (基于 12px 工业紧凑基准) ── */
+
+.acl-switch-wrapper {
+
+  display: inline-flex;
+
+  align-items: center;
+
+  gap: 8px;
+
+  height: var(--acl-control-height, 26px);
+
+  min-height: var(--acl-control-height, 26px);
+
+  cursor: pointer;
+
+  user-select: none;
+
+  width: fit-content;
+
+}
+
+.acl-switch-wrapper.is-disabled {
+
+  cursor: not-allowed;
+
+  opacity: 0.55;
+
+}
+
+.acl-switch {
+
+  position: relative;
+
+  width: 32px;
+
+  height: 18px;
+
+  min-width: 32px;
+
+  padding: 0;
+
+  border: 1px solid var(--acl-color-border, #d9d9d9);
+
+  border-radius: 9px;
+
+  background-color: #cbd5e1;
+
+  cursor: pointer;
+
+  outline: none;
+
+  transition: background-color 0.2s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+
+  box-sizing: border-box;
+
+  display: inline-flex;
+
+  align-items: center;
+
+  vertical-align: middle;
+
+}
+
+.acl-switch:hover:not(:disabled) {
+
+  border-color: #94a3b8;
+
+}
+
+.acl-switch.is-checked {
+
+  background-color: var(--acl-color-primary, #0078d4);
+
+  border-color: var(--acl-color-primary, #0078d4);
+
+}
+
+.acl-switch.is-disabled {
+
+  cursor: not-allowed;
+
+}
+
+.acl-switch-thumb {
+
+  position: absolute;
+
+  top: 1px;
+
+  left: 1px;
+
+  width: 14px;
+
+  height: 14px;
+
+  border-radius: 50%;
+
+  background-color: #ffffff;
+
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+
+  transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+
+}
+
+.acl-switch.is-checked .acl-switch-thumb {
+
+  transform: translateX(14px);
+
+}
+
+.acl-switch-text {
+
+  font-size: var(--acl-font-size-base, 12px);
+
+  color: var(--acl-color-text-secondary, #64748b);
+
+  line-height: 1;
+
+  transition: color 0.15s ease;
+
+}
+
+.acl-switch-text.is-checked {
+
+  color: var(--acl-color-primary, #0078d4);
+
+  font-weight: 600;
+
+}
+
+/* ── Fluent 弹窗与全屏遮罩规范（确保层级覆盖顶部 TagsView Header(1000) 和 侧边栏(100)） ── */
+
+fluent-dialog {
+
+  z-index: var(--acl-dialog-z-index, 100000) !important;
+
+}
+
+fluent-dialog::part(dialog) {
+
+  z-index: calc(var(--acl-dialog-z-index, 100000) + 1) !important;
+
+  border-radius: var(--acl-radius-xl, 8px) !important;
+
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.16), 0 4px 12px rgba(15, 23, 42, 0.08) !important;
+
+  border: 1px solid var(--acl-color-border-light, #e2e8f0) !important;
+
+  background-color: var(--acl-color-bg-card, #ffffff) !important;
+
+  overflow: hidden !important;
+
+}
+
+fluent-dialog *:focus,
+
+fluent-dialog *:focus-visible,
+
+fluent-dialog [tabindex]:focus,
+
+fluent-dialog [tabindex]:focus-visible,
+
+fluent-dialog .fluent-dialog-header *:focus,
+
+fluent-dialog .fluent-dialog-header div[tabindex]:focus {
+
+  outline: none !important;
+
+  box-shadow: none !important;
+
+}
+
+fluent-dialog .dialog-header,
+
+fluent-dialog .fluent-dialog-header {
+
+  padding: 14px 18px 8px 18px !important;
+
+  box-sizing: border-box !important;
+
+  width: 100% !important;
+
+}
+
+fluent-dialog .dialog-header,
+
+fluent-dialog .fluent-dialog-header,
+
+fluent-dialog .dialog-title,
+
+fluent-dialog [slot="title"],
+
+fluent-dialog .dialog-header h2,
+
+fluent-dialog .dialog-header .title,
+
+fluent-dialog .fluent-dialog-header fluent-label {
+
+  font-size: 14px !important;
+
+  font-weight: var(--acl-font-weight-semibold, 600) !important;
+
+  color: var(--acl-color-text-primary, #0f172a) !important;
+
+  line-height: 20px !important;
+
+  letter-spacing: -0.01em !important;
+
+}
+
+/* Fluent UI v5 Dialog & MessageBox 规范化样式适配 */
+
+fluent-dialog-body div[slot="title-action"] fluent-button {
+
+  width: 28px !important;
+
+  height: 28px !important;
+
+  min-width: 28px !important;
+
+  border-radius: 4px !important;
+
+  display: inline-flex !important;
+
+  align-items: center !important;
+
+  justify-content: center !important;
+
+  padding: 0 !important;
+
+}
+
+fluent-dialog:has(.fluent-message-box)::part(dialog) {
+
+  min-width: min(320px, calc(100vw - 32px)) !important;
+
+  max-width: min(420px, calc(100vw - 32px)) !important;
+
+  width: min(380px, calc(100vw - 32px)) !important;
+  box-sizing: border-box;
+
+  border-radius: 8px !important;
+
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.16), 0 0 1px rgba(0, 0, 0, 0.1) !important;
+
+  border: 1px solid var(--acl-color-border-light, #e2e8f0) !important;
+
+  background-color: var(--acl-color-bg-card, #ffffff) !important;
+
+  overflow: hidden !important;
+
+}
+
+fluent-dialog-body div[slot="title"] {
+
+  font-size: 15px !important;
+
+  font-weight: 600 !important;
+
+  color: var(--acl-color-text-primary, #0f172a) !important;
+
+  line-height: 22px !important;
+
+}
+
+fluent-dialog:not(:has(.fluent-message-box)) fluent-dialog-body div[slot="action"] {
+
+  display: flex !important;
+
+  align-items: center !important;
+
+  justify-content: flex-end !important;
+
+  gap: var(--acl-gap-md, 8px) !important;
+
+  padding-top: 12px !important;
+
+  border-top: 1px solid var(--acl-color-border-light, #e2e8f0) !important;
+
+  box-sizing: border-box !important;
+
+  width: 100% !important;
+
+}
+
+fluent-dialog-body div[slot="action"] fluent-button {
+
+  min-width: 64px !important;
+
+  height: 30px !important;
+
+  font-size: 12.5px !important;
+
+  border-radius: var(--acl-btn-border-radius, 4px) !important;
+
+}
+
+/* ── VXE Pager Perfectly Vertically Aligned & Design Token Compliant ── */
+
+.vxe-pager {
+
+  font-size: var(--acl-font-size-base, 12px) !important;
+
+  height: var(--acl-pager-height, 28px) !important;
+
+  min-height: var(--acl-pager-height, 28px) !important;
+
+  line-height: var(--acl-pager-height, 28px) !important;
+
+  padding: 0 4px !important;
+
+  display: flex !important;
+
+  align-items: center !important;
+
+  justify-content: flex-end !important;
+
+  box-sizing: border-box !important;
+
+  color: var(--acl-color-text-secondary, #555555) !important;
+
+}
+
+.vxe-pager .vxe-pager--wrapper {
+
+  display: inline-flex !important;
+
+  align-items: center !important;
+
+  height: 100% !important;
+
+  gap: 4px !important;
+
+  margin: 0 !important;
+
+  padding: 0 !important;
+
+}
+
+.vxe-pager .vxe-pager--total {
+
+  display: inline-flex !important;
+
+  align-items: center !important;
+
+  height: 22px !important;
+
+  line-height: 22px !important;
+
+  margin-right: 4px !important;
+
+  padding: 0 2px !important;
+
+  font-size: var(--acl-font-size-base, 12px) !important;
+
+  color: var(--acl-color-text-secondary, #555555) !important;
+
+  white-space: nowrap !important;
+
+}
+
+.vxe-pager .vxe-pager--btn-wrapper,
+
+.vxe-pager .vxe-pager--num-btn-wrapper {
+
+  display: inline-flex !important;
+
+  align-items: center !important;
+
+  height: 22px !important;
+
+  margin: 0 !important;
+
+  padding: 0 !important;
+
+  list-style: none !important;
+
+}
+
+.vxe-pager .vxe-pager--prev-btn,
+
+.vxe-pager .vxe-pager--next-btn,
+
+.vxe-pager .vxe-pager--num-btn {
+
+  height: 22px !important;
+
+  min-width: 22px !important;
+
+  line-height: 20px !important;
+
+  font-size: var(--acl-font-size-base, 12px) !important;
+
+  margin: 0 1px !important;
+
+  padding: 0 4px !important;
+
+  border-radius: var(--acl-btn-border-radius, 3px) !important;
+
+  border: 1px solid transparent !important;
+
+  background: transparent !important;
+
+  color: var(--acl-color-text-secondary, #555555) !important;
+
+  display: inline-flex !important;
+
+  align-items: center !important;
+
+  justify-content: center !important;
+
+  cursor: pointer !important;
+
+  box-sizing: border-box !important;
+
+  transition: all 0.15s ease-in-out;
+
+}
+
+.vxe-pager .vxe-pager--prev-btn:hover:not(.is--disabled),
+
+.vxe-pager .vxe-pager--next-btn:hover:not(.is--disabled),
+
+.vxe-pager .vxe-pager--num-btn:hover:not(.is--active):not(.is--disabled) {
+
+  color: var(--acl-color-primary, #0078d4) !important;
+
+  background-color: var(--acl-color-bg-hover, #f1f5f9) !important;
+
+  border-color: var(--acl-color-border-light, #e2e8f0) !important;
+
+}
+
+.vxe-pager .vxe-pager--num-btn.is--active {
+
+  color: var(--acl-color-primary, #0078d4) !important;
+
+  background-color: var(--acl-color-bg-selected, #e6f7ff) !important;
+
+  border-color: var(--acl-color-primary, #0078d4) !important;
+
+  font-weight: 600 !important;
+
+}
+
+.vxe-pager .vxe-pager--prev-btn.is--disabled,
+
+.vxe-pager .vxe-pager--next-btn.is--disabled {
+
+  color: var(--acl-color-text-muted, #bfbfbf) !important;
+
+  cursor: not-allowed !important;
+
+  opacity: 0.5 !important;
+
+}
+
+/* ── Unified Pager Controls Sizing (Sizes Dropdown & FullJump Input) ── */
+
+.vxe-pager .vxe-pager--sizes,
+
+.vxe-pager .vxe-pager--jump {
+
+  display: inline-flex !important;
+
+  align-items: center !important;
+
+  height: 22px !important;
+
+  line-height: 22px !important;
+
+  margin: 0 4px !important;
+
+  padding: 0 !important;
+
+  font-size: var(--acl-font-size-base, 12px) !important;
+
+  color: var(--acl-color-text-secondary, #555555) !important;
+
+  white-space: nowrap !important;
+
+}
+
+.vxe-pager .vxe-pager--jump .vxe-pager--goto-text,
+
+.vxe-pager .vxe-pager--jump .vxe-pager--classifier-text {
+
+  display: inline-flex !important;
+
+  align-items: center !important;
+
+  height: 22px !important;
+
+  line-height: 22px !important;
+
+  margin: 0 3px !important;
+
+  font-size: var(--acl-font-size-base, 12px) !important;
+
+  color: var(--acl-color-text-secondary, #555555) !important;
+
+}
+
+.vxe-pager .vxe-input,
+
+.vxe-pager .vxe-select,
+
+.vxe-pager .vxe-number-input {
+
+  height: 22px !important;
+
+  line-height: 20px !important;
+
+  margin: 0 2px !important;
+
+  display: inline-flex !important;
+
+  align-items: center !important;
+
+  box-sizing: border-box !important;
+
+}
+
+.vxe-pager .vxe-input--inner,
+
+.vxe-pager .vxe-select--inner,
+
+.vxe-pager .vxe-number-input--inner {
+
+  height: 22px !important;
+
+  line-height: 20px !important;
+
+  font-size: var(--acl-font-size-base, 12px) !important;
+
+  padding: 0 4px !important;
+
+  border-radius: var(--acl-btn-border-radius, 3px) !important;
+
+  border: 1px solid var(--acl-color-border, #d9d9d9) !important;
+
+  box-sizing: border-box !important;
+
+  background-color: var(--acl-color-bg-card, #ffffff) !important;
+
+  color: var(--acl-color-text-primary, #333333) !important;
+
+  display: flex !important;
+
+  align-items: center !important;
+
+}
+
+.vxe-pager .vxe-input--inner:hover,
+
+.vxe-pager .vxe-select--inner:hover,
+
+.vxe-pager .vxe-number-input--inner:hover,
+
+.vxe-pager .vxe-input--inner:focus,
+
+.vxe-pager .vxe-select--inner:focus,
+
+.vxe-pager .vxe-number-input--inner:focus {
+
+  border-color: var(--acl-color-primary, #0078d4) !important;
+
+}
+
+.vxe-pager .vxe-pager--sizes .vxe-select,
+
+.vxe-pager .vxe-pager--sizes .vxe-input {
+
+  width: 98px !important;
+
+  height: 22px !important;
+
+}
+
+.vxe-pager .vxe-pager--sizes .vxe-input--inner {
+
+  padding: 0 16px 0 6px !important;
+
+  white-space: nowrap !important;
+
+  overflow: visible !important;
+
+  text-overflow: clip !important;
+
+}
+
+.vxe-pager .vxe-select--suffix {
+
+  display: flex !important;
+
+  align-items: center !important;
+
+  justify-content: center !important;
+
+  right: 4px !important;
+
+  height: 100% !important;
+
+  font-size: 10px !important;
+
+  color: var(--acl-color-text-muted, #999999) !important;
+
+}
+
+.vxe-pager .vxe-pager--jump .vxe-input,
+
+.vxe-pager .vxe-pager--jump .vxe-number-input,
+
+.vxe-pager .vxe-pager--goto-number {
+
+  width: 38px !important;
+
+  height: 22px !important;
+
+}
+
+.vxe-pager .vxe-pager--jump .vxe-input--inner,
+
+.vxe-pager .vxe-pager--jump .vxe-number-input--inner,
+
+.vxe-pager .vxe-pager--goto-number--inner {
+
+  text-align: center !important;
+
+  padding: 0 2px !important;
+
+}
+
+/* ── VXE Pager Dropdown Popup Floating Top ── */
+
+.vxe-select--panel,
+
+.vxe-pager--select-panel,
+
+body > .vxe-select--panel {
+
+  z-index: 999999 !important;
+
+}
+
+/* ── Input Alignment in Table Columns ── */
+
+.vxe-table--render-default .col--align-left fluent-text-input::part(control) {
+
+  text-align: left !important;
+
+}
+
+.vxe-table--render-default .col--align-center fluent-text-input::part(control) {
+
+  text-align: center !important;
+
+}
+
+.vxe-table--render-default .col--align-right fluent-text-input::part(control) {
+
+  text-align: right !important;
+
+}
+
+/* ── VXE-Table Scrollbar Overrides ── */
+
+.vxe-table--body-wrapper::-webkit-scrollbar {
+
+  width: var(--acl-scrollbar-size, 8px) !important;
+
+  height: var(--acl-scrollbar-size, 8px) !important;
+
+}
+
+.vxe-table--body-wrapper::-webkit-scrollbar-track {
+
+  background: var(--acl-color-bg-page, #f8fafc) !important;
+
+}
+
+.vxe-table--body-wrapper::-webkit-scrollbar-thumb {
+
+  background: var(--acl-scrollbar-thumb, rgba(0, 0, 0, 0.25)) !important;
+
+  border-radius: 4px !important;
+
+}
+
+.vxe-table--body-wrapper::-webkit-scrollbar-thumb:hover {
+
+  background: var(--acl-scrollbar-thumb-hover, rgba(0, 0, 0, 0.45)) !important;
+
+}
+
+/* 只藏表头/表尾的横向条。纵向槽必须留下，否则经典滚动条环境下表头比表体宽一截，列对不齐。 */
+
+.vxe-table--header-wrapper::-webkit-scrollbar:horizontal,
+
+.vxe-table--footer-wrapper::-webkit-scrollbar:horizontal {
+
+  height: 0 !important;
+
+}
+
+/* ═══════════════════════════════════════════════════
+
+   ACL Unified Table Cell Editor Design System
+
+   全局统一表格行内编辑器 (vxe-table) 视觉规范
+
+   =================================================== */
+
+.acl-editor-overlay {
+
+  position: absolute;
+
+  top: 0;
+
+  left: 0;
+
+  right: 0;
+
+  bottom: 0;
+
+  width: 100%;
+
+  height: 100%;
+
+  display: flex;
+
+  align-items: center;
+
+  box-sizing: border-box;
+
+  background: var(--acl-color-bg-card, #ffffff);
+
+  box-shadow: inset 0 0 0 1px var(--acl-color-primary, #0078d4) !important;
+
+  z-index: 5;
+
+}
+
+.acl-cell-editor {
+
+  width: 100%;
+
+  height: 100% !important;
+
+  line-height: 22px !important;
+
+  margin: 0 !important;
+
+  border: none !important;
+
+  outline: none !important;
+
+  background: transparent !important;
+
+  box-shadow: none !important;
+
+  font-size: var(--acl-table-font-size, 12px) !important;
+
+  padding: 0 var(--acl-table-cell-padding-x, 6px) !important;
+
+  box-sizing: border-box !important;
+
+  color: var(--acl-color-text-primary, #333333);
+
+}
+
+/* 压过 Bootstrap reboot 的 ::-webkit-inner-spin-button { height: auto }，避免数字格被原生上下箭头撑爆 */
+
+.acl-editor-overlay input[type="number"],
+
+.acl-cell-editor[type="number"],
+
+.vxe-table input[type="number"] {
+
+  -moz-appearance: textfield !important;
+
+  appearance: textfield !important;
+
+}
+
+.acl-editor-overlay input[type="number"]::-webkit-inner-spin-button,
+
+.acl-editor-overlay input[type="number"]::-webkit-outer-spin-button,
+
+.acl-cell-editor[type="number"]::-webkit-inner-spin-button,
+
+.acl-cell-editor[type="number"]::-webkit-outer-spin-button,
+
+.vxe-table input[type="number"]::-webkit-inner-spin-button,
+
+.vxe-table input[type="number"]::-webkit-outer-spin-button {
+
+  -webkit-appearance: none !important;
+
+  appearance: none !important;
+
+  display: none !important;
+
+  margin: 0 !important;
+
+  height: 0 !important;
+
+  width: 0 !important;
+
+}
+
+.vxe-table .acl-lookup-input-wrapper {
+  height: var(--acl-table-row-height, 28px) !important;
+  min-height: 0;
+  line-height: normal;
+}
+
+.acl-editor-overlay .acl-lookup-fluent-field,
+.vxe-table .acl-lookup-fluent-field {
+
+  height: var(--acl-table-row-height, 28px) !important;
+
+  min-height: var(--acl-table-row-height, 28px) !important;
+
+}
+
+.acl-editor-overlay .acl-lookup-fluent-field::part(root),
+
+.vxe-table .acl-lookup-fluent-field::part(root) {
+
+  min-height: var(--acl-table-row-height, 28px) !important;
+
+  height: var(--acl-table-row-height, 28px) !important;
+
+  border: none !important;
+
+  border-radius: 0 !important;
+
+  background: transparent !important;
+
+  box-shadow: none !important;
+
+  outline: none !important;
+
+  box-sizing: border-box !important;
+
+  display: flex !important;
+
+  align-items: center !important;
+
+  padding: 0 !important;
+
+}
+
+.acl-editor-overlay .acl-lookup-fluent-field::part(control),
+
+.vxe-table .acl-lookup-fluent-field::part(control) {
+
+  font-size: var(--acl-table-font-size, 12px) !important;
+
+  height: var(--acl-table-row-height, 28px) !important;
+
+  min-height: 0 !important;
+
+  line-height: normal !important;
+
+  margin: 0 !important;
+
+  /* Balance the 12px font baseline optically without moving the control or icon. */
+  padding: 0 0 2px !important;
+
+  box-sizing: border-box !important;
+
+}
+
+.vxe-table .vxe-body--row.row--current .acl-lookup-fluent-btn:not([disabled]):not([aria-disabled="true"]) .acl-lookup-icon,
+.vxe-table .acl-lookup-fluent-btn:hover:not(:disabled) .acl-lookup-icon,
+.acl-editor-overlay .acl-lookup-fluent-btn:hover:not(:disabled) .acl-lookup-icon {
+  color: var(--acl-double-sidebar-item-active-color, var(--acl-color-primary));
+}
+
+.acl-editor-overlay .acl-lookup-fluent-btn,
+
+.vxe-table .acl-lookup-fluent-btn {
+  height: var(--acl-table-row-height, 28px) !important;
+  min-width: 24px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border-radius: 0;
+  background: transparent !important;
+  box-shadow: none !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-height: var(--acl-table-row-height, 28px) !important;
+  border: none !important;
+}
+
+/* ── 全局 Toast & MessageBar 提示框：Fluent UI React v9 官方标准规范 ── */
+
+/* 1. 提示容器层级必须高于所有模态弹窗 (100,000) 与遮罩，定位在右上角 */
+
+fluent-toast-provider,
+
+.fluent-toast-provider,
+
+fluent-messagebar-provider,
+
+.fluent-messagebar-provider {
+
+  position: fixed !important;
+
+  z-index: 100200 !important;
+
+  pointer-events: none !important;
+
+}
+
+fluent-toast-provider.position-topright,
+
+.fluent-toast-provider.position-topright,
+
+.fluent-toast-provider.position-topleft,
+
+.fluent-toast-provider.position-topcenter,
+
+.fluent-toast-provider {
+
+  top: 16px !important;
+
+  right: 16px !important;
+
+  left: auto !important;
+
+  bottom: auto !important;
+
+}
+
+fluent-messagebar-provider,
+
+.fluent-messagebar-provider {
+
+  top: 16px !important;
+
+  right: 16px !important;
+
+  left: auto !important;
+
+  bottom: auto !important;
+
+  display: flex !important;
+
+  flex-direction: column !important;
+
+  gap: 8px !important;
+
+}
+
+/* 2. 纯正 Fluent 2 Toast 卡片规范（白底悬浮卡片、shadow8、极简无色条、微弱边框） */
+
+.fluent-toast,
+
+.fluent-messagebar,
+
+.fluent-messagebar-notification {
+
+  pointer-events: auto !important;
+
+  box-sizing: border-box !important;
+
+  min-width: 280px !important;
+
+  max-width: 440px !important;
+
+  min-height: 40px !important;
+
+  padding: 12px !important;
+
+  margin-bottom: 8px !important;
+
+  border-radius: var(--acl-radius-md, 4px) !important;
+
+  background-color: var(--acl-color-bg-card, #ffffff) !important;
+
+  color: var(--acl-color-text-primary, #242424) !important;
+
+  font-family: var(--acl-font-family, inherit) !important;
+
+  font-size: var(--acl-font-size-base, 12px) !important;
+
+  line-height: 20px !important;
+
+  border: 1px solid var(--acl-color-border-light, rgba(0, 0, 0, 0.08)) !important;
+
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.12), 0 0 2px rgba(0, 0, 0, 0.14) !important;
+
+  animation: acl-toast-in 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
+
+}
+
+@keyframes acl-toast-in {
+
+  from {
+
+    opacity: 0;
+
+    transform: translateY(-8px);
+
+  }
+
+  to {
+
+    opacity: 1;
+
+    transform: translateY(0);
+
+  }
+
+}
+
+/* 重置 MessageBar 各 intent 的默认底色与边框，统一保持纯白悬浮质感 */
+
+.fluent-messagebar.intent-error,
+
+.fluent-messagebar.intent-success,
+
+.fluent-messagebar.intent-warning,
+
+.fluent-messagebar.intent-info,
+
+.fluent-messagebar-notification.intent-error,
+
+.fluent-messagebar-notification.intent-success,
+
+.fluent-messagebar-notification.intent-warning,
+
+.fluent-messagebar-notification.intent-info {
+
+  background-color: var(--acl-color-bg-card, #ffffff) !important;
+
+  border: 1px solid var(--acl-color-border-light, rgba(0, 0, 0, 0.08)) !important;
+
+}
+
+/* 3. Fluent Toast 内部排版（图标 + 标题/正文 + 关闭按钮） */
+
+.fluent-toast > div:first-child {
+
+  display: flex !important;
+
+  align-items: center !important;
+
+  gap: 8px !important;
+
+  width: 100% !important;
+
+}
+
+.fluent-toast svg.fluent-icon,
+
+.fluent-toast .fluent-icon {
+
+  flex-shrink: 0 !important;
+
+  width: 20px !important;
+
+  height: 20px !important;
+
+}
+
+.fluent-toast .fluent-toast-title {
+
+  flex: 1 1 auto !important;
+
+  font-size: var(--acl-font-size-base, 12px) !important;
+
+  font-weight: 600 !important;
+
+  color: var(--acl-color-text-primary, #242424) !important;
+
+  line-height: 20px !important;
+
+  word-break: break-word !important;
+
+  white-space: pre-line !important;
+
+  margin: 0 !important;
+
+  padding: 0 !important;
+
+}
+
+.fluent-toast .fluent-toast-action {
+
+  flex-shrink: 0 !important;
+
+  display: flex !important;
+
+  align-items: center !important;
+
+  justify-content: center !important;
+
+  width: 20px !important;
+
+  min-width: 20px !important;
+
+  height: 20px !important;
+
+  margin-left: 4px !important;
+
+  border-radius: var(--acl-radius-md, 4px) !important;
+
+  cursor: pointer !important;
+
+  opacity: 0.7 !important;
+
+  background: transparent !important;
+
+  transition: background-color 0.1s ease, opacity 0.1s ease !important;
+
+}
+
+.fluent-toast .fluent-toast-action:hover {
+
+  opacity: 1 !important;
+
+  background-color: var(--acl-color-bg-hover, rgba(0, 0, 0, 0.05)) !important;
+
+}
+
+.fluent-toast .fluent-toast-action svg {
+
+  width: 12px !important;
+
+  height: 12px !important;
+
+  fill: var(--acl-color-text-secondary, #616161) !important;
+
+}
+
+.fluent-toast .fluent-toast-body,
+
+.fluent-toast .fluent-toast-details {
+
+  font-size: var(--acl-font-size-base, 12px) !important;
+
+  color: var(--acl-color-text-secondary, #616161) !important;
+
+  line-height: 16px !important;
+
+  font-weight: 400 !important;
+
+  margin-top: 4px !important;
+
+  padding-left: 28px !important;
+
+  width: 100% !important;
+
+  box-sizing: border-box !important;
+
+  word-break: break-word !important;
+
+  white-space: pre-line !important;
+
+}
+
+/* 4. Fluent MessageBar 内部排版 */
+
+.fluent-messagebar,
+
+.fluent-messagebar-notification {
+
+  display: grid !important;
+
+  grid-template-columns: auto 1fr auto !important;
+
+  align-items: center !important;
+
+  column-gap: 8px !important;
+
+}
+
+.fluent-messagebar-icon,
+
+.fluent-messagebar-notification-icon {
+
+  display: flex !important;
+
+  align-items: center !important;
+
+  justify-content: center !important;
+
+  width: 20px !important;
+
+  height: 20px !important;
+
+  flex-shrink: 0 !important;
+
+}
+
+.fluent-messagebar-icon svg,
+
+.fluent-messagebar-notification-icon svg {
+
+  width: 20px !important;
+
+  height: 20px !important;
+
+}
+
+.fluent-messagebar-message,
+
+.fluent-messagebar-notification-message {
+
+  font-size: var(--acl-font-size-base, 12px) !important;
+
+  font-weight: 600 !important;
+
+  color: var(--acl-color-text-primary, #242424) !important;
+
+  line-height: 20px !important;
+
+  padding: 0 !important;
+
+  margin: 0 !important;
+
+  word-break: break-word !important;
+
+  white-space: pre-line !important;
+
+}
+
+.fluent-messagebar-close,
+
+.fluent-messagebar-notification-close {
+
+  display: flex !important;
+
+  align-items: center !important;
+
+  justify-content: center !important;
+
+  width: 20px !important;
+
+  height: 20px !important;
+
+  border-radius: var(--acl-radius-md, 4px) !important;
+
+  cursor: pointer !important;
+
+  opacity: 0.7 !important;
+
+  background: transparent !important;
+
+  transition: background-color 0.1s ease, opacity 0.1s ease !important;
+
+}
+
+.fluent-messagebar-close:hover,
+
+.fluent-messagebar-notification-close:hover {
+
+  opacity: 1 !important;
+
+  background-color: var(--acl-color-bg-hover, rgba(0, 0, 0, 0.05)) !important;
+
+}
+
+.fluent-messagebar-close svg,
+
+.fluent-messagebar-notification-close svg {
+
+  width: 12px !important;
+
+  height: 12px !important;
+
+  fill: var(--acl-color-text-secondary, #616161) !important;
+
+}
+
+/* 5. 状态语义图标（纯依靠 Fluent 原生图标传达 Intent，标题与背景保持极简） */
+
+/* 成功 (Success) */
+
+.fluent-toast:has(svg[fill*="#107c"]),
+
+.fluent-toast:has(svg[fill*="#107C"]),
+
+.fluent-toast:has(svg[fill*="CheckmarkCircle"]),
+
+.fluent-messagebar.intent-success .fluent-messagebar-icon svg,
+
+.fluent-messagebar-notification.intent-success .fluent-messagebar-notification-icon svg {
+
+  fill: #107c41 !important;
+
+  color: #107c41 !important;
+
+}
+
+/* 错误 (Error) */
+
+.fluent-toast:has(svg[fill*="#d13438"]),
+
+.fluent-toast:has(svg[fill*="#D13438"]),
+
+.fluent-toast:has(svg[fill*="#a4262c"]),
+
+.fluent-toast:has(svg[fill*="DismissCircle"]),
+
+.fluent-messagebar.intent-error .fluent-messagebar-icon svg,
+
+.fluent-messagebar-notification.intent-error .fluent-messagebar-notification-icon svg {
+
+  fill: #d13438 !important;
+
+  color: #d13438 !important;
+
+}
+
+/* 警告 (Warning) */
+
+.fluent-toast:has(svg[fill*="#d83b01"]),
+
+.fluent-toast:has(svg[fill*="#ffb900"]),
+
+.fluent-toast:has(svg[fill*="Warning"]),
+
+.fluent-messagebar.intent-warning .fluent-messagebar-icon svg,
+
+.fluent-messagebar-notification.intent-warning .fluent-messagebar-notification-icon svg {
+
+  fill: #f7630c !important;
+
+  color: #f7630c !important;
+
+}
+
+/* 信息 (Info) */
+
+.fluent-toast:has(svg[fill*="#0078d4"]),
+
+.fluent-toast:has(svg[fill*="Info"]),
+
+.fluent-messagebar.intent-info .fluent-messagebar-icon svg,
+
+.fluent-messagebar-notification.intent-info .fluent-messagebar-notification-icon svg {
+
+  fill: #0078d4 !important;
+
+  color: #0078d4 !important;
+
+}
+
+/* ── 隐藏表头多余的列编辑提示图标 ── */
+
+.vxe-table--render-default .vxe-header--column .vxe-cell--edit-icon {
+
+  display: none !important;
+
+}
+
+/* 编码段参数：单元格只回显摘要，点开弹窗按 GetParameterSpecs 编辑 */
+
+.acl-code-rule-params {
+
+  display: flex;
+
+  align-items: center;
+
+  width: 100%;
+
+  min-height: var(--acl-table-row-height);
+
+  box-sizing: border-box;
+
+}
+
+.acl-code-rule-params .acl-lookup-fluent-field {
+
+  width: 100%;
+
+}
+
+.acl-code-rule-params__hint {
+
+  color: var(--acl-color-text-muted);
+
+  font-size: var(--acl-font-size-sm);
+
+}
+
+/* 权限编辑器：固定整层容器，防止后台表格的定位元素穿透。 */
+
+fluent-dialog:has(.grant-perm-dialog-root) {
+
+  position: fixed !important;
+
+  inset: 0;
+
+  width: auto !important;
+
+  max-width: none !important;
+
+  isolation: isolate;
+
+}
+
+fluent-dialog:has(.grant-perm-dialog-root)::part(dialog) {
+
+  width: min(1040px, calc(100vw - 48px)) !important;
+
+  height: auto !important;
+
+  max-height: calc(100vh - 48px) !important;
+
+  box-sizing: border-box;
+
+}
+
+fluent-dialog::part(dialog)::backdrop {
+  background-color: var(--acl-dialog-overlay-bg, rgba(15, 23, 42, 0.45));
+  backdrop-filter: blur(2px);
+}
+
+/* Preserve an identifiable focus ring in forced-colors/high-contrast mode. */
+@media (forced-colors: active) {
+  fluent-dropdown { --colorStrokeFocus2: Highlight; --colorStrokeFocus1: Canvas; }
+}

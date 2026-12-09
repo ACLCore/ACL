@@ -1,0 +1,72 @@
+@page "/plugin-log"
+@rendermode InteractiveServer
+@using ACLPlugins.Runtime.Services.Shell
+@inject PluginManager PluginManager
+@inject ACLPlugins.Security.ICurrentUserService CurrentUser
+@implements IDisposable
+
+<PageTitle>@UiText.T("插件记录") - ACLPlugins</PageTitle>
+
+@if (!_checked)
+{
+    <div class="log-page-container"><p>@UiText.T("正在校验权限…")</p></div>
+}
+else if (!_allowed)
+{
+    <div class="log-page-container"><p>@UiText.T("无权访问插件记录：仅系统管理员可以查看。")</p></div>
+}
+else
+{
+<div class="log-page-container">
+    <div class="log-header">
+        <div class="log-header-left">
+            <div class="log-header-icon">
+                <FluentIcon Value="@(new Microsoft.FluentUI.AspNetCore.Components.Icons.Regular.Size24.History())" Color="Color.Primary" />
+            </div>
+            <div>
+                <h2>@UiText.T("插件记录")</h2>
+                <p class="log-header-desc">
+                    @UiText.T("每次上传、停用、启用、回滚或文件变更都会整体重载一次；这里记录每次重载前后各插件 DLL 文件版本的变化，对照文件版本即可确认是否替换成功。")
+                </p>
+            </div>
+        </div>
+        <div class="log-header-right">
+            <span class="log-count">@UiText.T("共 {0} 次", records.Count)</span>
+            <FluentAnchorButton Appearance="ButtonAppearance.Subtle" Href="/plugin-manager" Style="font-size: 11px;"
+                          IconStart="@(new Microsoft.FluentUI.AspNetCore.Components.Icons.Regular.Size16.Box())">
+                @UiText.T("插件列表")
+            </FluentAnchorButton>
+        </div>
+    </div>
+
+    <PluginSwitchRecordList Records="@records" />
+</div>
+}
+
+@code {
+    private IReadOnlyList<ShellSwitchRecord> records = Array.Empty<ShellSwitchRecord>();
+    private bool _checked;
+    private bool _allowed;
+
+    // 记录里带有插件路径、Hash 和失败原因：和插件管理页一样，只给不受限用户（系统管理员）看。
+    protected override async Task OnInitializedAsync()
+    {
+        _allowed = !string.IsNullOrWhiteSpace(CurrentUser.UserId) && await CurrentUser.IsUnrestrictedAsync();
+        _checked = true;
+        if (!_allowed) return;
+
+        PluginManager.OnPluginsChanged += RefreshData;
+        records = PluginManager.GetSwitchHistory();
+    }
+
+    private void RefreshData()
+    {
+        records = PluginManager.GetSwitchHistory();
+        InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        PluginManager.OnPluginsChanged -= RefreshData;
+    }
+}

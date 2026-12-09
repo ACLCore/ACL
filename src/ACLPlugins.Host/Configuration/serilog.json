@@ -1,0 +1,108 @@
+{
+  "Serilog": {
+    "Using": [
+      "Serilog.Sinks.Console",
+      "Serilog.Sinks.File",
+      "Serilog.Expressions"
+    ],
+    "MinimumLevel": {
+      "Default": "Information",
+      "Override": {
+        "Microsoft": "Warning",
+        "Microsoft.AspNetCore": "Warning",
+        "System": "Warning"
+      }
+    },
+    "WriteTo": [
+      {
+        "Name": "Console",
+        "Args": {
+          "formatter": {
+            "type": "Serilog.Templates.ExpressionTemplate, Serilog.Expressions",
+            "template": "[{@t:yyyy-MM-dd HH:mm:ss.fff}] [{@l:u3}] {Substring(SourceContext, LastIndexOf(SourceContext, '.') + 1)}{#if @tr is not null} [TraceId: {@tr}]{#end}{#if RequestId is not null} [RequestId: {RequestId}]{#end} - {@m}\n{@x}"
+          }
+        }
+      },
+      {
+        "Name": "Logger",
+        "Args": {
+          "configureLogger": {
+            "Filter": [
+              {
+                "Name": "ByExcluding",
+                "Args": {
+                  "expression": "SourceContext = 'SqlExecuteLog' and @l = 'Warning'"
+                }
+              }
+            ],
+            "WriteTo": [
+              {
+                "Name": "File",
+                "Args": {
+                  "path": "logs/acl-.log",
+                  "rollingInterval": "Day",
+                  "fileSizeLimitBytes": 10485760,
+                  "retainedFileCountLimit": 31,
+                  "formatter": {
+                    "type": "Serilog.Templates.ExpressionTemplate, Serilog.Expressions",
+                    "template": "[{@t:yyyy-MM-dd HH:mm:ss.fff}] [{@l:u3}] {Substring(SourceContext, LastIndexOf(SourceContext, '.') + 1)}{#if @tr is not null} [TraceId: {@tr}]{#end}{#if RequestId is not null} [RequestId: {RequestId}]{#end} - {@m}\n{@x}"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "Name": "Logger",
+        "Args": {
+          "configureLogger": {
+            "Filter": [
+              {
+                "Name": "ByIncludingOnly",
+                "Args": {
+                  "expression": "SourceContext = 'SqlExecuteLog' and @l = 'Warning'"
+                }
+              }
+            ],
+            "WriteTo": [
+              {
+                "Name": "File",
+                "Args": {
+                  "path": "logs/slow-sql-.log",
+                  "rollingInterval": "Day",
+                  "fileSizeLimitBytes": 10485760,
+                  "retainedFileCountLimit": 31,
+                  "formatter": {
+                    "type": "Serilog.Templates.ExpressionTemplate, Serilog.Expressions",
+                    "template": "[{@t:yyyy-MM-dd HH:mm:ss.fff}] [{@l:u3}]{#if @tr is not null} [TraceId: {@tr}]{#end}{#if RequestId is not null} [RequestId: {RequestId}]{#end} - {@m}\n"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "Name": "File",
+        "Args": {
+          "path": "logs/error-.log",
+          "rollingInterval": "Day",
+          "restrictedToMinimumLevel": "Error",
+          "fileSizeLimitBytes": 52428800,
+          "retainedFileCountLimit": 90,
+          "formatter": {
+            "type": "Serilog.Templates.ExpressionTemplate, Serilog.Expressions",
+            "template": "[{@t:yyyy-MM-dd HH:mm:ss.fff}] [{@l:u3}] {Substring(SourceContext, LastIndexOf(SourceContext, '.') + 1)}{#if @tr is not null} [TraceId: {@tr}]{#end}{#if RequestId is not null} [RequestId: {RequestId}]{#end} - {@m}\n{@x}"
+          }
+        }
+      }
+    ],
+    "Enrich": [
+      "FromLogContext"
+    ],
+    "Properties": {
+      "Application": "ACLPlugins.Host"
+    }
+  }
+}

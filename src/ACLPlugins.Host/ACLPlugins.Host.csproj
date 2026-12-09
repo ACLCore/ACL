@@ -1,0 +1,53 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <ItemGroup>
+    <ProjectReference Include="../ACLPlugins.Shared.Contracts/ACLPlugins.Shared.Contracts.csproj" />
+    <ProjectReference Include="..\Framework\ACLPlugins.Core\ACLPlugins.Core.csproj" />
+    <ProjectReference Include="..\Framework\ACLPlugins.Data\ACLPlugins.Data.csproj" />
+    <ProjectReference Include="..\Framework\ACLPlugins.Content\ACLPlugins.Content.csproj" />
+    <ProjectReference Include="..\Framework\ACLPlugins.UI.Web\ACLPlugins.UI.Web.csproj" />
+    <ProjectReference Include="..\Framework\ACLPlugins.Abstractions\ACLPlugins.Abstractions.csproj" />
+    <ProjectReference Include="..\Framework\ACLPlugins.Notifications.Abstractions\ACLPlugins.Notifications.Abstractions.csproj" />
+    <ProjectReference Include="..\Framework\ACLPlugins.Runtime\ACLPlugins.Runtime.csproj" />
+    <ProjectReference Include="..\Framework\ACLPlugins.Redis.Abstractions\ACLPlugins.Redis.Abstractions.csproj" />
+    <ProjectReference Include="..\Framework\ACLPlugins.Redis\ACLPlugins.Redis.csproj" />
+  </ItemGroup>
+
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.3.0" />
+    
+    
+    <PackageReference Include="Microsoft.FluentUI.AspNetCore.Components" Version="5.0.1" />
+    <PackageReference Include="Microsoft.FluentUI.AspNetCore.Components.Icons" Version="5.0.1" />
+    <PackageReference Include="Microsoft.Web.LibraryManager.Build" Version="3.0.114" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.3" />
+    <PackageReference Include="RabbitMQ.Client" Version="7.1.2" />
+    <PackageReference Include="Serilog.AspNetCore" Version="8.0.3" />
+    <PackageReference Include="Serilog.Sinks.Console" Version="6.0.0" />
+    <PackageReference Include="Serilog.Sinks.File" Version="6.0.0" />
+    <PackageReference Include="Serilog.Expressions" Version="5.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Folder Include="logs\" />
+    <!-- 运行时插件目录：仅部署 DLL + 静态资源，禁止编入 Host（避免与 AddAdditionalAssemblies 路由冲突） -->
+    <Content Remove="plugins\**" />
+    <Compile Remove="plugins\**" />
+    <RazorComponent Remove="plugins\**" />
+    <None Update="Configuration\serilog.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>
+    <!-- Debug 默认注入热重载脚本，电路起来后会请求 hot-reload-settings.json。
+         本机用 dotnet run，没有 watch 中间件，探测只会得到 404。 -->
+    <EnableHotReloadInRuntimeConfigDevFile>false</EnableHotReloadInRuntimeConfigDevFile>
+  </PropertyGroup>
+
+</Project>

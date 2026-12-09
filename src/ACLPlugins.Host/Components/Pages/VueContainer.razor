@@ -1,0 +1,57 @@
+@using ACLPlugins.Core.Security
+@using ACLPlugins.Core.Hosting
+@inject IJSRuntime JSRuntime
+@implements IAsyncDisposable
+
+<div style="height: 100%; display: flex; flex-direction: column; overflow: hidden; padding: 8px;">
+    <div id="@containerId" style="flex: 1; height: 100%; display: flex; flex-direction: column;"></div>
+</div>
+
+@code {
+    /// <summary>插件程序集名，对应 /_content/{AssemblyName}/ 静态资源前缀。</summary>
+    [Parameter]
+    public string ContentAssembly { get; set; } = string.Empty;
+
+    [Parameter]
+    public string ComponentPath { get; set; } = string.Empty;
+
+    /// <summary>当前用户持有的 CustomActions.Key。页面用 $can(key) 判断，不要再自己要一份。</summary>
+    [Parameter]
+    public IReadOnlyList<string> Actions { get; set; } = System.Array.Empty<string>();
+
+    [Parameter]
+    public IReadOnlyDictionary<string, PageActionCommand> Commands { get; set; } = new Dictionary<string, PageActionCommand>();
+
+    private VueMountSession? _session;
+
+    private string containerId =>
+        $"vue-app-custom-{ContentAssembly?.Replace(".", "-")}-{ComponentPath?.Replace("/", "-")?.Replace(".", "-")}";
+
+    protected override void OnInitialized()
+    {
+        _session = new VueMountSession(JSRuntime);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_session == null
+            || string.IsNullOrWhiteSpace(ContentAssembly)
+            || string.IsNullOrWhiteSpace(ComponentPath))
+        {
+            return;
+        }
+
+        var vueUrl = $"/_content/{ContentAssembly}/{ComponentPath}.vue";
+        await _session.ApplyAsync(new VueMountRequest(
+            containerId,
+            vueUrl,
+            containerId + ":" + string.Join(",", Actions.OrderBy(key => key, StringComparer.Ordinal)) + ":" + System.Text.Json.JsonSerializer.Serialize(Commands),
+            new Dictionary<string, object> { ["actions"] = Actions, ["commands"] = Commands }));
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_session != null)
+            await _session.DisposeAsync();
+    }
+}

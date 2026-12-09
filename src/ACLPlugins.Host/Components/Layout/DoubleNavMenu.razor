@@ -1,0 +1,279 @@
+@using System.Net.Http.Headers
+@using System.Net.Http.Json
+@using System.Text.Json
+@using ACLPlugins.Abstractions
+@using ACLPlugins.Abstractions.Routing
+@using ACLPlugins.Core
+@using ACLPlugins.Security
+@using Microsoft.JSInterop
+@using System.Threading
+@inject ACLPlugins.Runtime.Services.PluginManager PluginManager
+@inject ACLPlugins.Host.Services.SidebarStateService SidebarState
+@inject ICustomMenuCatalogStore MenuCatalog
+@inject IMenuModuleSource MenuModules
+@inject ICurrentUserService CurrentUser
+@inject IJSRuntime JS
+@inject NavigationManager NavigationManager
+@inject IServiceProvider Services
+@inject ACLPlugins.Notifications.Abstractions.InAppUnreadSignal UnreadSignal
+@implements IDisposable
+
+@if (!_isAuthPage)
+{
+    <div class="double-sidebar-container">
+        <PrimaryStrip Categories="@categories"
+                      ActiveCategoryId="@activeCategoryId"
+                      OnCategorySelect="@SelectCategory" />
+
+        <div class="submenu-wrapper @(SidebarState.IsSubmenuCollapsed || ActiveIsLeaf ? "collapsed" : "")">
+            <SubmenuPanel Title="@(ActiveNode?.ResolvedTitle ?? "")"
+                          ActiveCategoryId="@activeCategoryId"
+                          CustomMenu="@submenuNodes"
+                          AllMenus="@sidebarNodes" />
+        </div>
+    </div>
+}
+
+@code {
+    private string activeCategoryId = string.Empty;
+    private List<PrimaryStrip.CategoryModel> categories = new();
+    private List<MenuNode> sidebarNodes = new();
+    private bool _isAuthPage;
+    private bool _isAdmin;
+    private HashSet<string> _granted = new(StringComparer.OrdinalIgnoreCase);
+    private int _authGeneration;
+    private int? _inboxUnread;
+
+    private MenuNode? ActiveNode =>
+        sidebarNodes.FirstOrDefault(n => CategoryId(n) == activeCategoryId);
+
+    private bool ActiveIsLeaf =>
+        ActiveNode != null && !string.IsNullOrEmpty(ActiveNode.Path);
+
+    private List<MenuNode> submenuNodes =>
+        ActiveNode == null || ActiveIsLeaf
+            ? new List<MenuNode>()
+            : ActiveNode.Children;
+
+    protected override async Task OnInitializedAsync()
+    {
+        SidebarState.OnChange += OnSidebarStateChanged;
+        PluginManager.OnPluginsChanged += RefreshMenu;
+        NavigationManager.LocationChanged += OnLocationChanged;
+        UnreadSignal.Changed += OnUnreadChanged;
+        UpdateAuthPageFlag(NavigationManager.Uri);
+        await ReloadAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && !_isAuthPage)
+        {
+            await ReloadAsync();
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private void OnSidebarStateChanged() => InvokeAsync(StateHasChanged);
+
+    private void SelectCategory(string id)
+    {
+        activeCategoryId = id;
+        var node = sidebarNodes.FirstOrDefault(n => CategoryId(n) == id);
+        if (node == null) return;
+
+        if (!string.IsNullOrEmpty(node.Path))
+        {
+            var href = string.IsNullOrWhiteSpace(node.Path) || node.Path == "/"
+                ? "/"
+                : node.Path.TrimStart('/');
+            NavigationManager.NavigateTo(href == "/" ? "/" : href);
+            SidebarState.SetSubmenuCollapsed(true);
+        }
+        else
+        {
+            SidebarState.SetSubmenuCollapsed(false);
+        }
+    }
+
+    private async void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+    {
+        var gen = Interlocked.Increment(ref _authGeneration);
+        UpdateAuthPageFlag(e.Location);
+        if (!_isAuthPage)
+        {
+            await ResolveAuthAsync();
+            if (gen != _authGeneration) return;
+            _inboxUnread = await InboxNavBadge.TryCountAsync(Services);
+            if (gen != _authGeneration) return;
+            var tree = await MenuCatalog.LoadAsync();
+            if (gen != _authGeneration) return;
+            ApplyFilteredMenu(tree);
+        }
+
+        if (gen != _authGeneration) return;
+        SyncActiveFromRoute(e.Location);
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private void UpdateAuthPageFlag(string uri)
+    {
+        var relative = NavigationManager.ToBaseRelativePath(uri);
+        _isAuthPage = relative.StartsWith("login", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private void SyncActiveFromRoute(string uri)
+    {
+        var relative = NavigationManager.ToBaseRelativePath(uri);
+        if (relative.Contains('?', StringComparison.Ordinal))
+            relative = relative[..relative.IndexOf('?', StringComparison.Ordinal)];
+
+        foreach (var node in sidebarNodes)
+        {
+            if (NodeMatchesRoute(node, relative))
+            {
+                activeCategoryId = CategoryId(node);
+                SidebarState.SetSubmenuCollapsed(!string.IsNullOrEmpty(node.Path));
+                return;
+            }
+        }
+
+        // 当前选中已不存在时回退到第一个一级
+        if (sidebarNodes.Count == 0)
+        {
+            activeCategoryId = string.Empty;
+            return;
+        }
+
+        if (string.IsNullOrEmpty(activeCategoryId) ||
+            sidebarNodes.All(n => CategoryId(n) != activeCategoryId))
+        {
+            activeCategoryId = CategoryId(sidebarNodes[0]);
+        }
+    }
+
+    private static bool NodeMatchesRoute(MenuNode node, string relative)
+    {
+        if (!string.IsNullOrEmpty(node.Path))
+        {
+            var path = node.Path.TrimStart('/');
+            if (string.IsNullOrEmpty(path) || path == "/")
+                return string.IsNullOrEmpty(relative) || relative == "/";
+            return relative.Equals(path, StringComparison.OrdinalIgnoreCase)
+                   || relative.StartsWith(path + "/", StringComparison.OrdinalIgnoreCase);
+        }
+
+        return node.Children.Any(c => NodeMatchesRoute(c, relative));
+    }
+
+    private static string CategoryId(MenuNode node) =>
+        !string.IsNullOrWhiteSpace(node.Code) ? node.Code! : $"title:{node.Title}";
+
+    private async Task ReloadAsync()
+    {
+        if (_isAuthPage)
+        {
+            sidebarNodes = new();
+            categories = new();
+            return;
+        }
+
+        await ResolveAuthAsync();
+        _inboxUnread = await InboxNavBadge.TryCountAsync(Services);
+        ApplyFilteredMenu(await MenuCatalog.LoadAsync());
+        SyncActiveFromRoute(NavigationManager.Uri);
+    }
+
+    private void ApplyFilteredMenu(List<MenuNode> tree)
+    {
+        var roots = CustomMenuCatalog.GetVisibleRoots(tree);
+        var pathMap = MenuModules.GetAvailableModules()
+            .Where(m => !string.IsNullOrEmpty(m.Path) && m.RequiredPermission != null)
+            .GroupBy(m => CustomMenuCatalog.NormalizePath(m.Path), StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.First().RequiredPermission!.Name, StringComparer.OrdinalIgnoreCase);
+
+        // 还在的页面 = 当前已加载插件提供的 + 宿主自带的 Blazor 页。插件卸了，它的菜单就不显示。
+        var served = new HashSet<string>(MenuModules.GetServedPaths(), StringComparer.OrdinalIgnoreCase);
+        served.UnionWith(HostRoutes.Value);
+
+        sidebarNodes = AuthorizedSidebarComposer.Filter(roots, _isAdmin, _granted, pathMap, served);
+        categories = sidebarNodes.Select(n => new PrimaryStrip.CategoryModel
+        {
+            Id = CategoryId(n),
+            Title = n.ResolvedTitle,
+            IconClass = string.IsNullOrWhiteSpace(n.IconClass)
+                ? "fluent:folder-24-regular"
+                : n.IconClass,
+            Badge = InboxNavBadge.IsInbox(n) && _inboxUnread is > 0 ? _inboxUnread.Value.ToString() : null
+        }).ToList();
+    }
+
+    /// <summary>宿主程序集里 @page 声明的路由（去掉参数段），这些页不随插件卸载消失。</summary>
+    private static readonly Lazy<HashSet<string>> HostRoutes = new(() =>
+    {
+        var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var type in typeof(DoubleNavMenu).Assembly.GetTypes())
+        {
+            foreach (var route in type.GetCustomAttributes(typeof(Microsoft.AspNetCore.Components.RouteAttribute), false)
+                         .Cast<Microsoft.AspNetCore.Components.RouteAttribute>())
+            {
+                var template = route.Template;
+                var brace = template.IndexOf('{');
+                if (brace >= 0) template = template[..brace].TrimEnd('/');
+                var normalized = CustomMenuCatalog.NormalizePath(template);
+                if (!string.IsNullOrEmpty(normalized)) set.Add(normalized);
+            }
+        }
+        return set;
+    });
+
+    private async Task ResolveAuthAsync()
+    {
+        _isAdmin = false;
+        _granted = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        try
+        {
+            _granted = await CurrentUser.GetGrantedPermissionsAsync();
+            _isAdmin = CurrentUser.IsAdmin || _granted.Contains("*");
+        }
+        catch
+        {
+            // 预渲染阶段电路尚未建立，取不到身份时按无权限渲染，电路就绪后会再刷一次
+        }
+    }
+
+    private async void RefreshMenu()
+    {
+        try
+        {
+            await ReloadAsync();
+            await InvokeAsync(StateHasChanged);
+        }
+        catch
+        {
+            // 插件变更可能落在本轮电路操作之外。钉已释放后再解析插件服务会抛异常，不能让它拖垮进程。
+        }
+    }
+
+    private async void OnUnreadChanged()
+    {
+        try
+        {
+            _inboxUnread = await InboxNavBadge.TryCountAsync(Services);
+            ApplyFilteredMenu(await MenuCatalog.LoadAsync());
+            await InvokeAsync(StateHasChanged);
+        }
+        catch
+        {
+            // 角标刷新失败不影响收件箱
+        }
+    }
+
+    public void Dispose()
+    {
+        SidebarState.OnChange -= OnSidebarStateChanged;
+        PluginManager.OnPluginsChanged -= RefreshMenu;
+        NavigationManager.LocationChanged -= OnLocationChanged;
+        UnreadSignal.Changed -= OnUnreadChanged;
+    }
+}

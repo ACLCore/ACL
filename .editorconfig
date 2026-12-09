@@ -1,0 +1,5 @@
+root = true
+
+[*.cs]
+# 禁用 API（BannedSymbols.txt）按错误处理，IDE 与命令行构建一致
+dotnet_diagnostic.RS0030.severity = error

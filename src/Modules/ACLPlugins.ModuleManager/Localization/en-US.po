@@ -1,0 +1,107 @@
+msgid ""
+msgstr ""
+"Language: en-US\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "模块定义"
+msgstr "Module Definitions"
+
+msgid "扫描识别模块"
+msgstr "Scan Modules"
+
+msgid "页面与选择器"
+msgstr "Pages & Lookups"
+
+msgid "接口"
+msgstr "APIs"
+
+msgid "AI 工具"
+msgstr "AI Tools"
+
+msgid "模块编码"
+msgstr "Module Code"
+
+msgid "显示名称"
+msgstr "Display Name"
+
+msgid "标签"
+msgstr "Tags"
+
+msgid "模块标签"
+msgstr "Module Tags"
+
+msgid "平台"
+msgstr "Platform"
+
+msgid "是否内置"
+msgstr "Built-in"
+
+msgid "排序号"
+msgstr "Sort Order"
+
+msgid "模块说明"
+msgstr "Module Description"
+
+msgid "页面视图管理"
+msgstr "Page View Management"
+
+msgid "操作按钮"
+msgstr "Action Buttons"
+
+msgid "视图编码"
+msgstr "View Code"
+
+msgid "所属模块"
+msgstr "Module"
+
+msgid "资源类型"
+msgstr "Resource Kind"
+
+msgid "视图说明"
+msgstr "View Description"
+
+msgid "操作按钮管理"
+msgstr "Action Button Management"
+
+msgid "权限编码"
+msgstr "Permission Code"
+
+msgid "所属页面视图"
+msgstr "Page View"
+
+msgid "图标"
+msgstr "Icon"
+
+msgid "按钮说明"
+msgstr "Button Description"
+
+msgid "路径"
+msgstr "Path"
+
+msgid "方法"
+msgstr "Method"
+
+msgid "说明"
+msgstr "Description"
+
+msgid "鉴权方式"
+msgstr "Auth Mode"
+
+msgid "权限码"
+msgstr "Permission Code"
+
+msgid "服务"
+msgstr "Service"
+
+msgid "方法名"
+msgstr "Method Name"
+
+msgid "工具名"
+msgstr "Tool Name"
+
+msgid "标题"
+msgstr "Title"
+
+msgid "执行前确认"
+msgstr "Confirm Before Execute"

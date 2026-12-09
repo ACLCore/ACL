@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Remove="ProbePlugin\**" />
+    <Compile Remove="ProbePluginB\**" />
+    <Compile Remove="SoftLinked\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Framework\ACLPlugins.Runtime\ACLPlugins.Runtime.csproj" />
+    <ProjectReference Include="..\..\Framework\ACLPlugins.Notifications.Abstractions\ACLPlugins.Notifications.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Framework\ACLPlugins.Content\ACLPlugins.Content.csproj" />
+    <ProjectReference Include="..\..\Framework\ACLPlugins.UI.Web\ACLPlugins.UI.Web.csproj" />
+    <ProjectReference Include="ProbePlugin\ACLPlugins.PluginLoad.Probe.csproj">
+      <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
+    </ProjectReference>
+    <ProjectReference Include="ProbePluginB\ACLPlugins.PluginLoad.ProbeB.csproj">
+      <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
+    </ProjectReference>
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,17 @@
+---
+description: 禁止在 AclTable 里用第二次查询把已存的 Id 盖成名称
+alwaysApply: true
+---
+
+# 禁止列表显示补丁
+
+格子上的字和库里的值不一致时，改保存值和负责回显的单元格，禁止在 `AclTable` 或列表传输函数里再拉一套 Lookup、建「值 → 文案」表把原值盖住。
+
+`AclTable` 只按列类型把格子交给已有组件：选择器经 `AclSelectionInput` 分发到 `AclModalPicker` / `AclRemoteSelect` / `AclCascader`。名称回显留在这些组件里。
+
+页面已经声明 `ValueField`（例如组织类型存术语 `Code`、显示 `Name`）时，树节点或级联取值必须交出这个字段。节点只有 `value` = 术语 Id 时，修正节点或取值，让落库值就是声明的字段。筛选、导出和接口与格子看到同一份值。
+
+```text
+禁止：AclTable.loadCascaderLabels 再请求 /api/data-sources/.../query，只改格子文字
+允许：级联单元格用同一套回显；落库值改为页面声明的 Code
+```

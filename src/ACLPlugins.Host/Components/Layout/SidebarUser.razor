@@ -1,0 +1,429 @@
+@using ACLPlugins.Abstractions.Security
+@using ACLPlugins.Core.Components
+@using ACLPlugins.Host.Services
+@using Microsoft.FluentUI.AspNetCore.Components
+@inject IJSRuntime JSRuntime
+@inject NavigationManager NavigationManager
+@inject PendingChangesGuard PendingChanges
+
+<div class="sidebar-user @(Compact ? "compact" : "expanded")">
+    @if (Compact)
+    {
+        <button type="button" class="user-avatar-btn-wrap" title="@userName" @onclick="ToggleMenu">
+            <FluentAvatar Name="@userName"
+                          Initials="@Initial"
+                          Color="AvatarColor.Brand"
+                          Size="AvatarSize.Size32"
+                          Shape="AvatarShape.Circle" />
+        </button>
+    }
+    else
+    {
+        <button type="button" class="sidebar-user-trigger" title="@userName" @onclick="ToggleMenu">
+            <span class="user-avatar-btn-wrap">
+                <FluentAvatar Name="@userName"
+                              Initials="@Initial"
+                              Color="AvatarColor.Brand"
+                              Size="AvatarSize.Size32"
+                              Shape="AvatarShape.Circle" />
+            </span>
+            <span class="sidebar-user-name">@userName</span>
+        </button>
+    }
+
+    @if (menuOpen)
+    {
+        <div class="sidebar-user-backdrop" @onclick="CloseMenu"></div>
+        <div class="sidebar-user-popover">
+            <div class="sidebar-user-popover-head">
+                <FluentAvatar Name="@userName"
+                              Initials="@Initial"
+                              Color="AvatarColor.Brand"
+                              Size="AvatarSize.Size36"
+                              Shape="AvatarShape.Circle" />
+                <div class="user-header-meta">
+                    <div class="user-info-row">
+                        <span class="user-display-name">@userName</span>
+                        @if (isAdmin)
+                        {
+                            <span class="user-role-pill">@ACLPlugins.Abstractions.Localization.UiText.T("管理员")</span>
+                        }
+                    </div>
+                    <div class="user-current-org-tag" title="当前组织编码: @currentOrgId">
+                        @(string.IsNullOrWhiteSpace(currentOrgName) ? currentOrgId : currentOrgName)
+                        @if (!string.IsNullOrWhiteSpace(currentSubOrgDisplay))
+                        {
+                            <span class="org-divider-pipe">|</span>
+                            <span class="sub-org-highlight">@currentSubOrgDisplay</span>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <div class="sidebar-user-menu-list">
+                @if (cascaderTree.Count > 0)
+                {
+                    <div class="sidebar-user-item-wrapper" @onclick:stopPropagation="true">
+                        <div class="sidebar-user-item @(subMenuOpen ? "hover-active" : "")"
+                             @onclick="() => subMenuOpen = true"
+                             @onmouseenter="() => subMenuOpen = true">
+                            <div class="item-inner-left">
+                                <FluentIcon Value="@(new Microsoft.FluentUI.AspNetCore.Components.Icons.Regular.Size16.Building())" />
+                                <span>@ACLPlugins.Abstractions.Localization.UiText.T("切换组织")</span>
+                            </div>
+                            <FluentIcon Value="@(new Microsoft.FluentUI.AspNetCore.Components.Icons.Regular.Size16.ChevronRight())" Class="item-arrow-right" />
+                        </div>
+
+                        @if (subMenuOpen)
+                        {
+                            <div class="sidebar-user-submenu cascader-root">
+                                <AclCascader TItem="CascaderNode"
+                                             Items="cascaderTree"
+                                             KeySelector="n => n.NodeCode"
+                                             LabelSelector="n => n.NodeName"
+                                             TypeSelector="n => n.NodeTypeName"
+                                             ChildrenSelector="n => n.Children"
+                                             SelectedKey="@currentSelectedKey"
+                                             ColumnWidth="175"
+                                             OnSelect="HandleCascaderSelect" />
+                            </div>
+                        }
+                    </div>
+                }
+
+                <button type="button" class="sidebar-user-item" @onclick='() => NavigateTo("user/profile")'>
+                    <div class="item-inner-left">
+                        <FluentIcon Value="@(new Microsoft.FluentUI.AspNetCore.Components.Icons.Regular.Size16.Person())" />
+                        <span>@ACLPlugins.Abstractions.Localization.UiText.T("个人中心")</span>
+                    </div>
+                </button>
+                <button type="button" class="sidebar-user-item" @onclick='() => NavigateTo("system/settings")'>
+                    <div class="item-inner-left">
+                        <FluentIcon Value="@(new Microsoft.FluentUI.AspNetCore.Components.Icons.Regular.Size16.Settings())" />
+                        <span>@ACLPlugins.Abstractions.Localization.UiText.T("系统设置")</span>
+                    </div>
+                </button>
+                <button type="button" class="sidebar-user-item" @onclick="ToggleLanguage">
+                    <div class="item-inner-left">
+                        <FluentIcon Value="@(new Microsoft.FluentUI.AspNetCore.Components.Icons.Regular.Size16.LocalLanguage())" />
+                        <span>@ACLPlugins.Abstractions.Localization.UiText.T("切换语言") (@(IsEnglish ? "中文" : "English"))</span>
+                    </div>
+                </button>
+            </div>
+
+            <div class="sidebar-user-divider"></div>
+            <button type="button" class="sidebar-user-item danger" @onclick="HandleSwitchAccount">
+                <div class="item-inner-left">
+                    <FluentIcon Value="@(new Microsoft.FluentUI.AspNetCore.Components.Icons.Regular.Size16.ArrowExit())" Color="Color.Error" />
+                    <span>@ACLPlugins.Abstractions.Localization.UiText.T("退出登录")</span>
+                </div>
+            </button>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public bool Compact { get; set; }
+
+    private static bool IsEnglish =>
+        System.Globalization.CultureInfo.CurrentUICulture.Name.StartsWith("en", StringComparison.OrdinalIgnoreCase);
+
+    private void ToggleLanguage()
+    {
+        var nextCulture = IsEnglish ? "zh-CN" : "en-US";
+        var relative = "/" + NavigationManager.ToBaseRelativePath(NavigationManager.Uri).TrimStart('/');
+        var url = $"/culture/set?culture={Uri.EscapeDataString(nextCulture)}&redirectUri={Uri.EscapeDataString(relative)}";
+        NavigationManager.NavigateTo(url, forceLoad: true);
+    }
+
+    private string currentScopeNodeCode = string.Empty;
+    private string currentScopeNodeName = string.Empty;
+    private string currentScopeNodeType = string.Empty;
+
+    private string currentSelectedKey => !string.IsNullOrWhiteSpace(currentScopeNodeCode) ? currentScopeNodeCode : currentOrgId;
+
+    private string currentSubOrgDisplay
+    {
+        get
+        {
+            if (!string.IsNullOrWhiteSpace(currentScopeNodeName))
+            {
+                return currentScopeNodeName;
+            }
+            return string.Empty;
+        }
+    }
+    private string userName = string.Empty;
+    private string currentOrgId = string.Empty;
+    private string currentOrgName = string.Empty;
+    private bool isAdmin;
+    private List<OrgModel> availableOrgs = new();
+    private List<CascaderNode> cascaderTree = new();
+    private bool menuOpen;
+    private bool subMenuOpen;
+    private string Initial => string.IsNullOrEmpty(userName) ? "?" : char.ToUpperInvariant(userName[0]).ToString();
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        await LoadSessionAsync();
+    }
+
+    private async Task LoadSessionAsync()
+    {
+        try
+        {
+            var storedName = await JSRuntime.InvokeAsync<string>("localStorage.getItem", KnownStorageKeys.UserName);
+            var storedOrg = await JSRuntime.InvokeAsync<string>("localStorage.getItem", KnownStorageKeys.CurrentOrgId);
+            var storedOrgName = await JSRuntime.InvokeAsync<string>("localStorage.getItem", KnownStorageKeys.CurrentOrgName);
+            var storedScope = await JSRuntime.InvokeAsync<string>("localStorage.getItem", KnownStorageKeys.CurrentScopeNode);
+            var storedScopeName = await JSRuntime.InvokeAsync<string>("localStorage.getItem", KnownStorageKeys.CurrentScopeNodeName);
+            var storedScopeType = await JSRuntime.InvokeAsync<string>("localStorage.getItem", KnownStorageKeys.CurrentScopeNodeType);
+            if (!string.IsNullOrWhiteSpace(storedName)) userName = storedName.Trim();
+            if (!string.IsNullOrWhiteSpace(storedOrg)) currentOrgId = storedOrg.Trim();
+            if (!string.IsNullOrWhiteSpace(storedOrgName)) currentOrgName = storedOrgName.Trim();
+            if (!string.IsNullOrWhiteSpace(storedScope)) currentScopeNodeCode = storedScope.Trim();
+            if (!string.IsNullOrWhiteSpace(storedScopeName)) currentScopeNodeName = storedScopeName.Trim();
+            if (!string.IsNullOrWhiteSpace(storedScopeType)) currentScopeNodeType = storedScopeType.Trim();
+
+            try
+            {
+                var storedOrgIdsJson = await JSRuntime.InvokeAsync<string?>("localStorage.getItem", KnownStorageKeys.OrgIds);
+                if (!string.IsNullOrWhiteSpace(storedOrgIdsJson))
+                {
+                    var ids = System.Text.Json.JsonSerializer.Deserialize<List<string>>(storedOrgIdsJson);
+                    if (ids is { Count: > 0 })
+                    {
+                        availableOrgs = ids.Select(id => new OrgModel { OrgCode = id, OrgName = id }).ToList();
+                    }
+                }
+            }
+            catch {}
+
+            if (availableOrgs.Count == 0 && !string.IsNullOrWhiteSpace(currentOrgId))
+            {
+                availableOrgs.Add(new OrgModel { OrgCode = currentOrgId, OrgName = string.IsNullOrWhiteSpace(currentOrgName) ? currentOrgId : currentOrgName });
+            }
+
+            var profile = await JSRuntime.InvokeAsync<SessionProfile>("AclSession.currentUser");
+            if (profile != null)
+            {
+                if (!string.IsNullOrWhiteSpace(profile.UserName)) userName = profile.UserName.Trim();
+                else if (!string.IsNullOrWhiteSpace(profile.UserCode)) userName = profile.UserCode.Trim();
+                if (!string.IsNullOrWhiteSpace(profile.OrgId)) currentOrgId = profile.OrgId.Trim();
+                if (!string.IsNullOrWhiteSpace(profile.OrgName)) currentOrgName = profile.OrgName.Trim();
+                isAdmin = profile.IsAdmin;
+
+                if (profile.AvailableOrgs is { Count: > 0 })
+                {
+                    availableOrgs = profile.AvailableOrgs;
+                }
+                else if (profile.OrgIds is { Count: > 0 })
+                {
+                    availableOrgs = profile.OrgIds.Select(id => new OrgModel { OrgCode = id, OrgName = id }).ToList();
+                }
+
+                if (string.IsNullOrWhiteSpace(currentOrgName) && !string.IsNullOrWhiteSpace(currentOrgId))
+                {
+                    var match = availableOrgs.FirstOrDefault(o => string.Equals(o.OrgCode, currentOrgId, StringComparison.OrdinalIgnoreCase));
+                    if (match != null && !string.IsNullOrWhiteSpace(match.OrgName))
+                        currentOrgName = match.OrgName;
+                }
+            }
+
+            RebuildCascaderTree();
+            StateHasChanged();
+        }
+        catch
+        {
+        }
+    }
+
+    private void RebuildCascaderTree()
+    {
+        cascaderTree.Clear();
+        foreach (var org in availableOrgs)
+        {
+            var root = new CascaderNode
+            {
+                NodeCode = org.OrgCode,
+                NodeName = string.IsNullOrWhiteSpace(org.OrgName) ? org.OrgCode : org.OrgName,
+                NodeType = org.OrgType,
+                NodeTypeName = "所属组织",
+                BelongsToOrgId = org.OrgCode,
+                IsPlant = true,
+                Children = MapScopeChildren(org.ScopeNodes, org.OrgCode)
+            };
+            cascaderTree.Add(root);
+        }
+    }
+
+    private List<CascaderNode> MapScopeChildren(List<ScopeNodeModel>? nodes, string rootOrgId)
+    {
+        if (nodes == null || nodes.Count == 0) return new List<CascaderNode>();
+        var result = new List<CascaderNode>();
+        foreach (var sn in nodes)
+        {
+            result.Add(new CascaderNode
+            {
+                NodeCode = sn.NodeCode,
+                NodeName = string.IsNullOrWhiteSpace(sn.NodeName) ? sn.NodeCode : sn.NodeName,
+                NodeType = sn.NodeType,
+                NodeTypeName = string.IsNullOrWhiteSpace(sn.NodeTypeName) ? sn.NodeType : sn.NodeTypeName,
+                BelongsToOrgId = rootOrgId,
+                IsPlant = false,
+                Children = MapScopeChildren(sn.Children, rootOrgId)
+            });
+        }
+        return result;
+    }
+
+    private void ToggleMenu() => menuOpen = !menuOpen;
+
+    private void ToggleSubMenu() => subMenuOpen = !subMenuOpen;
+
+    private void CloseMenu()
+    {
+        menuOpen = false;
+        subMenuOpen = false;
+    }
+
+    private void NavigateTo(string url)
+    {
+        CloseMenu();
+        NavigationManager.NavigateTo(url);
+    }
+
+    private async Task HandleCascaderSelect(CascaderNode node)
+    {
+        if (node.IsPlant)
+        {
+            await SwitchOrgAsync(node.NodeCode);
+        }
+        else
+        {
+            await SwitchScopeNodeAsync(node.BelongsToOrgId, node);
+        }
+    }
+
+    private async Task SwitchOrgAsync(string orgId)
+    {
+        if (string.Equals(orgId, currentOrgId, StringComparison.OrdinalIgnoreCase)
+            && string.IsNullOrWhiteSpace(currentScopeNodeCode))
+        {
+            CloseMenu();
+            return;
+        }
+
+        if (!await ConfirmPageLeave()) return;
+
+        try
+        {
+            await JSRuntime.InvokeVoidAsync("AclSession.switchOrg", orgId, null);
+            currentOrgId = orgId;
+            currentScopeNodeCode = string.Empty;
+            currentScopeNodeName = string.Empty;
+            currentScopeNodeType = string.Empty;
+            await JSRuntime.InvokeVoidAsync("localStorage.removeItem", KnownStorageKeys.CurrentScopeNode);
+            await JSRuntime.InvokeVoidAsync("localStorage.removeItem", KnownStorageKeys.CurrentScopeNodeName);
+            await JSRuntime.InvokeVoidAsync("localStorage.removeItem", KnownStorageKeys.CurrentScopeNodeType);
+            CloseMenu();
+            NavigationManager.NavigateTo(NavigationManager.Uri, forceLoad: true);
+        }
+        catch
+        {
+        }
+    }
+
+    private async Task SwitchScopeNodeAsync(string orgId, CascaderNode node)
+    {
+        if (!await ConfirmPageLeave()) return;
+
+        try
+        {
+            await JSRuntime.InvokeVoidAsync("AclSession.switchOrg", orgId, node.NodeCode);
+            currentOrgId = orgId;
+
+            currentScopeNodeCode = node.NodeCode;
+            currentScopeNodeName = string.IsNullOrWhiteSpace(node.NodeName) ? node.NodeCode : node.NodeName;
+            currentScopeNodeType = node.NodeType;
+
+            await JSRuntime.InvokeVoidAsync("localStorage.setItem", KnownStorageKeys.CurrentScopeNode, currentScopeNodeCode);
+            await JSRuntime.InvokeVoidAsync("localStorage.setItem", KnownStorageKeys.CurrentScopeNodeName, currentScopeNodeName);
+            await JSRuntime.InvokeVoidAsync("localStorage.setItem", KnownStorageKeys.CurrentScopeNodeType, currentScopeNodeType);
+
+            CloseMenu();
+            NavigationManager.NavigateTo(NavigationManager.Uri, forceLoad: true);
+        }
+        catch
+        {
+        }
+    }
+
+    private Task<bool> ConfirmPageLeave() => PendingChanges.ConfirmLeaveAsync();
+
+    private async Task HandleSwitchAccount()
+    {
+        if (!await ConfirmPageLeave()) return;
+
+        try
+        {
+            await JSRuntime.InvokeVoidAsync("AclSession.clearAccessTokenCookie");
+            await JSRuntime.InvokeVoidAsync("localStorage.removeItem", KnownStorageKeys.AccessToken);
+            await JSRuntime.InvokeVoidAsync("localStorage.removeItem", KnownStorageKeys.UserName);
+            await JSRuntime.InvokeVoidAsync("localStorage.removeItem", KnownStorageKeys.CurrentOrgId);
+            await JSRuntime.InvokeVoidAsync("localStorage.removeItem", KnownStorageKeys.CurrentEnterpriseId);
+            await JSRuntime.InvokeVoidAsync("localStorage.removeItem", KnownStorageKeys.OrgIds);
+            await JSRuntime.InvokeVoidAsync("localStorage.removeItem", KnownStorageKeys.CurrentOrgName);
+            await JSRuntime.InvokeVoidAsync("localStorage.removeItem", KnownStorageKeys.CurrentScopeNode);
+            await JSRuntime.InvokeVoidAsync("localStorage.removeItem", KnownStorageKeys.CurrentScopeNodeName);
+            await JSRuntime.InvokeVoidAsync("localStorage.removeItem", KnownStorageKeys.CurrentScopeNodeType);
+        }
+        catch
+        {
+        }
+        NavigationManager.NavigateTo("/login", forceLoad: true);
+    }
+
+    public sealed class CascaderNode
+    {
+        public string NodeCode { get; set; } = string.Empty;
+        public string NodeName { get; set; } = string.Empty;
+        public string NodeType { get; set; } = string.Empty;
+        public string NodeTypeName { get; set; } = string.Empty;
+        public string BelongsToOrgId { get; set; } = string.Empty;
+        public bool IsPlant { get; set; }
+        public List<CascaderNode> Children { get; set; } = new();
+    }
+
+    public sealed class ScopeNodeModel
+    {
+        public string NodeCode { get; set; } = string.Empty;
+        public string NodeName { get; set; } = string.Empty;
+        public string NodeType { get; set; } = string.Empty;
+        public string NodeTypeName { get; set; } = string.Empty;
+        public string NodeId { get; set; } = string.Empty;
+        public List<ScopeNodeModel> Children { get; set; } = new();
+    }
+
+    public sealed class OrgModel
+    {
+        public string OrgCode { get; set; } = string.Empty;
+        public string OrgName { get; set; } = string.Empty;
+        public string OrgType { get; set; } = string.Empty;
+        public string OrgTypeName { get; set; } = string.Empty;
+        public bool IsDefault { get; set; }
+        public List<ScopeNodeModel> ScopeNodes { get; set; } = new();
+    }
+
+    private sealed class SessionProfile
+    {
+        public string? UserName { get; set; }
+        public string? UserCode { get; set; }
+        public string? OrgId { get; set; }
+        public string? OrgName { get; set; }
+        public bool IsAdmin { get; set; }
+        public List<string>? OrgIds { get; set; }
+        public List<OrgModel>? AvailableOrgs { get; set; }
+    }
+}

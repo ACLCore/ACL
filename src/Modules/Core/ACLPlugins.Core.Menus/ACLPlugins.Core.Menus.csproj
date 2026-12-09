@@ -1,0 +1,43 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.FluentUI.AspNetCore.Components" Version="5.0.1" />
+    <PackageReference Include="Microsoft.FluentUI.AspNetCore.Components.Icons" Version="5.0.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Framework\ACLPlugins.Core\ACLPlugins.Core.csproj" />
+    <ProjectReference Include="..\..\..\Framework\ACLPlugins.UI.Web\ACLPlugins.UI.Web.csproj" />
+    <ProjectReference Include="..\..\..\Framework\ACLPlugins.Data\ACLPlugins.Data.csproj" />
+    <ProjectReference Include="..\..\..\Framework\ACLPlugins.Abstractions\ACLPlugins.Abstractions.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\..\..\ACL.SharedEntities\Menus\SysMenu.cs" Link="SharedEntities\Menus\SysMenu.cs" />
+  </ItemGroup>
+
+  <Target Name="ZipPublishOutput" AfterTargets="Publish">
+    <ZipDirectory SourceDirectory="$(PublishDir)" DestinationFile="$(MSBuildProjectDirectory)\bin\$(AssemblyName).zip" Overwrite="true" />
+  </Target>
+
+  <Target Name="CopyPlugin" AfterTargets="Build">
+    <MakeDir Directories="$(MSBuildThisFileDirectory)..\..\..\ACLPlugins.Host\plugins\Core.Menus\wwwroot" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(MSBuildThisFileDirectory)..\..\..\ACLPlugins.Host\plugins\Core.Menus" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="$(ProjectDir)config.json" DestinationFolder="$(MSBuildThisFileDirectory)..\..\..\ACLPlugins.Host\plugins\Core.Menus" Condition="Exists('$(ProjectDir)config.json')" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="$(ProjectDir)version.json" DestinationFolder="$(MSBuildThisFileDirectory)..\..\..\ACLPlugins.Host\plugins\Core.Menus" Condition="Exists('$(ProjectDir)version.json')" SkipUnchangedFiles="true" />
+    <ItemGroup><_XPlatWww Include="$(ProjectDir)wwwroot\**\*" /></ItemGroup>
+    <Copy SourceFiles="@(_XPlatWww)" DestinationFolder="$(MSBuildThisFileDirectory)..\..\..\ACLPlugins.Host\plugins\Core.Menus\wwwroot\%(RecursiveDir)" Condition="Exists('$(ProjectDir)wwwroot')" SkipUnchangedFiles="true" />
+    <!-- 动态加载的插件不会走 Host 的 static web assets；拷 projectbundle（无 Fluent @import，避免相对路径坏掉） -->
+    <Copy SourceFiles="$(IntermediateOutputPath)scopedcss\projectbundle\$(AssemblyName).bundle.scp.css"
+          DestinationFiles="$(MSBuildThisFileDirectory)..\..\..\ACLPlugins.Host\plugins\Core.Menus\wwwroot\$(AssemblyName).styles.css"
+          Condition="Exists('$(IntermediateOutputPath)scopedcss\projectbundle\$(AssemblyName).bundle.scp.css')"
+          SkipUnchangedFiles="true" />
+  </Target>
+
+</Project>

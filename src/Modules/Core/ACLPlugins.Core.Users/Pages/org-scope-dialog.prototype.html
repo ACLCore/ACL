@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<!--
+  PROTOTYPE, throw away.
+  数据范围用现成的表格树（AclTable + TreeGrid），不另做勾选清单。
+  表里不放登录组织本身。列头勾选 = 全选 = 全组织；取消某行后只授权仍勾着的节点。
+  Double-click this file.
+-->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>原型 · 组织授权</title>
+<style>
+  :root {
+    --bg: #e8eaed;
+    --card: #fff;
+    --line: #e2e6ea;
+    --line-strong: #c5ced6;
+    --text: #1f2933;
+    --muted: #66707a;
+    --hint: #8a939c;
+    --blue: #0f6cbd;
+    --header: #f5f7f9;
+    --row: #fff;
+    --ok: #0e700e;
+    --danger: #c4314b;
+    --shadow: 0 12px 40px rgba(15, 23, 42, .18);
+    font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--text); font-size: 12px; }
+  .stage { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 32px 16px 28px; }
+  .dialog {
+    width: min(880px, 100%);
+    background: var(--card);
+    border-radius: 6px;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100vh - 48px);
+  }
+  header.dlg {
+    height: 40px; padding: 0 16px; display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid var(--line); background: #f8fafc;
+  }
+  header.dlg h1 { margin: 0; font-size: 13px; font-weight: 600; }
+  header.dlg button { border: 0; background: transparent; font-size: 16px; color: var(--muted); cursor: pointer; }
+  .body { padding: 16px 18px 8px; overflow: auto; }
+  .grid { display: grid; grid-template-columns: 88px 1fr 88px 1fr; gap: 10px 12px; align-items: center; }
+  .grid label { color: var(--muted); text-align: right; }
+  .req::before { content: "*"; color: var(--danger); margin-right: 2px; }
+  .fake-input {
+    height: 28px; border: 1px solid var(--line-strong); border-radius: 4px; background: #fff;
+    padding: 0 8px; display: flex; align-items: center;
+  }
+  .fake-input.ro { background: #f4f6f8; color: #4b5563; }
+  .lookup { justify-content: space-between; }
+  .lookup .icon { color: var(--blue); }
+  .checkline { display: flex; align-items: center; gap: 6px; }
+
+  .subhead {
+    margin-top: 14px; height: 32px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  .subhead strong { font-size: 13px; }
+  .now { color: var(--ok); font-weight: 600; }
+  .now.is-narrow { color: var(--blue); }
+  .now.is-empty { color: var(--danger); }
+  .hint { margin: 0 0 6px; color: var(--hint); line-height: 1.5; }
+
+  table.tree {
+    width: 100%;
+    border-collapse: collapse;
+    border: 1px solid var(--line);
+    background: var(--row);
+  }
+  table.tree th, table.tree td {
+    border-bottom: 1px solid var(--line);
+    border-right: 1px solid var(--line);
+    height: 32px;
+    padding: 0 8px;
+    text-align: left;
+    font-weight: 400;
+  }
+  table.tree th { background: var(--header); color: var(--muted); font-weight: 600; }
+  table.tree tr:last-child td { border-bottom: 0; }
+  table.tree .seq, table.tree .chk { width: 46px; text-align: center; padding: 0; }
+  table.tree .code { width: 120px; color: var(--muted); }
+  .twist { border: 0; background: transparent; width: 16px; color: var(--muted); cursor: pointer; padding: 0; }
+  .name { display: inline-flex; align-items: center; gap: 6px; }
+  .foot { height: 28px; display: flex; align-items: center; justify-content: flex-end; color: var(--hint); padding: 0 4px; }
+
+  footer.dlg {
+    height: 48px; padding: 0 16px; display: flex; justify-content: flex-end; align-items: center; gap: 8px;
+    border-top: 1px solid var(--line);
+  }
+  footer.dlg button { height: 28px; padding: 0 14px; border-radius: 4px; border: 1px solid var(--line-strong); background: #fff; cursor: pointer; }
+  footer.dlg button.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+  .readout { position: fixed; right: 12px; bottom: 10px; color: var(--hint); font-size: 11px; }
+</style>
+</head>
+<body>
+<div class="stage" id="stage"></div>
+<div class="readout" id="state-readout"></div>
+<script>
+const NODES = [
+  { code: "CJ01", name: "车间01", children: [
+    { code: "CJ01-1", name: "包装线" },
+    { code: "CJ01-2", name: "原料线" }
+  ]},
+  { code: "CJ02", name: "车间02" },
+  { code: "CPK", name: "成品库" }
+];
+function flatNodes(list = NODES, depth = 0, parent = "") {
+  const rows = [];
+  for (const n of list) {
+    rows.push({ code: n.code, name: n.name, depth, parent, hasChildren: !!(n.children && n.children.length) });
+    if (n.children) rows.push(...flatNodes(n.children, depth + 1, n.code));
+  }
+  return rows;
+}
+const ROWS = flatNodes();
+const state = { checked: new Set(ROWS.map(n => n.code)), expanded: new Set(["CJ01"]) };
+
+function visibleRows() {
+  const hidden = new Set();
+  for (const row of ROWS) if (row.parent && (!state.expanded.has(row.parent) || hidden.has(row.parent))) hidden.add(row.code);
+  return ROWS.filter(row => !hidden.has(row.code));
+}
+function allChecked() { return ROWS.every(n => state.checked.has(n.code)); }
+function selectAll() { state.checked = new Set(ROWS.map(n => n.code)); }
+function mode() {
+  if (allChecked()) return { code: 2, text: "全组织（含以后新增的节点）" };
+  if (state.checked.size === 0) return { code: 0, text: "没有授权节点", empty: true };
+  const names = ROWS.filter(n => state.checked.has(n.code)).map(n => n.name);
+  return { code: 1, text: "只授权 " + names.join("、"), narrow: true };
+}
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+
+function render() {
+  const m = mode();
+  const all = allChecked();
+  const partial = !all && state.checked.size > 0;
+  const shown = visibleRows();
+  const body = shown.map((n, i) => `
+    <tr>
+      <td class="seq">${n.hasChildren ? `<button type="button" class="twist" data-expand="${n.code}">${state.expanded.has(n.code) ? "▾" : "▸"}</button>` : ""} ${i + 1}</td>
+      <td class="chk"><input type="checkbox" data-code="${n.code}" ${state.checked.has(n.code) ? "checked" : ""} /></td>
+      <td><span class="name" style="padding-left:${n.depth * 18}px">${esc(n.name)}</span></td>
+      <td class="code">${esc(n.code)}</td>
+    </tr>`).join("");
+  document.getElementById("stage").innerHTML = `
+    <div class="dialog">
+      <header class="dlg"><h1>编辑 组织授权</h1><button type="button" aria-label="关闭">×</button></header>
+      <div class="body">
+        <div class="grid">
+          <label>所属用户</label>
+          <div class="fake-input ro">900313640639397888</div>
+          <label class="req">组织</label>
+          <div class="fake-input lookup">双鹿 <span class="icon">⌕</span></div>
+          <label>默认组织</label>
+          <div class="checkline"><input type="checkbox" checked disabled /> 是</div>
+          <label>组织管理员</label>
+          <div class="checkline"><input type="checkbox" disabled /></div>
+        </div>
+        <div class="subhead">
+          <strong>数据范围</strong>
+          <span class="now ${m.empty ? "is-empty" : m.narrow ? "is-narrow" : ""}">当前：${esc(m.text)}</span>
+        </div>
+        <p class="hint">只列出该组织下的节点。列头勾选就是全选，表示整个组织，以后新增的节点也算。取消某一行后，只授权仍勾着的节点。</p>
+        <table class="tree">
+          <thead>
+            <tr>
+              <th class="seq"></th>
+              <th class="chk"><input type="checkbox" data-role="header" ${all ? "checked" : ""} /></th>
+              <th>组织节点</th>
+              <th>编码</th>
+            </tr>
+          </thead>
+          <tbody>${body}</tbody>
+        </table>
+        <div class="foot">共 ${shown.length} 条记录</div>
+      </div>
+      <footer class="dlg"><button type="button">取消</button><button type="button" class="primary">确定</button></footer>
+    </div>`;
+  document.getElementById("state-readout").textContent = `表格树 · scopeMode=${m.code} · ${all ? "全选" : (state.checked.size ? [...state.checked].join(",") : "（无）")}`;
+  const header = document.querySelector('[data-role="header"]');
+  if (header) header.indeterminate = partial;
+  document.querySelectorAll("[data-expand]").forEach(button => {
+    button.onclick = () => {
+      const code = button.dataset.expand;
+      if (state.expanded.has(code)) state.expanded.delete(code);
+      else state.expanded.add(code);
+      render();
+    };
+  });
+  document.querySelectorAll("table.tree input[type=checkbox]").forEach(input => {
+    input.addEventListener("change", () => {
+      if (input.dataset.role === "header") {
+        if (input.checked) selectAll();
+        else state.checked.clear();
+      } else if (input.checked) state.checked.add(input.dataset.code);
+      else state.checked.delete(input.dataset.code);
+      render();
+    });
+  });
+}
+render();
+</script>
+</body>
+</html>

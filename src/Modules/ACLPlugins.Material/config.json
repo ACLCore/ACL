@@ -1,0 +1,9 @@
+{
+  "startup": {
+    "initTables": true,
+    "syncCatalog": false
+  },
+  "menu": {
+    "autoRegisterMenus": true
+  }
+}

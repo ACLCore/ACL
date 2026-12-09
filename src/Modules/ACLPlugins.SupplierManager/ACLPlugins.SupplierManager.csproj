@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <ItemGroup>
+    <ProjectReference Include="../../ACLPlugins.Shared.Contracts/ACLPlugins.Shared.Contracts.csproj" />
+    <ProjectReference Include="..\..\Framework\ACLPlugins.Core\ACLPlugins.Core.csproj" />
+    <ProjectReference Include="..\..\Framework\ACLPlugins.Data\ACLPlugins.Data.csproj" />
+    <ProjectReference Include="..\..\Framework\ACLPlugins.Abstractions\ACLPlugins.Abstractions.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\..\ACL.SharedEntities\Supplier\Supplier.cs" Link="SharedEntities\Supplier\Supplier.cs" />
+    <Compile Include="..\..\ACL.SharedEntities\Supplier\SupplierAddress.cs" Link="SharedEntities\Supplier\SupplierAddress.cs" />
+    <Compile Include="..\..\ACL.SharedEntities\Supplier\SupplierMaterial.cs" Link="SharedEntities\Supplier\SupplierMaterial.cs" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <Target Name="CopyPlugin" AfterTargets="Build">
+    <MakeDir Directories="$(MSBuildThisFileDirectory)..\..\ACLPlugins.Host\plugins\SupplierManager\wwwroot" />
+    <ItemGroup>
+      <PluginWwwRoot Include="$(ProjectDir)wwwroot\**\*.*" />
+      <PluginConfigs Include="$(ProjectDir)config.json;$(ProjectDir)version.json" Condition="Exists('$(ProjectDir)config.json')" />
+    </ItemGroup>
+    <Copy SourceFiles="@(PluginWwwRoot)" DestinationFolder="$(MSBuildThisFileDirectory)..\..\ACLPlugins.Host\plugins\SupplierManager\wwwroot\%(RecursiveDir)" Condition="Exists('$(ProjectDir)wwwroot')" />
+    <Copy SourceFiles="@(PluginConfigs)" DestinationFolder="$(MSBuildThisFileDirectory)..\..\ACLPlugins.Host\plugins\SupplierManager" Condition="Exists('$(ProjectDir)config.json')" />
+    <Copy SourceFiles="$(OutputPath)$(AssemblyName).dll" DestinationFolder="$(MSBuildThisFileDirectory)..\..\ACLPlugins.Host\plugins\SupplierManager" />
+  </Target>
+
+</Project>

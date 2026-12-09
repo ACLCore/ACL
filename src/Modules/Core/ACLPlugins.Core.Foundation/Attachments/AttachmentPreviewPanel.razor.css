@@ -1,0 +1,91 @@
+.acl-attachment-preview {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--acl-gap-sm, 6px);
+    height: 100%;
+    min-height: 0;
+    overflow: auto;
+    box-sizing: border-box;
+    font-family: var(--acl-font-family);
+    color: var(--acl-color-text-primary);
+    font-size: var(--acl-font-size-base);
+}
+
+.acl-attachment-preview__bar {
+    display: flex;
+    justify-content: flex-end;
+    flex-shrink: 0;
+}
+
+.acl-attachment-preview__download {
+    color: var(--acl-color-primary);
+    text-decoration: none;
+}
+
+.acl-attachment-preview__hint {
+    margin: 0;
+    color: var(--acl-color-text-secondary);
+    font-size: var(--acl-font-size-sm);
+}
+
+.acl-attachment-preview__image {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 100%;
+    object-fit: contain;
+    flex: 1 1 auto;
+    min-height: 0;
+    background: var(--acl-color-bg-card);
+}
+
+.acl-attachment-preview__frame {
+    flex: 1 1 auto;
+    width: 100%;
+    min-height: 0;
+    border: 0;
+    background: var(--acl-color-bg-card);
+}
+
+.acl-attachment-preview__sheet + .acl-attachment-preview__sheet {
+    margin-top: var(--acl-gap-xl, 16px);
+}
+
+.acl-attachment-preview__sheet-name {
+    margin: 0 0 var(--acl-gap-sm, 6px);
+    font-size: var(--acl-font-size-base);
+    font-weight: 600;
+}
+
+.acl-attachment-preview__table-wrap {
+    overflow: auto;
+    background: var(--acl-color-bg-card);
+    border: 1px solid var(--acl-color-border-light);
+}
+
+.acl-attachment-preview__table {
+    border-collapse: collapse;
+    min-width: 100%;
+    font-size: var(--acl-font-size-sm);
+}
+
+.acl-attachment-preview__table th,
+.acl-attachment-preview__table td {
+    border-bottom: 1px solid var(--acl-color-border-light);
+    padding: var(--acl-spacing-xs, 4px) var(--acl-spacing-sm, 8px);
+    text-align: left;
+    white-space: nowrap;
+}
+
+.acl-attachment-preview__table th {
+    background: var(--acl-color-bg-hover);
+    font-weight: 600;
+}
+
+.acl-attachment-preview__docx {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+    background: var(--acl-color-bg-card);
+}

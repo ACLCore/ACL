@@ -1,0 +1,91 @@
+@page "/ext/{PluginName}/{*ResourcePath}"
+@using ACLPlugins.Core
+@using ACLPlugins.Core.Security
+@using ACLPlugins.Security
+@inject ACLPlugins.Runtime.Services.PluginManager PluginManager
+@inject NavigationManager NavigationManager
+@inject ICurrentUserService CurrentUser
+
+<PageTitle>@(currentResource?.Name ?? "Loading...")</PageTitle>
+
+@if (currentResource == null)
+{
+    <div>Loading... Debug info:</div>
+    <ul>
+        <li>PluginName: @PluginName</li>
+        <li>ResourcePath: @ResourcePath</li>
+        <li>Plugin Found: @(debugPluginFound)</li>
+        <li>Providers Count: @(debugProviderCount)</li>
+        <li>Resources Count: @(debugResourceCount)</li>
+        <li>Available Paths: @string.Join(", ", debugPaths)</li>
+    </ul>
+}
+else if (!pageActions.Contains("View"))
+{
+    <div role="alert">无权访问此页面。</div>
+}
+else
+{
+    switch (currentResource.PageType)
+    {
+        case PageType.VuePage:
+            <VueContainer ContentAssembly="@contentAssembly" ComponentPath="@ResourcePath" Actions="@pageActions" Commands="@pageCommands" />
+            break;
+        case PageType.ReactPage:
+            <ReactContainer ContentAssembly="@contentAssembly" ComponentPath="@ResourcePath" Actions="@pageActions" />
+            break;
+        case PageType.IFrame:
+            <iframe src="@ResourcePath" style="width: 100%; height: calc(100vh - 100px); border: none;"></iframe>
+            break;
+        default:
+            <div style="color: red;">Unsupported PageType: @currentResource.PageType</div>
+            break;
+    }
+}
+
+@code {
+    [Parameter]
+    public string PluginName { get; set; }
+
+    [Parameter]
+    public string ResourcePath { get; set; }
+
+    private AppResource? currentResource;
+    private string contentAssembly = string.Empty;
+    private bool debugPluginFound;
+    private int debugProviderCount;
+    private int debugResourceCount;
+    private List<string> debugPaths = new();
+    private IReadOnlyDictionary<string, PageActionCommand> pageCommands = new Dictionary<string, PageActionCommand>();
+    private IReadOnlyList<string> pageActions = System.Array.Empty<string>();
+
+    protected override async Task OnParametersSetAsync()
+    {
+        // 路由段可能是 Manifest.Name / Id，静态资源前缀必须是程序集名（/_content/{AssemblyName}）
+        var plugin = PluginManager.GetActivePlugins().FirstOrDefault(p =>
+            string.Equals(p.Manifest.Name, PluginName, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(p.Manifest.Id, PluginName, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(p.PluginAssembly?.GetName().Name, PluginName, StringComparison.OrdinalIgnoreCase));
+        debugPluginFound = (plugin != null);
+        contentAssembly = plugin?.PluginAssembly?.GetName().Name ?? string.Empty;
+        currentResource = null;
+        pageActions = System.Array.Empty<string>();
+        pageCommands = new Dictionary<string, PageActionCommand>();
+        if (plugin != null)
+        {
+            var providers = plugin.ServiceProvider?.GetServices<IAppResourceProvider>() ?? Enumerable.Empty<IAppResourceProvider>();
+            debugProviderCount = providers.Count();
+            var resources = providers.SelectMany(p => p.GetResources()).ToList();
+            debugResourceCount = resources.Count;
+            debugPaths = resources.Select(r => r.Path ?? "null").ToList();
+
+            currentResource = resources.FirstOrDefault(r => string.Equals(r.Path, ResourcePath, StringComparison.OrdinalIgnoreCase));
+            if (currentResource != null)
+            {
+                var module = PermissionCodes.ModuleFromAssembly(plugin.PluginAssembly);
+                pageActions = await PageActionAccess.GrantedKeysAsync(CurrentUser, module, currentResource);
+                pageCommands = PageActionAccess.GetCommands(currentResource);
+            }
+        }
+    }
+}

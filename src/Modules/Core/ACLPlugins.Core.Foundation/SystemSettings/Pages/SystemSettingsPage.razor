@@ -1,0 +1,606 @@
+@page "/system/settings"
+@using System.Linq
+@using ACLPlugins.Abstractions.Time
+@using ACLPlugins.Content.Settings
+@using ACLPlugins.Core.Foundation.SystemSettings.Models
+@using ACLPlugins.Core.Time
+@using ACLPlugins.Security
+@inject ISiteSettingsService Settings
+@inject ITimeZoneSelectListProvider TimeZoneSelectList
+@inject ICurrentUserService CurrentUser
+@inject IAppNotificationService AppNotificationService
+@inject Microsoft.JSInterop.IJSRuntime JS
+
+<div class="sys-settings-root">
+    @if (!_ready)
+    {
+        <div class="sys-settings-status">
+            <FluentSpinner Size="SpinnerSize.Medium" />
+            <span class="sys-settings-note">@UiText.T("正在加载系统基础设置…")</span>
+        </div>
+    }
+    else if (!_canView)
+    {
+        <div class="sys-settings-empty">
+            <FluentIcon Value="@(new Microsoft.FluentUI.AspNetCore.Components.Icons.Regular.Size20.LockClosed())" Color="Color.Warning" />
+            <span>@UiText.T("需要「查看系统设置」权限方可访问此页面。")</span>
+        </div>
+    }
+    else if (_general != null && _time != null)
+    {
+        <div class="sys-settings-container">
+            <!-- 顶部标准页头：对齐系统整体页头标准规范 -->
+            <div class="sys-settings-header">
+                <div class="sys-settings-header-left">
+                    <div class="sys-settings-title-row">
+                        <FluentIcon Value="@(new Microsoft.FluentUI.AspNetCore.Components.Icons.Regular.Size20.Settings())" Color="Color.Primary" />
+                        <h1 class="sys-settings-title">@UiText.T("基础设置")</h1>
+                    </div>
+                    <p class="sys-settings-subtitle">@UiText.T("管理企业名称、系统标识与全局默认语言时区")</p>
+                </div>
+                @if (_canManage)
+                {
+                    <div class="sys-settings-actions">
+                        <FluentButton Appearance="ButtonAppearance.Default" Disabled="@_saving" OnClick="ResetAsync">@UiText.T("重置更改")</FluentButton>
+                        <FluentButton Appearance="ButtonAppearance.Primary" Disabled="@_saving" OnClick="SaveAsync">
+                            @if (_saving)
+                            {
+                                <span>@UiText.T("保存中...")</span>
+                            }
+                            else
+                            {
+                                <span>@UiText.T("保存设置")</span>
+                            }
+                        </FluentButton>
+                    </div>
+                }
+            </div>
+
+            <!-- 卡片 1: 企业与系统信息 -->
+            <section class="sys-card">
+                <header class="sys-card-header">
+                    <div class="sys-card-title-group">
+                        <span class="sys-card-indicator"></span>
+                        <h2 class="sys-card-title">@UiText.T("企业与品牌标识")</h2>
+                    </div>
+                </header>
+                <div class="sys-card-body">
+                    <div class="sys-form-grid-3">
+                        <div class="sys-form-item">
+                            <label class="sys-label">@UiText.T("公司 / 单位全称")</label>
+                            <FluentTextInput Class="sys-control-standard"
+                                             @bind-Value="_general.CompanyName"
+                                             Disabled="@(!_canManage)"
+                                             Placeholder="@UiText.T("请输入公司或企业法定全称")" />
+                        </div>
+
+                        <div class="sys-form-item">
+                            <label class="sys-label">@UiText.T("系统全称")</label>
+                            <FluentTextInput Class="sys-control-standard"
+                                             @bind-Value="_general.SystemName"
+                                             Disabled="@(!_canManage)"
+                                             Placeholder="@GeneralSiteSettings.DefaultSystemNameValue" />
+                        </div>
+
+                        <div class="sys-form-item">
+                            <label class="sys-label">@UiText.T("系统简称")</label>
+                            <FluentTextInput Class="sys-control-standard"
+                                             @bind-Value="_general.SystemShortName"
+                                             Disabled="@(!_canManage)"
+                                             Placeholder="@GeneralSiteSettings.DefaultSystemShortNameValue" />
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 卡片 2: 语言与区域时区 -->
+            <section class="sys-card">
+                <header class="sys-card-header">
+                    <div class="sys-card-title-group">
+                        <span class="sys-card-indicator"></span>
+                        <h2 class="sys-card-title">@UiText.T("语言与区域时区")</h2>
+                    </div>
+                </header>
+                <div class="sys-card-body">
+                    <div class="sys-form-grid-3">
+                        <div class="sys-form-item">
+                            <label class="sys-label">@UiText.T("默认界面语言")</label>
+                            <FluentSelect Items="@_languageOptions"
+                                          OptionValue="@(o => o.Key)"
+                                          OptionText="@(o => o.Value)"
+                                          Class="sys-control-select"
+                                          @bind-Value="_general.DefaultLanguage"
+                                          Disabled="@(!_canManage)" />
+                            <span class="sys-help-text">@UiText.T("访客未登录或新注册用户默认加载的界面语言")</span>
+                        </div>
+
+                        <div class="sys-form-item">
+                            <label class="sys-label">@UiText.T("日期时间显示格式")</label>
+                            <FluentSelect Items="@_dateFormatOptions"
+                                          OptionValue="@(o => o)"
+                                          OptionText="@(o => o)"
+                                          Class="sys-control-select"
+                                          @bind-Value="_general.DateFormat"
+                                          Disabled="@(!_canManage)" />
+                            <span class="sys-help-text">@UiText.T("表格列、工单追溯、看板及审计日志的模板")</span>
+                        </div>
+
+                        <div class="sys-form-item">
+                            <label class="sys-label">@UiText.T("业务基准时区")</label>
+                            <FluentSelect Items="@_timeZones"
+                                          OptionValue="@(o => o.Key)"
+                                          OptionText="@(o => o.Value)"
+                                          Class="sys-control-select"
+                                          @bind-Value="_time.TimeZone"
+                                          Disabled="@(!_canManage)" />
+                            <span class="sys-help-text">@UiText.T("车间生产、批次溯源与调度计算的基准时钟")</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    }
+</div>
+
+<style>
+    /* 页面根容器：纯白透亮背景，与系统工作台 Tab 完全融为一体 */
+    .sys-settings-root {
+        height: 100%;
+        overflow-y: auto;
+        box-sizing: border-box;
+        background-color: var(--acl-color-bg-card, #ffffff);
+        padding: 16px 24px 40px;
+        font-family: var(--acl-font-family, 'Segoe UI', system-ui, -apple-system, sans-serif);
+    }
+
+    .sys-settings-container {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        max-width: 980px;
+        margin: 0 auto;
+    }
+
+    /* 顶部标准页头：完全对齐通知通道/参数设置规范 */
+    .sys-settings-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-bottom: 12px;
+        border-bottom: 1px solid var(--acl-color-border-light, #e2e8f0);
+    }
+
+    .sys-settings-header-left {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        min-width: 0;
+    }
+
+    .sys-settings-title-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .sys-settings-title {
+        margin: 0;
+        font-size: var(--acl-font-size-h1, 15px);
+        font-weight: var(--acl-font-weight-semibold, 600);
+        color: var(--acl-color-text-primary, #1e293b);
+        line-height: 1.3;
+    }
+
+    .sys-settings-subtitle {
+        margin: 0;
+        font-size: var(--acl-font-size-sm, 11px);
+        color: var(--acl-color-text-muted, #64748b);
+        line-height: 1.4;
+    }
+
+    .sys-settings-actions {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-shrink: 0;
+    }
+
+    /* 提示信息横条：对齐通知通道 .ntf-bar 规范 */
+    .sys-settings-banner {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 9px 14px;
+        border: 1px solid var(--acl-color-border-light, #e2e8f0);
+        border-radius: var(--acl-card-border-radius, 6px);
+        background: var(--acl-color-info-bg, #f0f7ff);
+        color: var(--acl-color-info-text, #005a9e);
+        font-size: var(--acl-font-size-sm, 11px);
+        line-height: 1.4;
+    }
+
+    /* 企业级业务卡片：纯白，浅细边框，轻阴影，6px 圆角 */
+    .sys-card {
+        background: var(--acl-color-bg-card, #ffffff);
+        border: 1px solid var(--acl-color-border-light, #e2e8f0);
+        border-radius: var(--acl-card-border-radius, 6px);
+        box-shadow: var(--acl-card-shadow, 0 1px 2px rgba(0, 0, 0, 0.03));
+        overflow: hidden;
+        transition: border-color 0.15s ease;
+    }
+
+    .sys-card:hover {
+        border-color: #cbd5e1;
+    }
+
+    .sys-card-header {
+        padding: 10px 16px;
+        border-bottom: 1px solid var(--acl-color-border-light, #f1f5f9);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        background: var(--acl-color-bg-card, #ffffff);
+    }
+
+    .sys-card-title-group {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .sys-card-indicator {
+        width: 3px;
+        height: 13px;
+        background: var(--acl-color-primary, #0078d4);
+        border-radius: 2px;
+        flex-shrink: 0;
+    }
+
+    .sys-card-title {
+        margin: 0;
+        font-size: var(--acl-font-size-h3, 13px);
+        font-weight: var(--acl-font-weight-semibold, 600);
+        color: var(--acl-color-text-primary, #0f172a);
+    }
+
+    .sys-card-subtitle {
+        font-size: var(--acl-font-size-sm, 11px);
+        color: var(--acl-color-text-muted, #94a3b8);
+    }
+
+    .sys-card-body {
+        padding: 16px 18px 20px;
+    }
+
+    /* 表单栅格系统：工整 12px 工业标准对齐，适度收敛输入控件宽度 */
+    .sys-form-grid-2 {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        column-gap: 28px;
+        row-gap: 16px;
+    }
+
+    .sys-form-grid-3 {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        column-gap: 20px;
+        row-gap: 16px;
+    }
+
+    /* 控件宽度精细化控制：告别超长输入框，黄金阅读比例 */
+    .sys-control-standard {
+        width: 100% !important;
+        max-width: 380px !important;
+    }
+
+    .sys-control-compact {
+        width: 100% !important;
+        max-width: 240px !important;
+    }
+
+    .sys-control-select {
+        width: 100% !important;
+        max-width: 260px !important;
+    }
+
+    .sys-form-item {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        min-width: 0;
+    }
+
+    .sys-label {
+        font-size: var(--acl-font-size-base, 12px);
+        font-weight: 600;
+        color: var(--acl-color-text-primary, #1e293b);
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        line-height: 1.3;
+    }
+
+    .sys-help-text {
+        font-size: var(--acl-font-size-sm, 11px);
+        color: var(--acl-color-text-muted, #64748b);
+        line-height: 1.35;
+    }
+
+    .required-star {
+        color: var(--acl-color-danger, #ef4444);
+        font-size: 11px;
+    }
+
+    /* 缩略图与输入框组合 */
+    .sys-preview-input-group {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: 100%;
+    }
+
+    .sys-thumb-box {
+        width: 32px;
+        height: 32px;
+        border-radius: var(--acl-radius-sm, 4px);
+        border: 1px solid var(--acl-color-border, #cbd5e1);
+        background: #f8fafc;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 10px;
+        color: var(--acl-color-text-muted, #94a3b8);
+        flex-shrink: 0;
+        overflow: hidden;
+    }
+
+    .sys-thumb-box img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+    }
+
+    .sys-thumb-empty {
+        font-size: 9px;
+        font-weight: 600;
+        color: #94a3b8;
+    }
+
+    /* 品牌实时效果合成预览微胶囊 */
+    .sys-brand-preview-pill {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 4px 10px;
+        border: 1px dashed var(--acl-color-border, #cbd5e1);
+        border-radius: var(--acl-radius-sm, 4px);
+        background: #f8fafc;
+        height: 32px;
+        box-sizing: border-box;
+    }
+
+    .sys-brand-avatar {
+        width: 22px;
+        height: 22px;
+        border-radius: 3px;
+        background: #e2e8f0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 10px;
+        font-weight: 700;
+        color: var(--acl-color-primary, #0078d4);
+        overflow: hidden;
+        flex-shrink: 0;
+    }
+
+    .sys-brand-avatar img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+    }
+
+    .sys-brand-preview-text {
+        display: flex;
+        align-items: baseline;
+        gap: 6px;
+        min-width: 0;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+
+    .sys-brand-preview-name {
+        font-size: 12px;
+        font-weight: 600;
+        color: #0f172a;
+    }
+
+    .sys-brand-preview-sub {
+        font-size: 11px;
+        color: #64748b;
+    }
+
+    /* 底部操作底栏 */
+    .sys-settings-footer {
+        background: var(--acl-color-bg-card, #ffffff);
+        border: 1px solid var(--acl-color-border-light, #e2e8f0);
+        border-radius: var(--acl-card-border-radius, 6px);
+        box-shadow: var(--acl-card-shadow, 0 1px 2px rgba(0, 0, 0, 0.03));
+        padding: 10px 16px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-top: 4px;
+    }
+
+    .sys-footer-tip {
+        font-size: var(--acl-font-size-sm, 11px);
+        color: var(--acl-color-text-muted, #94a3b8);
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .sys-footer-tip svg,
+    .sys-footer-tip svg path {
+        fill: #94a3b8 !important;
+    }
+
+    .sys-footer-actions {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .sys-settings-status {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding-top: 100px;
+        gap: 12px;
+    }
+
+    .sys-settings-note {
+        font-size: 12px;
+        color: var(--acl-color-text-muted, #64748b);
+    }
+
+    .sys-settings-empty {
+        background: var(--acl-color-bg-card, #ffffff);
+        border: 1px solid var(--acl-color-border-light, #e2e8f0);
+        border-radius: var(--acl-card-border-radius, 6px);
+        padding: 14px 18px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 12px;
+        color: var(--acl-color-text-secondary, #64748b);
+        margin-top: 40px;
+    }
+
+    @@media (max-width: 768px) {
+        .sys-form-grid-2,
+        .sys-form-grid-3 {
+            grid-template-columns: 1fr;
+        }
+        .sys-settings-header {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 10px;
+        }
+        .sys-settings-actions {
+            width: 100%;
+            justify-content: flex-end;
+        }
+        .sys-settings-footer {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 10px;
+        }
+        .sys-footer-actions {
+            width: 100%;
+            justify-content: flex-end;
+        }
+    }
+</style>
+
+@code {
+    private GeneralSiteSettings? _general;
+    private SiteTimeSettings? _time;
+    private IReadOnlyList<KeyValuePair<string, string>> _timeZones = Array.Empty<KeyValuePair<string, string>>();
+
+    private static readonly IReadOnlyList<KeyValuePair<string, string>> _languageOptions = new List<KeyValuePair<string, string>>
+    {
+        new("zh-CN", "简体中文 (zh-CN)"),
+        new("en-US", "English (en-US)")
+    };
+
+    private static readonly IReadOnlyList<string> _dateFormatOptions = new List<string>
+    {
+        "yyyy-MM-dd HH:mm:ss",
+        "yyyy-MM-dd hh:mm:ss tt",
+        "yyyy/MM/dd HH:mm:ss",
+        "dd/MM/yyyy HH:mm:ss",
+        "dd/MM/yyyy hh:mm:ss tt",
+        "dd-MM-yyyy HH:mm:ss",
+        "dd.MM.yyyy HH:mm:ss",
+        "MM/dd/yyyy HH:mm:ss",
+        "MM/dd/yyyy hh:mm:ss tt"
+    };
+
+    private bool _ready;
+    private bool _canView;
+    private bool _canManage;
+    private bool _saving;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _canView = await CurrentUser.HasPermissionAsync(PermissionCodes.SiteSettingsView);
+        _canManage = await CurrentUser.HasPermissionAsync(PermissionCodes.SiteSettingsManage);
+        if (_canView)
+        {
+            await LoadSettingsAsync();
+        }
+        _ready = true;
+    }
+
+    private async Task LoadSettingsAsync()
+    {
+        _general = await Settings.GetAsync<GeneralSiteSettings>();
+        if (!_dateFormatOptions.Contains(_general.DateFormat))
+            _general.DateFormat = GeneralSiteSettings.DefaultDateFormatValue;
+        _time = await Settings.GetAsync<SiteTimeSettings>();
+        _timeZones = EnsureCurrentZone(TimeZoneSelectList.GetTimeZoneSelectList(), _time.TimeZone);
+    }
+
+    private static IReadOnlyList<KeyValuePair<string, string>> EnsureCurrentZone(
+        IReadOnlyList<KeyValuePair<string, string>> list, string? current)
+    {
+        if (string.IsNullOrWhiteSpace(current)) return list;
+        var id = current.Trim();
+        if (list.Any(z => string.Equals(z.Key, id, StringComparison.Ordinal))) return list;
+        var merged = new List<KeyValuePair<string, string>>(list.Count + 1)
+        {
+            new(id, id)
+        };
+        merged.AddRange(list);
+        return merged;
+    }
+
+    private async Task ResetAsync()
+    {
+        if (!_canView || _saving) return;
+        await LoadSettingsAsync();
+        AppNotificationService.ShowInfo(UiText.T("已重置所有更改"));
+    }
+
+    private async Task SaveAsync()
+    {
+        if (!_canManage || _general == null || _time == null || _saving)
+            return;
+
+        _saving = true;
+        try
+        {
+            await Settings.UpdateAsync(_general);
+            await Settings.UpdateAsync(_time);
+            await JS.InvokeVoidAsync("AclSiteTime.set", new
+            {
+                timeZone = SiteTimeParams.ToIanaId(_time.TimeZone),
+                dateFormat = _general.DateFormat
+            });
+            AppNotificationService.ShowSuccess(UiText.T("基础设置已成功保存"));
+            await LoadSettingsAsync();
+        }
+        catch (Exception ex)
+        {
+            await AppNotificationService.ShowMessageBoxAsync(ex.Message, UiText.T("保存失败"), "error");
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+}

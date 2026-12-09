@@ -1,0 +1,40 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Serilog" Version="4.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Json" Version="10.0.12" />
+    <PackageReference Include="JsonSchema.Net" Version="9.2.2" />
+    <PackageReference Include="Karambolo.PO" Version="1.9.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- DataSource<T> 在数据层执行，要用到数据源的内部描述与请求 -->
+    <InternalsVisibleTo Include="ACLPlugins.Data" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\ACLPlugins.Shared.Contracts\ACLPlugins.Shared.Contracts.csproj" />
+    <ProjectReference Include="..\ACLPlugins.Abstractions\ACLPlugins.Abstractions.csproj" />
+  </ItemGroup>
+
+  <!-- 软连接共享实体：精准单文件软连接 -->
+  <ItemGroup>
+    <Compile Include="..\..\ACL.SharedEntities\Foundation\AppDocument.cs" Link="SharedEntities\Foundation\AppDocument.cs" />
+    <Compile Include="..\..\ACL.SharedEntities\Content\ContentItemRecord.cs" Link="SharedEntities\Content\ContentItemRecord.cs" />
+    <Compile Include="..\..\ACL.SharedEntities\Content\ContentCatalogRecord.cs" Link="SharedEntities\Content\ContentCatalogRecord.cs" />
+    <Compile Include="..\..\ACL.SharedEntities\Content\ContentGroupRecord.cs" Link="SharedEntities\Content\ContentGroupRecord.cs" />
+    <Compile Include="..\..\ACL.SharedEntities\Content\ContentTypeRecord.cs" Link="SharedEntities\Content\ContentTypeRecord.cs" />
+    <Compile Include="..\..\ACL.SharedEntities\Content\ContentFieldRecord.cs" Link="SharedEntities\Content\ContentFieldRecord.cs" />
+    <Compile Include="..\..\ACL.SharedEntities\Content\ContentPartRecord.cs" Link="SharedEntities\Content\ContentPartRecord.cs" />
+    <Compile Include="..\..\ACL.SharedEntities\Content\ContentTypePartRecord.cs" Link="SharedEntities\Content\ContentTypePartRecord.cs" />
+    <Compile Include="..\..\ACL.SharedEntities\Content\ContentValueRecord.cs" Link="SharedEntities\Content\ContentValueRecord.cs" />
+    <Compile Include="..\..\ACL.SharedEntities\Foundation\SysUserTableConfig.cs" Link="SharedEntities\Foundation\SysUserTableConfig.cs" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,295 @@
+@namespace ACLPlugins.Core.Components
+@using Microsoft.JSInterop
+@using System.Text.Json
+@using ACLPlugins.Abstractions.Json
+@typeparam TItem
+@inject IJSRuntime JS
+@implements IAsyncDisposable
+
+<style>
+    .acl-blazor-table-wrapper {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        height: 100%;
+        min-height: 0;
+        overflow: hidden;
+        position: relative;
+        background: var(--acl-color-bg-card);
+    }
+    .acl-blazor-table-toolbar {
+        flex-shrink: 0;
+    }
+    .acl-blazor-table-host {
+        flex: 1;
+        min-height: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+    }
+</style>
+
+<div class="acl-blazor-table-wrapper" style="@($"height: {Height};")">
+    @if (Toolbar != null)
+    {
+        <div class="acl-blazor-table-toolbar">
+            @Toolbar
+        </div>
+    }
+
+    <div id="@_containerId" class="acl-blazor-table-host"></div>
+</div>
+
+@code {
+    private static readonly JsonSerializerOptions JsJson = AclJsonDefaults.JsInteropOptions;
+    private static readonly List<int> DefaultPageSizes = new() { 25, 50, 100, 500, 1000, 2500, 5000 };
+
+    private string _containerId = "acl-tbl-" + Guid.NewGuid().ToString("N");
+    private DotNetObjectReference<AclTable<TItem>>? _dotNetRef;
+    private bool _isMounted;
+    private IEnumerable<TItem>? _lastItems;
+    private string _lastItemsStamp = "";
+    private List<AclTableColumn>? _lastColumns;
+    private object? _lastSelectedId;
+    private int _lastPageIndex;
+    private int _lastPageSize;
+    private int _lastServerTotal;
+    private bool _lastShowPager;
+    private bool _lastLoading;
+    private bool _lastRowDrag;
+    private AclTableTreeConfig? _lastTreeConfig;
+    private bool _lastSchemaEditable;
+
+    [Parameter] public IEnumerable<TItem>? Items { get; set; }
+    [Parameter] public List<AclTableColumn> Columns { get; set; } = new();
+    [Parameter] public TItem? SelectedRow { get; set; }
+    [Parameter] public EventCallback<TItem?> SelectedRowChanged { get; set; }
+    [Parameter] public string KeyField { get; set; } = "id";
+    [Parameter] public int RowHeight { get; set; } = 24;
+    [Parameter] public int HeaderHeight { get; set; } = 26;
+    [Parameter] public string Height { get; set; } = "100%";
+    [Parameter] public RenderFragment? Toolbar { get; set; }
+    [Parameter] public bool ShowPager { get; set; } = true;
+    [Parameter] public int PageIndex { get; set; } = 1;
+    [Parameter] public int PageSize { get; set; } = 25;
+    [Parameter] public int ServerTotal { get; set; } = -1;
+    [Parameter] public List<int>? PageSizes { get; set; }
+    [Parameter] public bool Loading { get; set; }
+    [Parameter] public bool RowDrag { get; set; }
+    [Parameter] public AclTableTreeConfig? TreeConfig { get; set; }
+    /// <summary>与元数据列表相同：双击单元格编辑。只读列设 <see cref="AclTableColumn.Readonly"/>。</summary>
+    [Parameter] public bool SchemaEditable { get; set; }
+
+    [Parameter] public EventCallback<AclCellChangeEvent> OnCellChange { get; set; }
+    [Parameter] public EventCallback<AclRowActionEvent> OnRowAction { get; set; }
+    [Parameter] public EventCallback<AclSortEvent> OnSortChange { get; set; }
+    [Parameter] public EventCallback<AclPageChangeEvent> OnPageChange { get; set; }
+    [Parameter] public EventCallback<AclRowDragEvent> OnRowDragEnd { get; set; }
+    [Parameter] public EventCallback<AclTreeExpandEvent> OnToggleTreeExpand { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _dotNetRef = DotNetObjectReference.Create(this);
+            SnapshotParams();
+            await JS.InvokeVoidAsync("AclTableBlazor.mount", _containerId, _dotNetRef, BuildConfigJson());
+            _isMounted = true;
+        }
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (!_isMounted) return;
+
+        var selectedId = GetEntityKey(SelectedRow);
+        var itemsStamp = StampItems(Items);
+        var changed = !ReferenceEquals(Items, _lastItems)
+            || !string.Equals(itemsStamp, _lastItemsStamp, StringComparison.Ordinal)
+            || !ReferenceEquals(Columns, _lastColumns)
+            || !Equals(selectedId, _lastSelectedId)
+            || PageIndex != _lastPageIndex
+            || PageSize != _lastPageSize
+            || ServerTotal != _lastServerTotal
+            || ShowPager != _lastShowPager
+            || Loading != _lastLoading
+            || RowDrag != _lastRowDrag
+            || !ReferenceEquals(TreeConfig, _lastTreeConfig)
+            || SchemaEditable != _lastSchemaEditable;
+
+        if (!changed) return;
+
+        SnapshotParams();
+        await JS.InvokeVoidAsync("AclTableBlazor.setConfig", _containerId, BuildConfigJson());
+    }
+
+    public async Task SetDataAsync(IEnumerable<TItem>? items, object? selectedId = null)
+    {
+        if (!_isMounted) return;
+        var json = JsonSerializer.Serialize(items ?? Enumerable.Empty<TItem>(), JsJson);
+        await JS.InvokeVoidAsync("AclTableBlazor.setData", _containerId, json, selectedId?.ToString());
+        _lastItems = items;
+        _lastSelectedId = selectedId?.ToString();
+    }
+
+    [JSInvokable]
+    public async Task OnJsRowSelect(string rowJson, int rowIndex)
+    {
+        if (string.IsNullOrEmpty(rowJson)) return;
+        try
+        {
+            var item = JsonSerializer.Deserialize<TItem>(rowJson, JsJson);
+            var nextKey = GetEntityKey(item);
+            if (Equals(nextKey, _lastSelectedId) && SelectedRow != null) return;
+            _lastSelectedId = nextKey;
+            if (!SelectedRowChanged.HasDelegate)
+            {
+                return;
+            }
+
+            SelectedRow = item;
+            await SelectedRowChanged.InvokeAsync(item);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[AclTable] OnJsRowSelect parse error: {ex.Message}");
+        }
+    }
+
+    [JSInvokable]
+    public async Task OnJsCellChange(string field, string rowJson, object? val, int rowIndex)
+    {
+        await OnCellChange.InvokeAsync(new AclCellChangeEvent
+        {
+            Field = field,
+            RowJson = rowJson,
+            Value = val,
+            RowIndex = rowIndex
+        });
+    }
+
+    [JSInvokable]
+    public async Task OnJsRowAction(string action, string rowJson, int rowIndex)
+    {
+        await OnRowAction.InvokeAsync(new AclRowActionEvent
+        {
+            Action = action,
+            RowJson = rowJson,
+            RowIndex = rowIndex
+        });
+    }
+
+    [JSInvokable]
+    public async Task OnJsSortChange(string field, string order)
+    {
+        await OnSortChange.InvokeAsync(new AclSortEvent
+        {
+            Field = field,
+            Order = order
+        });
+    }
+
+    [JSInvokable]
+    public async Task OnJsPageChange(int currentPage, int pageSize)
+    {
+        if (PageIndex == currentPage && PageSize == pageSize) return;
+        PageIndex = currentPage;
+        PageSize = pageSize;
+        _lastPageIndex = currentPage;
+        _lastPageSize = pageSize;
+        await OnPageChange.InvokeAsync(new AclPageChangeEvent
+        {
+            CurrentPage = currentPage,
+            PageSize = pageSize
+        });
+    }
+
+    [JSInvokable]
+    public async Task OnJsRowDragEnd(string rowsJson)
+    {
+        await OnRowDragEnd.InvokeAsync(new AclRowDragEvent
+        {
+            RowsJson = rowsJson ?? "[]"
+        });
+    }
+
+    [JSInvokable]
+    public async Task OnJsToggleTreeExpand(bool expanded, string rowJson)
+    {
+        await OnToggleTreeExpand.InvokeAsync(new AclTreeExpandEvent
+        {
+            Expanded = expanded,
+            RowJson = rowJson ?? "{}"
+        });
+    }
+
+    private string BuildConfigJson()
+    {
+        var config = new
+        {
+            keyField = KeyField,
+            rowHeight = RowHeight,
+            headerHeight = HeaderHeight,
+            selectedId = GetEntityKey(SelectedRow),
+            showPager = ShowPager,
+            pageIndex = PageIndex,
+            pageSize = PageSize,
+            serverTotal = ServerTotal,
+            pageSizes = PageSizes ?? DefaultPageSizes,
+            loading = Loading,
+            rowDrag = RowDrag,
+            treeConfig = TreeConfig,
+            schemaEditable = SchemaEditable,
+            items = Items,
+            columns = Columns
+        };
+        return JsonSerializer.Serialize(config, JsJson);
+    }
+
+    private void SnapshotParams()
+    {
+        _lastItems = Items;
+        _lastItemsStamp = StampItems(Items);
+        _lastColumns = Columns;
+        _lastSelectedId = GetEntityKey(SelectedRow);
+        _lastPageIndex = PageIndex;
+        _lastPageSize = PageSize;
+        _lastServerTotal = ServerTotal;
+        _lastShowPager = ShowPager;
+        _lastLoading = Loading;
+        _lastRowDrag = RowDrag;
+        _lastTreeConfig = TreeConfig;
+        _lastSchemaEditable = SchemaEditable;
+    }
+
+    private string StampItems(IEnumerable<TItem>? items)
+    {
+        if (items == null) return "";
+        var keys = new List<string>();
+        foreach (var item in items)
+            keys.Add(GetEntityKey(item)?.ToString() ?? "");
+        return keys.Count + ":" + string.Join(",", keys);
+    }
+
+    private object? GetEntityKey(TItem? item)
+    {
+        if (item == null) return null;
+        var prop = typeof(TItem).GetProperty(KeyField, System.Reflection.BindingFlags.IgnoreCase | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
+        return prop?.GetValue(item)?.ToString();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_isMounted)
+        {
+            try
+            {
+                await JS.InvokeVoidAsync("AclTableBlazor.destroy", _containerId);
+            }
+            catch
+            {
+            }
+        }
+        _dotNetRef?.Dispose();
+    }
+}

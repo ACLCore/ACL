@@ -1,0 +1,549 @@
+@using ACLPlugins.Abstractions.Localization
+@using ACLPlugins.Host.Services
+@inject TagsViewService TagsViewService
+@inject SidebarStateService SidebarState
+@inject NavigationManager NavigationManager
+@inject IJSRuntime JSRuntime
+@inject PendingChangesGuard PendingChanges
+@implements IDisposable
+
+<div class="tags-header-wrapper">
+    <!-- Sidebar Collapse/Expand Toggle Button -->
+    <div class="sidebar-toggle-btn @(SidebarState.IsSubmenuCollapsed ? "collapsed" : "")" 
+         @onclick="ToggleSidebar" 
+         title="@(SidebarState.IsSubmenuCollapsed ? UiText.T("展开侧边栏") : UiText.T("收起侧边栏"))">
+        <FluentIcon Value="@(new Microsoft.FluentUI.AspNetCore.Components.Icons.Regular.Size16.PanelLeft())" />
+    </div>
+
+    <!-- Tags Scroll View (Supports Wheel Scroll, Drag & VS Style Navigation) -->
+    <div @ref="tagsViewContainerRef" class="tags-view-container" id="acl-tags-container" @onclick="CloseAllMenus">
+        <div class="tags-scroll-wrapper">
+            @foreach (var tag in TagsViewService.Tags)
+            {
+                var isCurrent = string.Equals(TagsViewService.ActiveUrl, Normalize(tag.Url), StringComparison.OrdinalIgnoreCase);
+                var isDragging = string.Equals(draggedTagUrl, tag.Url, StringComparison.OrdinalIgnoreCase);
+                var isDragOver = string.Equals(dragOverTagUrl, tag.Url, StringComparison.OrdinalIgnoreCase);
+                <div class="browser-tab @(isCurrent ? "active" : "") @(tag.IsPinned ? "pinned" : "") @(isDragging ? "drag-source" : "") @(isDragOver ? "drag-over" : "")" 
+                     draggable="@(tag.Url != "/" ? "true" : "false")"
+                     @ondragstart="() => OnDragStart(tag.Url)"
+                     @ondragover:preventDefault="true"
+                     @ondragover="() => OnDragOver(tag.Url)"
+                     @ondragleave="() => OnDragLeave(tag.Url)"
+                     @ondrop="() => OnDrop(tag.Url)"
+                     @ondragend="OnDragEnd"
+                     @onclick="() => OnTabClick(tag.Url)" 
+                     @oncontextmenu:preventDefault="true" 
+                     @oncontextmenu="(e => ShowContextMenu(e, tag))"
+                     title="@(tag.IsPinned ? UiText.T("[已固定] {0}（可拖拽调整顺序）", tag.Title) : UiText.T("{0}（可拖拽调整顺序）", tag.Title))">
+                    
+                    <span class="tab-indicator-bar"></span>
+
+                    <span class="tab-icon">
+                        @if (tag.Url == "/")
+                        {
+                            <FluentIcon Value="@(new Microsoft.FluentUI.AspNetCore.Components.Icons.Regular.Size16.Home())" />
+                        }
+                        else
+                        {
+                            <FluentIcon Value="@(new Microsoft.FluentUI.AspNetCore.Components.Icons.Regular.Size16.Document())" />
+                        }
+                    </span>
+
+                    <span class="tab-title">@ACLPlugins.Abstractions.Localization.UiText.T(tag.Title)</span>
+
+                    <span class="tab-actions">
+                        @if (tag.Url != "/")
+                        {
+                            <span class="tab-pin-btn @(tag.IsPinned ? "pinned" : "")" 
+                                  @onclick:stopPropagation="true" 
+                                  @onclick="() => OnTogglePin(tag.Url)" 
+                                  title="@(tag.IsPinned ? UiText.T("取消固定标签页") : UiText.T("固定标签页"))">
+                                @if (tag.IsPinned)
+                                {
+                                    <svg viewBox="0 0 16 16" width="12" height="12" fill="currentColor">
+                                        <path d="M9.828.722a.5.5 0 0 1 .354.146l4.95 4.95a.5.5 0 0 1 0 .707c-.48.48-1.072.588-1.503.588-.177 0-.335-.018-.46-.039l-3.134 3.134a5.927 5.927 0 0 1 .16 1.013c.046.702-.032 1.687-.72 2.375a.5.5 0 0 1-.707 0l-2.829-2.828-3.182 3.182c-.195.195-1.219.78-1.414.586s.391-1.219.586-1.414l3.182-3.182-2.828-2.829a.5.5 0 0 1 0-.707c.688-.688 1.673-.767 2.375-.72a5.922 5.922 0 0 1 1.013.16l3.134-3.133a2.772 2.772 0 0 1-.04-.461c0-.43.108-1.022.589-1.503a.5.5 0 0 1 .353-.146z"/>
+                                    </svg>
+                                }
+                                else
+                                {
+                                    <FluentIcon Value="@(new Microsoft.FluentUI.AspNetCore.Components.Icons.Regular.Size16.Pin())" />
+                                }
+                            </span>
+                        }
+
+                        @if (tag.Closable)
+                        {
+                            <span class="tab-close" @onclick:stopPropagation="true" @onclick="() => OnCloseClick(tag.Url)" title="@UiText.T("关闭标签页")">
+                                <FluentIcon Value="@(new Microsoft.FluentUI.AspNetCore.Components.Icons.Regular.Size12.Dismiss())" />
+                            </span>
+                        }
+                    </span>
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- VS Style Tab Controls (Scroll Left / Scroll Right / All Tabs Dropdown) -->
+    <div class="tab-action-controls">
+        <button type="button" class="tab-scroll-btn" @onclick="ScrollLeft" title="@UiText.T("向左滚动标签页")">
+            <FluentIcon Value="@(new Microsoft.FluentUI.AspNetCore.Components.Icons.Regular.Size16.ChevronLeft())" />
+        </button>
+        <button type="button" class="tab-scroll-btn" @onclick="ScrollRight" title="@UiText.T("向右滚动标签页")">
+            <FluentIcon Value="@(new Microsoft.FluentUI.AspNetCore.Components.Icons.Regular.Size16.ChevronRight())" />
+        </button>
+        <button type="button" class="tab-scroll-btn tab-dropdown-btn @(isDropdownVisible ? "active" : "")" 
+                @onclick="ToggleDropdown" 
+                @onclick:stopPropagation="true"
+                title="@UiText.T("查看已打开的全部标签页")">
+            <FluentIcon Value="@(new Microsoft.FluentUI.AspNetCore.Components.Icons.Regular.Size16.ChevronDown())" />
+        </button>
+    </div>
+</div>
+
+@if (isDropdownVisible)
+{
+    <div class="tab-dropdown-backdrop" @onclick="CloseDropdown" @oncontextmenu:preventDefault="true" @oncontextmenu="CloseDropdown"></div>
+    <div class="tab-dropdown-menu" style="top: 38px; right: 12px; left: auto; width: 280px; min-width: 280px;" @onclick:stopPropagation="true">
+        <div class="tab-dropdown-header">
+            <span>@UiText.T("已打开标签页 ({0})", TagsViewService.Tags.Count)</span>
+            <span class="tab-dropdown-close-all" @onclick="OnCloseAllTabs" title="@UiText.T("关闭全部非固定标签页")">@UiText.T("关闭全部")</span>
+        </div>
+        <div class="tab-dropdown-list">
+            @foreach (var tag in TagsViewService.Tags)
+            {
+                var isCurrent = string.Equals(TagsViewService.ActiveUrl, Normalize(tag.Url), StringComparison.OrdinalIgnoreCase);
+                <div class="tab-dropdown-item @(isCurrent ? "active" : "")" @onclick="() => SelectDropdownTab(tag.Url)">
+                    <span class="dropdown-item-icon">
+                        @if (tag.Url == "/")
+                        {
+                            <FluentIcon Value="@(new Microsoft.FluentUI.AspNetCore.Components.Icons.Regular.Size16.Home())" />
+                        }
+                        else
+                        {
+                            <FluentIcon Value="@(new Microsoft.FluentUI.AspNetCore.Components.Icons.Regular.Size16.Document())" />
+                        }
+                    </span>
+                    <span class="dropdown-item-title" title="@tag.Title">@tag.Title</span>
+                    
+                    <div class="dropdown-item-actions" @onclick:stopPropagation="true">
+                        @if (tag.Url != "/")
+                        {
+                            <span class="dropdown-action-btn dropdown-pin-btn @(tag.IsPinned ? "pinned" : "")" 
+                                  @onclick="() => OnTogglePin(tag.Url)" 
+                                  title="@(tag.IsPinned ? UiText.T("取消固定标签页") : UiText.T("固定标签页"))">
+                                @if (tag.IsPinned)
+                                {
+                                    <svg viewBox="0 0 16 16" width="12" height="12" fill="currentColor">
+                                        <path d="M9.828.722a.5.5 0 0 1 .354.146l4.95 4.95a.5.5 0 0 1 0 .707c-.48.48-1.072.588-1.503.588-.177 0-.335-.018-.46-.039l-3.134 3.134a5.927 5.927 0 0 1 .16 1.013c.046.702-.032 1.687-.72 2.375a.5.5 0 0 1-.707 0l-2.829-2.828-3.182 3.182c-.195.195-1.219.78-1.414.586s.391-1.219.586-1.414l3.182-3.182-2.828-2.829a.5.5 0 0 1 0-.707c.688-.688 1.673-.767 2.375-.72a5.922 5.922 0 0 1 1.013.16l3.134-3.133a2.772 2.772 0 0 1-.04-.461c0-.43.108-1.022.589-1.503a.5.5 0 0 1 .353-.146z"/>
+                                    </svg>
+                                }
+                                else
+                                {
+                                    <FluentIcon Value="@(new Microsoft.FluentUI.AspNetCore.Components.Icons.Regular.Size16.Pin())" />
+                                }
+                            </span>
+                        }
+                        else
+                        {
+                            <span class="dropdown-item-badge">@UiText.T("固定")</span>
+                        }
+
+                        @if (tag.Closable)
+                        {
+                            <span class="dropdown-action-btn dropdown-close-btn" 
+                                  @onclick="() => OnCloseClick(tag.Url)" 
+                                  title="@UiText.T("关闭标签页")">
+                                <FluentIcon Value="@(new Microsoft.FluentUI.AspNetCore.Components.Icons.Regular.Size12.Dismiss())" />
+                            </span>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+}
+
+@if (isMenuVisible && selectedTag != null)
+{
+    <div class="tab-context-menu-backdrop" @onclick="CloseMenu" @oncontextmenu:preventDefault="true" @oncontextmenu="CloseMenu"></div>
+    <div class="tab-context-menu" style="top: @(menuY)px; left: @(menuX)px;">
+        @if (selectedTag.Url != "/")
+        {
+            <div class="menu-item" @onclick="OnTogglePinSelected">
+                @if (selectedTag.IsPinned)
+                {
+                    <FluentIcon Value="@(new Microsoft.FluentUI.AspNetCore.Components.Icons.Regular.Size16.PinOff())" Style="margin-right: 8px;" />
+                    <span>@UiText.T("取消固定")</span>
+                }
+                else
+                {
+                    <FluentIcon Value="@(new Microsoft.FluentUI.AspNetCore.Components.Icons.Regular.Size16.Pin())" Style="margin-right: 8px;" />
+                    <span>@UiText.T("固定标签页")</span>
+                }
+            </div>
+            <div class="menu-divider"></div>
+        }
+        <div class="menu-item" @onclick="OnRefreshTab">
+            <FluentIcon Value="@(new Microsoft.FluentUI.AspNetCore.Components.Icons.Regular.Size16.ArrowClockwise())" Style="margin-right: 8px;" />
+            <span>@UiText.T("刷新页面")</span>
+        </div>
+        @if (selectedTag.Closable)
+        {
+            <div class="menu-item" @onclick="OnCloseSelectedTab">
+                <FluentIcon Value="@(new Microsoft.FluentUI.AspNetCore.Components.Icons.Regular.Size16.Dismiss())" Style="margin-right: 8px;" />
+                <span>@UiText.T("关闭当前")</span>
+            </div>
+        }
+        <div class="menu-item" @onclick="OnCloseTabsToTheRight">
+            <FluentIcon Value="@(new Microsoft.FluentUI.AspNetCore.Components.Icons.Regular.Size16.ArrowRight())" Style="margin-right: 8px;" />
+            <span>@UiText.T("关闭右侧标签页")</span>
+        </div>
+        <div class="menu-item" @onclick="OnCloseOtherTabs">
+            <FluentIcon Value="@(new Microsoft.FluentUI.AspNetCore.Components.Icons.Regular.Size16.TabInPrivate())" Style="margin-right: 8px;" />
+            <span>@UiText.T("关闭其他")</span>
+        </div>
+        <div class="menu-divider"></div>
+        <div class="menu-item text-danger" @onclick="OnCloseAllTabs">
+            <FluentIcon Value="@(new Microsoft.FluentUI.AspNetCore.Components.Icons.Regular.Size16.Delete())" Style="margin-right: 8px;" />
+            <span>@UiText.T("关闭全部")</span>
+        </div>
+    </div>
+}
+
+@code {
+    private ElementReference tagsViewContainerRef;
+    private enum TabInitializationState { Pending, Restoring, Ready, Disposed }
+    private TabInitializationState initializationState = TabInitializationState.Pending;
+    private bool canPersistTabs;
+    private bool isMenuVisible;
+    private bool isDropdownVisible;
+    private double menuX;
+    private double menuY;
+    private TagItem? selectedTag;
+    private string? draggedTagUrl;
+    private string? dragOverTagUrl;
+
+    private void OnDragStart(string url)
+    {
+        draggedTagUrl = url;
+    }
+
+    private void OnDragOver(string url)
+    {
+        dragOverTagUrl = url;
+    }
+
+    private void OnDragLeave(string url)
+    {
+        if (dragOverTagUrl == url)
+        {
+            dragOverTagUrl = null;
+        }
+    }
+
+    private void OnDrop(string targetUrl)
+    {
+        if (!string.IsNullOrEmpty(draggedTagUrl) && draggedTagUrl != targetUrl)
+        {
+            TagsViewService.MoveTag(draggedTagUrl, targetUrl);
+        }
+        draggedTagUrl = null;
+        dragOverTagUrl = null;
+    }
+
+    private void OnDragEnd()
+    {
+        draggedTagUrl = null;
+        dragOverTagUrl = null;
+    }
+
+    protected override void OnInitialized()
+    {
+        SidebarState.OnChange += OnSidebarChanged;
+        TagsViewService.OnChange += OnServiceChanged;
+        NavigationManager.LocationChanged += OnLocationChanged;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // A disconnected first render must be retryable. A later render (including
+        // navigation after reconnect) retries, without overlapping an in-flight restore.
+        if (initializationState != TabInitializationState.Pending) return;
+        initializationState = TabInitializationState.Restoring;
+        try
+        {
+            var storageRead = false;
+            try
+            {
+                // Do not publish the initial Dashboard/current-route state before
+                // reading the saved tabs: that would overwrite pins and tab order.
+                var savedJson = await JSRuntime.InvokeAsync<string>("localStorage.getItem", ACLPlugins.Abstractions.Security.KnownStorageKeys.OpenTabs);
+                if (initializationState == TabInitializationState.Disposed) return;
+                if (!string.IsNullOrEmpty(savedJson))
+                {
+                    await TagsViewService.ImportFromJsonAsync(savedJson);
+                }
+                storageRead = true;
+            }
+            catch (JSException)
+            {
+                // Storage denied/unavailable: allow navigation, but preserve unread data.
+            }
+
+            // Title lookup also awaits I/O. Reconcile again if the address changes
+            // during any await, before enabling persistence or finishing initialization.
+            string location;
+            do
+            {
+                if (initializationState == TabInitializationState.Disposed) return;
+                location = NavigationManager.Uri;
+                await TagsViewService.AddOrSelectTagAsync(NavigationManager.ToBaseRelativePath(location));
+                if (initializationState == TabInitializationState.Disposed) return;
+            }
+            while (location != NavigationManager.Uri);
+
+            initializationState = TabInitializationState.Ready;
+            canPersistTabs = storageRead;
+            await PersistTabsAsync();
+            if (initializationState == TabInitializationState.Disposed) return;
+            StateHasChanged();
+
+            try
+            {
+                await JSRuntime.InvokeVoidAsync("initTagsDragScroll", tagsViewContainerRef);
+                await ScrollActiveTabAsync();
+            }
+            catch (JSException) { }
+            catch (JSDisconnectedException) { }
+        }
+        catch (JSDisconnectedException)
+        {
+            // Keep the cache untouched. Do not request renders in a disconnected loop.
+        }
+        finally
+        {
+            if (initializationState == TabInitializationState.Restoring)
+                initializationState = TabInitializationState.Pending;
+        }
+    }
+
+    private void ToggleSidebar()
+    {
+        SidebarState.ToggleSubmenuCollapse();
+    }
+
+    private async Task ScrollLeft()
+    {
+        try
+        {
+            await JSRuntime.InvokeVoidAsync("scrollTagsView", -250);
+        }
+        catch { }
+    }
+
+    private async Task ScrollRight()
+    {
+        try
+        {
+            await JSRuntime.InvokeVoidAsync("scrollTagsView", 250);
+        }
+        catch { }
+    }
+
+    private void ToggleDropdown()
+    {
+        isDropdownVisible = !isDropdownVisible;
+        if (isDropdownVisible)
+        {
+            isMenuVisible = false;
+        }
+    }
+
+    private void CloseDropdown()
+    {
+        isDropdownVisible = false;
+    }
+
+    private void SelectDropdownTab(string url)
+    {
+        CloseAllMenus();
+        NavigationManager.NavigateTo(url);
+        _ = JSRuntime.InvokeVoidAsync("scrollActiveTabIntoView");
+    }
+
+    private void ShowContextMenu(MouseEventArgs e, TagItem tag)
+    {
+        selectedTag = tag;
+        menuX = e.ClientX;
+        menuY = e.ClientY;
+        isMenuVisible = true;
+        isDropdownVisible = false;
+    }
+
+    private void CloseMenu()
+    {
+        isMenuVisible = false;
+    }
+
+    private void CloseAllMenus()
+    {
+        isMenuVisible = false;
+        isDropdownVisible = false;
+    }
+
+    private void OnTogglePin(string url)
+    {
+        CloseAllMenus();
+        TagsViewService.TogglePin(url);
+    }
+
+    private void OnTogglePinSelected()
+    {
+        CloseAllMenus();
+        if (selectedTag != null)
+        {
+            TagsViewService.TogglePin(selectedTag.Url);
+        }
+    }
+
+    private async Task OnRefreshTab()
+    {
+        var targetUrl = selectedTag?.Url;
+        CloseAllMenus();
+        // Refresh replaces the active document even when another tag was selected.
+        if (targetUrl == null || !await ConfirmPageLeave()) return;
+        await TagsViewService.AddOrSelectTagAsync(targetUrl);
+        NavigationManager.NavigateTo(targetUrl, forceLoad: true);
+    }
+
+    private async Task OnCloseSelectedTab()
+    {
+        CloseAllMenus();
+        if (selectedTag != null)
+        {
+            if (await CanCloseActive(selectedTag.Url)) TagsViewService.CloseTag(selectedTag.Url, NavigationManager);
+        }
+    }
+
+    private async Task OnCloseTabsToTheRight()
+    {
+        CloseAllMenus();
+        if (selectedTag != null)
+        {
+            var tags = TagsViewService.Tags.ToList();
+            var active = tags.FindIndex(t => Normalize(t.Url) == Normalize(TagsViewService.ActiveUrl));
+            var target = tags.FindIndex(t => Normalize(t.Url) == Normalize(selectedTag.Url));
+            if (active > target && tags[active].Closable && !tags[active].IsPinned && !await ConfirmPageLeave()) return;
+            TagsViewService.CloseTabsToTheRight(selectedTag.Url, NavigationManager);
+        }
+    }
+
+    private async Task OnCloseOtherTabs()
+    {
+        CloseAllMenus();
+        if (selectedTag != null)
+        {
+            var active = TagsViewService.Tags.FirstOrDefault(t => Normalize(t.Url) == Normalize(TagsViewService.ActiveUrl));
+            if (active is { Closable: true, IsPinned: false } && Normalize(active.Url) != Normalize(selectedTag.Url) && !await ConfirmPageLeave()) return;
+            TagsViewService.CloseOtherTags(selectedTag.Url, NavigationManager);
+        }
+    }
+
+    private async Task OnCloseAllTabs()
+    {
+        CloseAllMenus();
+        var active = TagsViewService.Tags.FirstOrDefault(t => Normalize(t.Url) == Normalize(TagsViewService.ActiveUrl));
+        if (active is { Closable: true, IsPinned: false } && !await ConfirmPageLeave()) return;
+        TagsViewService.CloseAllTags(NavigationManager);
+    }
+
+    private void OnSidebarChanged() => _ = InvokeAsync(StateHasChanged);
+
+    private async Task PersistTabsAsync()
+    {
+        if (initializationState != TabInitializationState.Ready || !canPersistTabs) return;
+        try
+        {
+            var json = TagsViewService.ExportToJson();
+            if (!string.IsNullOrEmpty(json))
+            {
+                await JSRuntime.InvokeVoidAsync("localStorage.setItem", ACLPlugins.Abstractions.Security.KnownStorageKeys.OpenTabs, json);
+            }
+        }
+        catch (JSException) { }
+        catch (JSDisconnectedException) { }
+    }
+
+    private async Task ScrollActiveTabAsync()
+    {
+        if (initializationState == TabInitializationState.Disposed) return;
+        try
+        {
+            await JSRuntime.InvokeVoidAsync("scrollActiveTabIntoView");
+        }
+        catch (JSException) { }
+        catch (JSDisconnectedException) { }
+    }
+
+    private void OnServiceChanged()
+    {
+        // Suppress both initialization and import notifications until restoration is complete.
+        if (initializationState != TabInitializationState.Ready) return;
+        _ = InvokeAsync(async () =>
+        {
+            await PersistTabsAsync();
+            if (initializationState == TabInitializationState.Disposed) return;
+            StateHasChanged();
+            await ScrollActiveTabAsync();
+        });
+    }
+
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+    {
+        if (initializationState == TabInitializationState.Pending)
+        {
+            _ = InvokeAsync(StateHasChanged);
+            return;
+        }
+        // Restoring reconciles the latest address after its pending I/O completes.
+        if (initializationState != TabInitializationState.Ready) return;
+        var relativeUrl = NavigationManager.ToBaseRelativePath(e.Location);
+        _ = InvokeAsync(async () =>
+        {
+            if (initializationState != TabInitializationState.Ready) return;
+            await TagsViewService.AddOrSelectTagAsync(relativeUrl);
+        });
+    }
+
+    private void OnTabClick(string url)
+    {
+        CloseAllMenus();
+        NavigationManager.NavigateTo(url);
+        _ = JSRuntime.InvokeVoidAsync("scrollActiveTabIntoView");
+    }
+
+    private async Task OnCloseClick(string url)
+    {
+        CloseAllMenus();
+        if (await CanCloseActive(url)) TagsViewService.CloseTag(url, NavigationManager);
+    }
+
+    private Task<bool> ConfirmPageLeave() => PendingChanges.ConfirmLeaveAsync();
+
+    private Task<bool> CanCloseActive(string url)
+        => Normalize(url) == Normalize(TagsViewService.ActiveUrl) ? ConfirmPageLeave() : Task.FromResult(true);
+
+    private string Normalize(string url)
+    {
+        var trimmed = url.TrimStart('/');
+        return string.IsNullOrEmpty(trimmed) ? "/" : "/" + trimmed;
+    }
+
+    public void Dispose()
+    {
+        initializationState = TabInitializationState.Disposed;
+        SidebarState.OnChange -= OnSidebarChanged;
+        TagsViewService.OnChange -= OnServiceChanged;
+        NavigationManager.LocationChanged -= OnLocationChanged;
+    }
+}

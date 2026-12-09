@@ -1,0 +1,1737 @@
+msgid ""
+msgstr ""
+"Language: en-US\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+# 通用操作按钮
+msgid "新增"
+msgstr "Add"
+
+msgid "修改"
+msgstr "Edit"
+
+msgid "编辑"
+msgstr "Edit"
+
+msgid "删除"
+msgstr "Delete"
+
+msgid "保存"
+msgstr "Save"
+
+msgid "取消"
+msgstr "Cancel"
+
+msgid "确定"
+msgstr "OK"
+
+msgid "确认"
+msgstr "Confirm"
+
+msgid "关闭"
+msgstr "Close"
+
+msgid "查询"
+msgstr "Search"
+
+msgid "搜索"
+msgstr "Search"
+
+msgid "重置"
+msgstr "Reset"
+
+msgid "刷新"
+msgstr "Refresh"
+
+msgid "导出"
+msgstr "Export"
+
+msgid "取消导出"
+msgstr "Cancel Export"
+
+msgid "导出选中数据"
+msgstr "Export Selected"
+
+msgid "导出筛选全量"
+msgstr "Export Filtered Rows"
+
+msgid "导出当前页"
+msgstr "Export Current Page"
+
+msgid "请先勾选需要导出的数据记录"
+msgstr "Select rows to export first"
+
+msgid "请先选择要导出的数据记录"
+msgstr "Select a row to export first"
+
+msgid "配置授权"
+msgstr "Configure Authorization"
+
+msgid "此列表未提供导出方法"
+msgstr "This list cannot export"
+
+msgid "导出成功"
+msgstr "Export complete"
+
+msgid "已取消导出"
+msgstr "Export cancelled"
+
+msgid "导出失败"
+msgstr "Export failed"
+
+msgid "导入"
+msgstr "Import"
+
+msgid "下载模板"
+msgstr "Download Template"
+
+msgid "导入模板"
+msgstr "Import Template"
+
+msgid "导入失败数据"
+msgstr "Import Failures"
+
+msgid "数据导出"
+msgstr "Export"
+
+msgid "分类"
+msgstr "Category"
+
+msgid "关键词"
+msgstr "Keyword"
+
+msgid "输入关键词"
+msgstr "Enter keyword"
+
+msgid "已选 {0} 项"
+msgstr "{0} selected"
+
+msgid "数据选择"
+msgstr "Select Data"
+
+msgid "重试"
+msgstr "Retry"
+
+msgid "下拉选择"
+msgstr "Dropdown"
+
+msgid "候选项"
+msgstr "Options"
+
+msgid "无匹配项"
+msgstr "No matches"
+
+msgid "级联选择"
+msgstr "Cascader"
+
+msgid "级联选择需要完整的树数据"
+msgstr "Cascader requires a complete tree"
+
+msgid "级联数据存在循环"
+msgstr "Cascader data contains a cycle"
+
+msgid "加载中…"
+msgstr "Loading…"
+
+msgid "无可选节点"
+msgstr "No selectable nodes"
+
+msgid "第{0}级"
+msgstr "Level {0}"
+
+msgid "选择{0}"
+msgstr "Select {0}"
+
+msgid "不可用的已选值"
+msgstr "Unavailable selections"
+
+msgid "{0}（不可用）"
+msgstr "{0} (unavailable)"
+
+msgid "移除该项"
+msgstr "Remove"
+
+# 通用字段
+msgid "编码"
+msgstr "Code"
+
+msgid "名称"
+msgstr "Name"
+
+msgid "描述"
+msgstr "Description"
+
+msgid "备注"
+msgstr "Remark"
+
+msgid "状态"
+msgstr "Status"
+
+msgid "是否启用"
+msgstr "Enabled"
+
+msgid "启用"
+msgstr "Enabled"
+
+msgid "停用"
+msgstr "Disabled"
+
+msgid "是"
+msgstr "Yes"
+
+msgid "否"
+msgstr "No"
+
+msgid "创建时间"
+msgstr "Created Time"
+
+msgid "创建人"
+msgstr "Created By"
+
+msgid "修改时间"
+msgstr "Modified Time"
+
+msgid "修改人"
+msgstr "Modified By"
+
+# 校验与错误模板
+msgid "{0}不能为空"
+msgstr "{0} is required"
+
+msgid "{0}不能重复"
+msgstr "{0} cannot be duplicate"
+
+msgid "{0}的长度不能超过 {1}"
+msgstr "{0} cannot exceed {1} characters"
+
+msgid "{0}的长度不能少于 {1}"
+msgstr "{0} must be at least {1} characters"
+
+msgid "{0}的长度必须在 {1} 到 {2} 之间"
+msgstr "{0} must be between {1} and {2} characters"
+
+msgid "{0}必须在 {1} 到 {2} 之间"
+msgstr "{0} must be between {1} and {2}"
+
+msgid "{0}不能小于 {1}"
+msgstr "{0} cannot be less than {1}"
+
+msgid "{0}不能大于 {1}"
+msgstr "{0} cannot be greater than {1}"
+
+msgid "{0}的格式不符合要求"
+msgstr "{0} has an invalid format"
+
+msgid "{0}的值无效"
+msgstr "{0} is invalid"
+
+msgid "{0}的值 [{1}] 不在选项里"
+msgstr "The value [{1}] of {0} is not one of the options"
+
+msgid "错误"
+msgstr "Error"
+
+msgid "请先完善标红的必填项"
+msgstr "Please complete the required fields marked in red"
+
+msgid "新增第 {0} 行【{1}】不能为空，请输入必填内容！"
+msgstr "New row {0}: {1} is required."
+
+msgid "修改第 {0} 行【{1}】不能为空，请输入必填内容！"
+msgstr "Edited row {0}: {1} is required."
+
+msgid "【{0}】不能为空！"
+msgstr "{0} is required!"
+
+msgid "【{0}】列缺失，请使用下载模板并填写该列！"
+msgstr "Column [{0}] is missing. Please use the downloaded template and fill in this column!"
+
+msgid "上传的 Excel 文件中没有数据行。"
+msgstr "The uploaded Excel file has no data rows."
+
+msgid "导入成功数据【{0}】条，失败数据【{1}】条，已跳过【{2}】条预校验无效行。"
+msgstr "Imported {0} row(s), {1} failed, and skipped {2} row(s) that failed preview."
+
+msgid "导入成功数据【{0}】条，失败数据【{1}】条。"
+msgstr "Imported {0} row(s), {1} failed."
+
+msgid "【{0}】在导入文件中重复（值为 '{1}'）！"
+msgstr "[{0}] is duplicated in the import file (value: '{1}')!"
+
+msgid "无法识别的布尔值: {0}"
+msgstr "Unrecognized boolean value: {0}"
+
+msgid "无法识别的枚举值: {0}"
+msgstr "Unrecognized enum value: {0}"
+
+msgid "{0} {1} 已存在。"
+msgstr "{0} '{1}' already exists."
+
+msgid "{0}，不能新增、修改或删除。"
+msgstr "{0} is system-maintained and cannot be added, modified, or deleted."
+
+msgid "无权限"
+msgstr "Access denied"
+
+msgid "记录不存在或不在你的数据范围内。"
+msgstr "The record does not exist or is outside your data scope."
+
+msgid "服务器处理请求时出错，请联系管理员。"
+msgstr "An error occurred while processing your request. Please contact the administrator."
+
+msgid "页面配置不存在。"
+msgstr "Page configuration does not exist."
+
+msgid "保存数据不能为空。"
+msgstr "Save data cannot be empty."
+
+msgid "失败行号"
+msgstr "Failed Row"
+
+msgid "失败原因"
+msgstr "Failure Reason"
+
+# 外壳与菜单
+msgid "仪表盘"
+msgstr "Dashboard"
+
+msgid "聊天"
+msgstr "Chat"
+
+msgid "站内信"
+msgstr "Inbox"
+
+msgid "系统"
+msgstr "System"
+
+msgid "系统管理"
+msgstr "System Management"
+
+msgid "工厂"
+msgstr "Factory"
+
+msgid "工作流管理"
+msgstr "Workflows"
+
+msgid "报表"
+msgstr "Reports"
+
+msgid "日志"
+msgstr "Logs"
+
+msgid "日志审计"
+msgstr "Logs & Audit"
+
+msgid "安全管理"
+msgstr "Security"
+
+msgid "用户管理"
+msgstr "Users"
+
+msgid "角色管理"
+msgstr "Roles"
+
+msgid "组织管理"
+msgstr "Organizations"
+
+msgid "用户组管理"
+msgstr "User Groups"
+
+msgid "系统菜单"
+msgstr "System Menus"
+
+msgid "模块管理"
+msgstr "Modules"
+
+msgid "插件管理"
+msgstr "Plugins"
+
+msgid "系统设置"
+msgstr "System Settings"
+
+msgid "基础数据"
+msgstr "Master Data"
+
+msgid "管理员"
+msgstr "Admin"
+
+msgid "切换组织"
+msgstr "Switch Organization"
+
+msgid "个人中心"
+msgstr "Profile"
+
+msgid "退出登录"
+msgstr "Sign Out"
+
+msgid "切换语言"
+msgstr "Language"
+
+msgid "搜索结果"
+msgstr "Search Results"
+
+msgid "搜索菜单 (Filter menus)..."
+msgstr "Filter menus..."
+
+msgid "清空搜索"
+msgstr "Clear search"
+
+msgid "暂无菜单项，请到「系统菜单」中配置"
+msgstr "No menu items configured. Please configure them in System Menus."
+
+msgid "未找到与 \"{0}\" 匹配的菜单"
+msgstr "No menu items matching \"{0}\""
+
+msgid "进入页面"
+msgstr "View Page"
+
+msgid "访问控制"
+msgstr "Access Control"
+
+msgid "授权变更审计"
+msgstr "Permission Audit"
+
+msgid "登录日志"
+msgstr "Login Logs"
+
+msgid "页面业务配置"
+msgstr "Page Business Config"
+
+msgid "全部附件"
+msgstr "All Attachments"
+
+msgid "通知通道"
+msgstr "Notification Channels"
+
+msgid "基础设置"
+msgstr "General Settings"
+
+msgid "插件"
+msgstr "Plugins"
+
+msgid "插件列表"
+msgstr "Plugin List"
+
+msgid "插件日志"
+msgstr "Plugin Logs"
+
+msgid "数据模型"
+msgstr "Data Model"
+
+msgid "模型定义"
+msgstr "Model Definitions"
+
+msgid "层级分类"
+msgstr "Taxonomies"
+
+msgid "简体中文"
+msgstr "简体中文"
+
+msgid "English"
+msgstr "English"
+
+msgid "向左滚动标签页"
+msgstr "Scroll Tabs Left"
+
+msgid "向右滚动标签页"
+msgstr "Scroll Tabs Right"
+
+msgid "[已固定] {0}（可拖拽调整顺序）"
+msgstr "[Pinned] {0} (drag to reorder)"
+
+msgid "{0}（可拖拽调整顺序）"
+msgstr "{0} (drag to reorder)"
+
+msgid "展开侧边栏"
+msgstr "Expand Sidebar"
+
+msgid "收起侧边栏"
+msgstr "Collapse Sidebar"
+
+msgid "取消固定标签页"
+msgstr "Unpin Tab"
+
+msgid "固定"
+msgstr "Pinned"
+
+msgid "固定标签页"
+msgstr "Pin Tab"
+
+msgid "关闭标签页"
+msgstr "Close Tab"
+
+msgid "查看已打开的全部标签页"
+msgstr "Open Tabs"
+
+msgid "已打开标签页 ({0})"
+msgstr "Open Tabs ({0})"
+
+msgid "关闭全部非固定标签页"
+msgstr "Close Unpinned Tabs"
+
+msgid "刷新页面"
+msgstr "Refresh"
+
+msgid "关闭当前"
+msgstr "Close"
+
+msgid "关闭右侧标签页"
+msgstr "Close Tabs to the Right"
+
+msgid "关闭其他"
+msgstr "Close Others"
+
+msgid "关闭全部"
+msgstr "Close All"
+
+# Vue 核心组件通用文案
+msgid "-- 全部 --"
+msgstr "-- All --"
+
+msgid "-- 请选择 --"
+msgstr "-- Select --"
+
+msgid "全部"
+msgstr "All"
+
+msgid "至"
+msgstr "to"
+
+msgid "请输入{0}..."
+msgstr "Enter {0}..."
+
+msgid "检索条件"
+msgstr "keyword"
+
+msgid "重置查询"
+msgstr "Reset"
+
+msgid "查看"
+msgstr "View"
+
+msgid "共 {0} 条"
+msgstr "{0} records in total"
+
+msgid "共 {0} 条记录"
+msgstr "{0} records in total"
+
+msgid "数据正在加载中，请稍候..."
+msgstr "Loading data, please wait..."
+
+msgid "暂无数据"
+msgstr "No data"
+
+msgid "加载中..."
+msgstr "Loading..."
+
+msgid "操作"
+msgstr "Actions"
+
+msgid "复制"
+msgstr "Copy"
+
+msgid "文本操作"
+msgstr "Text Actions"
+
+msgid "升序排序 (A → Z)"
+msgstr "Sort Ascending (A → Z)"
+
+msgid "降序排序 (Z → A)"
+msgstr "Sort Descending (Z → A)"
+
+msgid "清除当前列排序"
+msgstr "Clear Sort"
+
+msgid "筛选此列..."
+msgstr "Filter Column..."
+
+msgid "固定在左侧"
+msgstr "Pin Left"
+
+msgid "固定在右侧"
+msgstr "Pin Right"
+
+msgid "取消固定"
+msgstr "Unpin"
+
+msgid "隐藏此列"
+msgstr "Hide Column"
+
+msgid "自定义列设置..."
+msgstr "Column Settings..."
+
+msgid "恢复默认列宽与布局"
+msgstr "Reset Column Layout"
+
+msgid "请先选择要删除的行"
+msgstr "Please select rows to delete"
+
+msgid "确定要删除当前选中的记录吗？"
+msgstr "Are you sure you want to delete the selected record?"
+
+msgid "确定要删除选中的 {0} 条记录吗？"
+msgstr "Are you sure you want to delete the {0} selected records?"
+
+msgid "删除确认"
+msgstr "Confirm Delete"
+
+msgid "暂无修改需要保存"
+msgstr "No changes to save"
+
+msgid "所有修改已保存"
+msgstr "All changes saved"
+
+msgid "保存失败: {0}"
+msgstr "Save failed: {0}"
+
+msgid "保存成功"
+msgstr "Saved successfully"
+
+msgid "操作失败"
+msgstr "Operation failed"
+
+msgid "请按照下载的模板列格式填入数据后再行导入"
+msgstr "Please fill in the data according to the downloaded template format before importing"
+
+msgid "松开鼠标立即开始解析预览"
+msgstr "Release to parse and preview immediately"
+
+msgid "点击选择或直接将 Excel 文件拖拽至此处"
+msgstr "Click to select or drag and drop an Excel file here"
+
+msgid "支持 .xlsx / .xls / .csv 格式，单文件最大支持 50MB"
+msgstr "Supports .xlsx / .xls / .csv formats, up to 50MB per file"
+
+msgid "正在解析文件并进行数据预校验，请稍候..."
+msgstr "Parsing file and validating data, please wait..."
+
+msgid "校验通过: {0} 条"
+msgstr "Valid: {0}"
+
+msgid "校验失败: {0} 条"
+msgstr "Invalid: {0}"
+
+msgid "重新选择"
+msgstr "Reselect"
+
+msgid "行号"
+msgstr "Row"
+
+msgid "校验结果"
+msgstr "Validation Result"
+
+msgid "通过"
+msgstr "Valid"
+
+msgid "失败"
+msgstr "Invalid"
+
+msgid "第 {0} 行"
+msgstr "Row {0}"
+
+msgid "第{0}行："
+msgstr "Row {0}: "
+
+msgid "导出失败数据 ({0})"
+msgstr "Export failed rows ({0})"
+
+msgid "{0}条/页"
+msgstr "{0} / page"
+
+msgid "数据导入处理完成"
+msgstr "Import finished"
+
+msgid "成功导入 {0} 条"
+msgstr "Imported {0}"
+
+msgid "失败 {0} 条"
+msgstr "{0} failed"
+
+msgid "导出导入失败数据 Excel"
+msgstr "Export failed rows"
+
+msgid "文件中未检测到有效数据行（仅包含表头）。请在下载的模板中填入数据后再行导入。"
+msgstr "No data rows were found (header only). Fill in the downloaded template and import again."
+
+msgid "下载模板失败"
+msgstr "Failed to download the template"
+
+msgid "下载模板失败: {0}"
+msgstr "Failed to download the template: {0}"
+
+msgid "解析文件失败"
+msgstr "Failed to parse the file"
+
+msgid "解析文件异常: {0}"
+msgstr "Failed to parse the file: {0}"
+
+msgid "校验失败"
+msgstr "Invalid"
+
+msgid "导入入库失败"
+msgstr "Import failed"
+
+msgid "导入失败"
+msgstr "Import failed"
+
+msgid "导入入库失败: {0}"
+msgstr "Import failed: {0}"
+
+msgid "没有失败数据可供导出"
+msgstr "There are no failed rows to export"
+
+msgid "导出失败数据失败"
+msgstr "Failed to export the failed rows"
+
+msgid "导出失败数据异常: {0}"
+msgstr "Failed to export the failed rows: {0}"
+
+msgid "校验通过"
+msgstr "Valid"
+
+msgid "正在导入入库..."
+msgstr "Importing..."
+
+msgid "完成"
+msgstr "Done"
+
+msgid "下一步"
+msgstr "Next"
+
+msgid "导入完成 · {0}"
+msgstr "Import Completed · {0}"
+
+msgid "数据预校验预览 · {0}"
+msgstr "Import Preview · {0}"
+
+msgid "批量导入数据 · {0}"
+msgstr "Batch Import · {0}"
+
+msgid "确认导入"
+msgstr "Confirm Import"
+
+# 基础设置 (General Settings / SystemSettingsPage)
+msgid "正在加载系统基础设置…"
+msgstr "Loading general settings…"
+
+msgid "需要「查看系统设置」权限方可访问此页面。"
+msgstr "Requires \"View System Settings\" permission to access this page."
+
+msgid "管理企业名称、系统标识与全局默认语言时区"
+msgstr "Manage enterprise name, system identity, and default language & time zone"
+
+msgid "重置更改"
+msgstr "Reset Changes"
+
+msgid "保存中..."
+msgstr "Saving..."
+
+msgid "保存设置"
+msgstr "Save Settings"
+
+msgid "企业与品牌标识"
+msgstr "Enterprise & Brand Identity"
+
+msgid "公司 / 单位全称"
+msgstr "Company / Organization Legal Name"
+
+msgid "请输入公司或企业法定全称"
+msgstr "Enter legal company or organization name"
+
+msgid "系统全称"
+msgstr "System Full Name"
+
+msgid "系统简称"
+msgstr "System Short Name"
+
+msgid "语言与区域时区"
+msgstr "Language & Time Zone"
+
+msgid "默认界面语言"
+msgstr "Default UI Language"
+
+msgid "访客未登录或新注册用户默认加载的界面语言"
+msgstr "Default interface language loaded for unauthenticated visitors or newly registered users"
+
+msgid "日期时间显示格式"
+msgstr "Date & Time Format"
+
+msgid "表格列、工单追溯、看板及审计日志的模板"
+msgstr "Display format for table columns, work order traceability, dashboards, and audit logs"
+
+msgid "业务基准时区"
+msgstr "Business Base Time Zone"
+
+msgid "车间生产、批次溯源与调度计算的基准时钟"
+msgstr "Reference clock for shop-floor production, batch traceability, and scheduling calculations"
+
+msgid "已重置所有更改"
+msgstr "All changes have been reset"
+
+msgid "基础设置已成功保存"
+msgstr "General settings saved successfully"
+
+# 通知通道与站内信 (Notifications & Inbox)
+msgid "统一管控邮件、企微、钉钉、飞书和短信的发送线路"
+msgstr "Centrally manage delivery channels for Email, WeCom, DingTalk, Feishu, and SMS"
+
+msgid "通道健康度"
+msgstr "Channel Health"
+
+msgid "{0} 个已就绪"
+msgstr "{0} Ready"
+
+msgid "{0} 个未配置"
+msgstr "{0} Unconfigured"
+
+msgid "保存后立即用于后续发送，不用重启。环境变量仍优先于本页。密钥留空表示保持原值，不会回显明文。"
+msgstr "Takes effect immediately after saving without restart. Environment variables take precedence. Leave secrets blank to keep existing values."
+
+msgid "正在加载…"
+msgstr "Loading…"
+
+msgid "需要管理员或「配置通道」权限。"
+msgstr "Requires administrator or \"Configure Channels\" permission."
+
+msgid "SMTP 邮件通道"
+msgstr "SMTP Email Channel"
+
+msgid "向员工邮箱及客户发送质检报告与流程审批单"
+msgstr "Send inspection reports and workflow approval notices to employee and customer emails"
+
+msgid "SMTP 主机"
+msgstr "SMTP Host"
+
+msgid "端口"
+msgstr "Port"
+
+msgid "用户名"
+msgstr "Username"
+
+msgid "发件账号"
+msgstr "Sender account"
+
+msgid "发件人"
+msgstr "From Address"
+
+msgid "发件人显示名"
+msgstr "Sender Display Name"
+
+msgid "显示名称"
+msgstr "Display Name"
+
+msgid "密码"
+msgstr "Password"
+
+msgid "留空保持原值"
+msgstr "Leave blank to keep existing"
+
+msgid "留空保持原值，不会回显明文。"
+msgstr "Leave blank to keep existing value; plaintext is never echoed."
+
+msgid "启用 SSL / TLS"
+msgstr "Enable SSL / TLS"
+
+msgid "清除密码"
+msgstr "Clear Password"
+
+msgid "企微通道"
+msgstr "WeCom Channel"
+
+msgid "群机器人广播，或用企业应用按人发送"
+msgstr "Broadcast via group webhook bot or send to individuals via enterprise app"
+
+msgid "群机器人"
+msgstr "Group Bot"
+
+msgid "群机器人 Webhook"
+msgstr "Group Bot Webhook"
+
+msgid "有 Webhook 时优先走群机器人。"
+msgstr "Uses group bot first when Webhook is configured."
+
+msgid "清除密钥"
+msgstr "Clear Secret"
+
+msgid "应用消息"
+msgstr "App Message"
+
+msgid "企业 CorpId"
+msgstr "Enterprise CorpId"
+
+msgid "应用 AgentId"
+msgstr "App AgentId"
+
+msgid "应用消息按人发送。两套密钥不混用。"
+msgstr "App messages are sent per user. The two secret sets are independent."
+
+msgid "钉钉通道"
+msgstr "DingTalk Channel"
+
+msgid "向钉钉群发送工单和报警"
+msgstr "Send work orders and alerts to DingTalk groups"
+
+msgid "机器人连接"
+msgstr "Bot Connection"
+
+msgid "机器人 Webhook"
+msgstr "Bot Webhook"
+
+msgid "向钉钉群发送工单和报警。"
+msgstr "Send work orders and alerts to DingTalk groups."
+
+msgid "签名凭据"
+msgstr "Signing Credentials"
+
+msgid "加签 Secret"
+msgstr "Signing Secret"
+
+msgid "飞书通道"
+msgstr "Feishu Channel"
+
+msgid "向飞书群发送通知"
+msgstr "Send notifications to Feishu groups"
+
+msgid "向飞书群发送通知。"
+msgstr "Send notifications to Feishu groups."
+
+msgid "签名 Secret"
+msgstr "Signing Secret"
+
+msgid "短信通道"
+msgstr "SMS Channel"
+
+msgid "当前只发送阿里云短信"
+msgstr "Currently supports Alibaba Cloud SMS"
+
+msgid "服务连接"
+msgstr "Service Connection"
+
+msgid "访问凭据"
+msgstr "Access Credentials"
+
+msgid "只发送阿里云短信。"
+msgstr "Supports Alibaba Cloud SMS."
+
+msgid "短信模板"
+msgstr "SMS Template"
+
+msgid "短信签名"
+msgstr "SMS Sign Name"
+
+msgid "签名名称"
+msgstr "Sign name"
+
+msgid "模板 Code"
+msgstr "Template Code"
+
+msgid "已就绪"
+msgstr "Ready"
+
+msgid "未配置"
+msgstr "Unconfigured"
+
+msgid "收起"
+msgstr "Collapse"
+
+msgid "展开"
+msgstr "Expand"
+
+msgid "已加密"
+msgstr "Encrypted"
+
+msgid "更改"
+msgstr "Change"
+
+msgid "测试连通性"
+msgstr "Test Connectivity"
+
+msgid "保存本通道"
+msgstr "Save Channel"
+
+msgid "收件箱"
+msgstr "Inbox"
+
+msgid "{0} 条未读"
+msgstr "{0} unread"
+
+msgid "写信"
+msgstr "Compose"
+
+msgid "全部标为已读"
+msgstr "Mark All as Read"
+
+msgid "需要管理员或「查看站内信」权限。"
+msgstr "Requires administrator or \"View Inbox\" permission."
+
+msgid "无法识别当前用户。"
+msgstr "Unable to identify current user."
+
+msgid "文件夹"
+msgstr "Folders"
+
+msgid "全部消息"
+msgstr "All Messages"
+
+msgid "未读通知"
+msgstr "Unread"
+
+msgid "工作流待办"
+msgstr "Workflow Tasks"
+
+msgid "重点单据"
+msgstr "Starred"
+
+msgid "已归档"
+msgstr "Archived"
+
+msgid "搜索单据号、标题或内容…"
+msgstr "Search document no., title, or content…"
+
+msgid "没有站内信"
+msgstr "No messages"
+
+msgid "当前分类下暂无消息"
+msgstr "No messages in this folder"
+
+msgid "取消重点"
+msgstr "Unstar"
+
+msgid "设为重点"
+msgstr "Star"
+
+msgid "已设重点"
+msgstr "Starred"
+
+msgid "取消归档"
+msgstr "Unarchive"
+
+msgid "移出归档"
+msgstr "Unarchive"
+
+msgid "归档"
+msgstr "Archive"
+
+msgid "选择一封站内信阅读"
+msgstr "Select a message to read"
+
+msgid "在列表中选择通知可在右侧查看详情与流转审批动作"
+msgstr "Select a notification from the list to view details and approval actions"
+
+msgid "未读"
+msgstr "Unread"
+
+msgid "已读"
+msgstr "Read"
+
+msgid "标为已读"
+msgstr "Mark as Read"
+
+msgid "跳转单据详情"
+msgstr "Open Document"
+
+msgid "发件来源："
+msgstr "From: "
+
+msgid "关联单号："
+msgstr "Reference: "
+
+msgid "时间："
+msgstr "Time: "
+
+msgid "附件"
+msgstr "Attachments"
+
+msgid "下载"
+msgstr "Download"
+
+msgid "快捷审批流转"
+msgstr "Quick Approval"
+
+msgid "支持直接在此完成签署，无需跳出页面查找单据。"
+msgstr "Approve or reject directly here without leaving the inbox."
+
+msgid "同意签署 (Approve)"
+msgstr "Approve"
+
+msgid "驳回修改 (Reject)"
+msgstr "Reject"
+
+msgid "收件人"
+msgstr "Recipients"
+
+msgid "输入姓名、账号或用户组，可多选"
+msgstr "Search by name, account, or user group (multiple allowed)"
+
+msgid "用户组会展开成全部启用成员；同一个人只收一封。"
+msgstr "User groups expand to all active members; each user receives only one copy."
+
+msgid "标题"
+msgstr "Subject"
+
+msgid "必填，不超过 200 字"
+msgstr "Required, up to 200 characters"
+
+msgid "正文"
+msgstr "Body"
+
+msgid "纯文本，收件人在站内信里原样看到"
+msgstr "Plain text displayed as-is in the recipient's inbox"
+
+# AI 助手 (AI Assistant)
+msgid "对话记录"
+msgstr "Conversations"
+
+msgid "收起侧栏"
+msgstr "Collapse sidebar"
+
+msgid "展开侧栏"
+msgstr "Expand sidebar"
+
+msgid "新建对话"
+msgstr "New Chat"
+
+msgid "新对话"
+msgstr "New Chat"
+
+msgid "暂无历史对话"
+msgstr "No conversation history"
+
+msgid "重命名"
+msgstr "Rename"
+
+msgid "删除对话"
+msgstr "Delete conversation"
+
+msgid "AI 助手"
+msgstr "AI Assistant"
+
+msgid "双击修改名称"
+msgstr "Double-click to rename"
+
+msgid "智能业务助手"
+msgstr "Intelligent Business Assistant"
+
+msgid "支持根据权限查询业务单据与统计数据，可点击快捷指令或在下方直接提问。"
+msgstr "Query business documents and statistics within your permissions. Click a quick prompt or ask below."
+
+msgid "业务助手"
+msgstr "Assistant"
+
+msgid "我"
+msgstr "Me"
+
+msgid "正在思考…"
+msgstr "Thinking…"
+
+msgid "输入业务问题，Enter 发送，Shift+Enter 换行"
+msgstr "Ask a business question (Enter to send, Shift+Enter for new line)"
+
+msgid "点击切换模型"
+msgstr "Switch model"
+
+msgid "厂商"
+msgstr "Provider"
+
+msgid "模型"
+msgstr "Model"
+
+msgid "暂无可用模型"
+msgstr "No models available"
+
+msgid "生成中"
+msgstr "Generating"
+
+msgid "发送"
+msgstr "Send"
+
+msgid "AI 生成内容仅供参考，请核对重要业务单据与信息"
+msgstr "AI-generated content is for reference only. Please verify critical business documents and data."
+
+msgid "今天"
+msgstr "Today"
+
+msgid "近 7 天"
+msgstr "Last 7 Days"
+
+msgid "近 30 天"
+msgstr "Last 30 Days"
+
+msgid "更早"
+msgstr "Older"
+
+# 模型定义 (ContentTypes)
+msgid "模型目录"
+msgstr "Model Directory"
+
+msgid "新增分组"
+msgstr "Add Group"
+
+msgid "删除分组"
+msgstr "Delete Group"
+
+msgid "全部数据模型"
+msgstr "All Data Models"
+
+msgid "目录包含 {0} 个模型"
+msgstr "{0} models in folder"
+
+msgid "共 {0} 个模型"
+msgstr "{0} models in total"
+
+msgid "归属：{0}"
+msgstr "Category: {0}"
+
+msgid "(根目录)"
+msgstr "(Root)"
+
+msgid "字段定义"
+msgstr "Field Definitions"
+
+msgid "模型编码"
+msgstr "Model Code"
+
+msgid "所属目录"
+msgstr "Folder"
+
+msgid "字段数"
+msgstr "Fields"
+
+msgid "允许新建"
+msgstr "Creatable"
+
+msgid "出现在列表"
+msgstr "Listable"
+
+msgid "说明"
+msgstr "Description"
+
+msgid "字段编码"
+msgstr "Field Code"
+
+msgid "字段类型"
+msgstr "Field Type"
+
+msgid "必填"
+msgstr "Required"
+
+msgid "默认值"
+msgstr "Default Value"
+
+msgid "所属组件"
+msgstr "Component"
+
+msgid "设置字段"
+msgstr "Configure Field"
+
+msgid "未分组"
+msgstr "Ungrouped"
+
+msgid "系统参数"
+msgstr "System Parameters"
+
+# 仪表盘与插件管理 (Dashboard & Plugin Manager)
+msgid "ACL 治理总览"
+msgstr "ACL Governance Overview"
+
+msgid "系统运行概览"
+msgstr "System Runtime Overview"
+
+msgid "微内核与业务插件运行状态、前置依赖及业务工作台快捷导航"
+msgstr "Microkernel and business plugin runtime status, dependencies, and workbench shortcuts"
+
+msgid "管理插件"
+msgstr "Manage Plugins"
+
+msgid "运行中插件 (Active)"
+msgstr "Active Plugins"
+
+msgid "已装载模块总数"
+msgstr "Total Loaded Modules"
+
+msgid "已暴露 API 端点"
+msgstr "Exposed API Endpoints"
+
+msgid "系统当前时间"
+msgstr "Current System Time"
+
+msgid "已激活业务模块工作台"
+msgstr "Active Business Module Workbench"
+
+msgid "提示"
+msgstr "Notice"
+
+msgid "暂无运行中的业务插件，请前往插件管理中心上传或启用插件。"
+msgstr "No active business plugins. Please go to Plugin Management Center to upload or enable plugins."
+
+msgid "运行中"
+msgstr "Active"
+
+msgid "暂无详细描述信息。"
+msgstr "No detailed description available."
+
+msgid "前置依赖: {0}"
+msgstr "Dependency: {0}"
+
+msgid "进入业务工作台"
+msgstr "Open Workbench"
+
+msgid "查看模块配置"
+msgstr "View Module Config"
+
+msgid "插件生态治理中心"
+msgstr "Plugin Ecosystem Center"
+
+msgid "统一管理模块生命周期、历史版本回滚与热挂载运行"
+msgstr "Manage module lifecycle, version rollbacks, and hot-reload execution"
+
+msgid "正在校验权限…"
+msgstr "Verifying permissions…"
+
+msgid "无权访问插件管理：仅系统管理员可以启停、回滚插件。"
+msgstr "Access denied: Only system administrators can enable, disable, or roll back plugins."
+
+msgid "插件安装已关闭"
+msgstr "Plugin Upload Disabled"
+
+msgid "上传入口已关闭"
+msgstr "Upload Disabled"
+
+msgid "上传入口已关闭，插件仅通过受控发布流程部署"
+msgstr "Direct upload is disabled; plugins are deployed only via controlled release pipelines"
+
+msgid "操作结果"
+msgstr "Operation Result"
+
+msgid "全部已载入插件"
+msgstr "All Loaded Plugins"
+
+msgid "运行中 (Active)"
+msgstr "Active"
+
+msgid "已停用 / 异常"
+msgstr "Disabled / Faulted"
+
+msgid "打开插件日志"
+msgstr "Open Plugin Logs"
+
+msgid "切换记录"
+msgstr "Switch Records"
+
+msgid "最近一次切换"
+msgstr "Latest Switch"
+
+msgid "每次上传、停用、启用、回滚或文件变更都会整体重载一次；对照 DLL 文件版本即可确认是否替换成功。"
+msgstr "Each upload, disable, enable, rollback, or file change triggers a full generation reload; check DLL file versions to verify replacement."
+
+msgid "共 {0} 次"
+msgstr "{0} in total"
+
+msgid "查看全部插件记录"
+msgstr "View All Switch Logs"
+
+msgid "已安装插件清单"
+msgstr "Installed Plugins"
+
+msgid "(共 {0} 个模块)"
+msgstr "({0} modules)"
+
+msgid "按插件名称 / Id / 描述搜索..."
+msgstr "Search by plugin name, ID, or description..."
+
+msgid "全部状态"
+msgstr "All Status"
+
+msgid "仅启用"
+msgstr "Active Only"
+
+msgid "仅停用"
+msgstr "Disabled Only"
+
+msgid "刷新列表数据"
+msgstr "Refresh list"
+
+msgid "未找到符合条件的插件模块"
+msgstr "No matching plugin modules found"
+
+msgid "插件 Id（目录名 / 依赖声明用的名字）"
+msgstr "Plugin ID (directory name / dependency identifier)"
+
+msgid "已停用"
+msgstr "Disabled"
+
+msgid "程序集未加载；服务、接口、后台任务、菜单均不可用。重启后仍为停用。"
+msgstr "Assembly not loaded; services, APIs, background jobs, and menus are unavailable. Remains disabled across restarts."
+
+msgid "故障"
+msgstr "Faulted"
+
+msgid "核心"
+msgstr "Core"
+
+msgid "核心插件：宿主离了它跑不起来，不允许停用；上传新版本照常热替换"
+msgstr "Core plugin required by the host; cannot be disabled, hot-reload still supported"
+
+msgid "核心依赖"
+msgstr "Core Dependency"
+
+msgid "不允许停用；上传新版本照常热替换"
+msgstr "Cannot be disabled; hot-reload still supported"
+
+msgid "不能停用"
+msgstr "cannot be disabled"
+
+msgid "点击停用"
+msgstr "Click to disable"
+
+msgid "点击启用"
+msgstr "Click to enable"
+
+msgid "点击查看已注册的 API 路由清单"
+msgstr "Click to view registered API routes"
+
+msgid "接口 ({0})"
+msgstr "APIs ({0})"
+
+msgid "前置依赖模块: {0}"
+msgstr "Dependency: {0}"
+
+msgid "文件"
+msgstr "File"
+
+msgid "界面"
+msgstr "UI"
+
+msgid "历史 ({0})"
+msgstr "History ({0})"
+
+msgid "已探测 API 路由清单:"
+msgstr "Discovered API Routes:"
+
+msgid "共 {0} 个"
+msgstr "{0} in total"
+
+msgid "历史备份快照:"
+msgstr "Archived Snapshots:"
+
+msgid "无历史归档快照"
+msgstr "No archived snapshots"
+
+msgid "回滚"
+msgstr "Rollback"
+
+msgid "插件记录"
+msgstr "Plugin Switch Logs"
+
+msgid "无权访问插件记录：仅系统管理员可以查看。"
+msgstr "Access denied: Only system administrators can view plugin switch logs."
+
+msgid "每次上传、停用、启用、回滚或文件变更都会整体重载一次；这里记录每次重载前后各插件 DLL 文件版本的变化，对照文件版本即可确认是否替换成功。"
+msgstr "Each upload, disable, enable, rollback, or file change triggers a full reload; this page records DLL version changes across generations."
+
+msgid "尚无切换记录。"
+msgstr "No switch records yet."
+
+msgid "开始 {0}"
+msgstr "Started {0}"
+
+msgid "触发原因"
+msgstr "Trigger"
+
+msgid "启动"
+msgstr "Startup"
+
+msgid "耗时 {0}s"
+msgstr "{0}s"
+
+msgid "没有任何插件的文件 Hash 发生变化"
+msgstr "No plugin file hashes changed"
+
+msgid "首次载入 {0} 个插件"
+msgstr "Initial load of {0} plugins"
+
+msgid "无插件变化"
+msgstr "No plugin changes"
+
+msgid "版本号未变，文件已换"
+msgstr "Same version, new file"
+
+msgid "其余 {0} 个未变"
+msgstr "{0} others unchanged"
+
+msgid "更新"
+msgstr "Updated"
+
+msgid "移除"
+msgstr "Removed"
+
+msgid "未变"
+msgstr "Unchanged"
+
+msgid "已停用：程序集未加载，服务、接口、后台任务、菜单均不可用；重启后仍停用"
+msgstr "Disabled: assembly not loaded; services, APIs, background jobs, and menus are unavailable"
+
+msgid "加载失败"
+msgstr "Load failed"
+
+msgid "加载失败，继续使用原来的插件"
+msgstr "Load failed; still using the previous plugins"
+
+msgid "正在使用"
+msgstr "In use"
+
+msgid "等待下线"
+msgstr "Waiting to go offline"
+
+msgid "正在下线，还有 {0} 个请求在处理"
+msgstr "Going offline ({0} requests still running)"
+
+msgid "{0} 已下线（有请求超过等待时间，让它们用旧插件继续做完）"
+msgstr "Offline since {0} (some requests ran past the wait limit and finish on the old plugins)"
+
+msgid "{0} 已下线"
+msgstr "Offline since {0}"
+
+# 各业务插件名称、描述与菜单资源名 (Plugin Manifests & AppResources)
+msgid "系统基础支撑"
+msgstr "System Foundation"
+
+msgid "全局编码规则、计量单位、元数据中心、审计上下文与系统级基础服务"
+msgstr "Global numbering rules, units of measure, metadata engine, audit context, and system foundation services"
+
+msgid "用户中心"
+msgstr "User Center"
+
+msgid "系统用户管理、身份认证、密码加密与会话状态维护"
+msgstr "System user management, authentication, password hashing, and session state management"
+
+msgid "基于角色的访问控制"
+msgstr "Role-Based Access Control"
+
+msgid "访问控制、权限策略、角色授权、用户角色分配与权限快照"
+msgstr "Access control, permission policies, role authorization, user role assignments, and permission snapshots"
+
+msgid "AD 域登录"
+msgstr "Active Directory Sign-In"
+
+msgid "用 AD 域账号登录（LDAPS 简单绑定，账号须先在用户上绑定）"
+msgstr "Sign in with Active Directory (LDAPS simple bind; AD account must be linked to a system user)"
+
+msgid "动态菜单与导航"
+msgstr "Dynamic Menus & Navigation"
+
+msgid "多端侧栏导航、菜单树结构定义与权限过滤渲染"
+msgstr "Multi-client sidebar navigation, menu tree definition, and permission-filtered rendering"
+
+msgid "模块管理中心"
+msgstr "Module Management Center"
+
+msgid "动态插件加载、模块扫描识别与权限目录装配"
+msgstr "Dynamic plugin loading, module discovery scanning, and permission catalog assembly"
+
+msgid "AI助手"
+msgstr "AI Assistant"
+
+msgid "大模型对话助手：按用户权限暴露跨插件工具、保留会话历史"
+msgstr "LLM conversational assistant: exposes cross-plugin tools based on user permissions and preserves chat history"
+
+msgid "物料主数据"
+msgstr "Material Master Data"
+
+msgid "物料与分类主数据，供 MES / QMS / WMS 共用引用"
+msgstr "Material and category master data shared across MES, QMS, and WMS"
+
+msgid "供应商主数据"
+msgstr "Supplier Master Data"
+
+msgid "供应商、地址与供应物料关系，供采购 / QMS / WMS 共用引用"
+msgstr "Suppliers, addresses, and supplied materials shared across Purchasing, QMS, and WMS"
+
+msgid "地址管理模块"
+msgstr "Address Management"
+
+msgid "全国行政区划、标准地址库与业务送达地址维护"
+msgstr "Administrative regions, standard address directory, and delivery address maintenance"
+
+msgid "产品管理模块"
+msgstr "Product Management"
+
+msgid "产成品主数据定义、型号规格与BOM结构管理"
+msgstr "Finished product master data, specifications, and BOM structure management"
+
+msgid "客户主数据"
+msgstr "Customer Master Data"
+
+msgid "客户与地址主数据，供销售 / OQC / WMS 共用引用"
+msgstr "Customer and address master data shared across Sales, OQC, and WMS"
+
+msgid "工作流引擎模块"
+msgstr "Workflow Engine"
+
+msgid "通用工作流编排引擎，支持审批流、工艺路线、单据流转与状态机"
+msgstr "General workflow orchestration engine for approvals, routings, document flows, and state machines"
+
+msgid "化学实验室"
+msgstr "Chemical Lab"
+
+msgid "NPC 化学分析实验室、送样登记、分析频率与药品库存管理"
+msgstr "NPC chemical analysis lab, sample registration, analysis frequency, and reagent inventory management"
+
+msgid "工厂建模与工艺建模：工作中心、工站、工序"
+msgstr "Factory and process modeling: work centers, stations, and operations"
+
+msgid "仓储库存资料"
+msgstr "WMS Inventory Profile"
+
+msgid "物料页库存资料页签"
+msgstr "Inventory profile tab on the Material page"
+
+msgid "仓储发运模块"
+msgstr "WMS Shipment"
+
+msgid "发运单管理与 PageConfig 业务试点（先上架后发货校验 / 动态单号）"
+msgstr "Shipment order management and PageConfig business rules (putaway-before-ship validation & dynamic numbering)"
+
+msgid "通知"
+msgstr "Notifications"
+
+msgid "多通道通知：邮件、企微、钉钉、飞书、短信与 Outbox 异步发送"
+msgstr "Multi-channel notifications: Email, WeCom, DingTalk, Feishu, SMS, and transactional outbox delivery"
+
+msgid "质量管理"
+msgstr "Quality Management"
+
+# AppResources 业务模块页面名兜底
+msgid "工作中心"
+msgstr "Work Centers"
+
+msgid "工站"
+msgstr "Stations"
+
+msgid "工序"
+msgstr "Operations"
+
+msgid "切换工站工序"
+msgstr "Switch Station & Operation"
+
+msgid "编码规则"
+msgstr "Numbering Rules"
+
+msgid "计量单位"
+msgstr "Units of Measure"
+
+msgid "模型数据"
+msgstr "Model Data"
+
+msgid "层级节点"
+msgstr "Taxonomy Nodes"
+
+msgid "系统角色管理"
+msgstr "System Roles"
+
+msgid "发运单"
+msgstr "Shipment Orders"
+
+msgid "客户"
+msgstr "Customers"
+
+msgid "供应商"
+msgstr "Suppliers"
+
+msgid "工作流定义"
+msgstr "Workflow Definitions"
+
+msgid "流程设计器"
+msgstr "Workflow Designer"
+
+msgid "运行日志"
+msgstr "Execution Logs"
+
+msgid "流程变量"
+msgstr "Workflow Variables"
+
+msgid "运行跟踪"
+msgstr "Execution Trace"
+
+msgid "物料"
+msgstr "Materials"
+
+msgid "物料分类"
+msgstr "Material Categories"
+
+msgid "物料属性定义"
+msgstr "Material Attributes"
+
+msgid "产品管理"
+msgstr "Products"
+
+msgid "地址管理"
+msgstr "Addresses"
+
+msgid "行政区划"
+msgstr "Administrative Regions"
+
+msgid "化学实验送样登记"
+msgstr "Sample Registration"
+
+msgid "化学项目维护"
+msgstr "Chemical Items"
+
+msgid "化学缸槽代码"
+msgstr "Bath & Tank Codes"
+
+msgid "分析项目"
+msgstr "Analysis Items"
+
+msgid "化学分析频率"
+msgstr "Analysis Frequency"
+
+msgid "药品管理"
+msgstr "Reagent Management"
+
+msgid "药品有效期"
+msgstr "Reagent Shelf Life"
+
+msgid "化学工序关系"
+msgstr "Chemical Operation Mapping"
+
+msgid "模块定义"
+msgstr "Module Definitions"
+
+msgid "页面视图管理"
+msgstr "Page Views"
+
+msgid "操作按钮管理"
+msgstr "Action Buttons"
+
+msgid "菜单配置中心"
+msgstr "Menu Configuration Center"
+
+msgid "Shell 未注册 {0}。Core.Foundation 已在运行，但没有登记这个服务。"
+msgstr "{0} is not registered. Core.Foundation is running, but it does not provide this service."
+
+msgid "核心基础插件未加载（Core.Foundation），无法解析 {0}。{1}"
+msgstr "Core.Foundation is not loaded, so {0} cannot be resolved. {1}"
+
+msgid "Core.Foundation 已停用。"
+msgstr "Core.Foundation is disabled."
+
+msgid "plugins 下没有 Core.Foundation 目录（{0}）。"
+msgstr "The plugins folder has no Core.Foundation directory ({0})."
+
+msgid "当前加载的插件里没有 Core.Foundation。这些插件加载失败：{0}"
+msgstr "Core.Foundation is not among the plugins currently loaded. These plugins failed to load: {0}"
+
+msgid "当前加载的插件里没有正在运行的 Core.Foundation。"
+msgstr "Core.Foundation is not running among the plugins currently loaded."
+
+msgid "插件还没有加载成功。最近一次失败：{0}"
+msgstr "Plugins did not load successfully. The latest failure: {0}"
+
+msgid "插件还没有加载成功。最近一次失败（{0}）：{1}"
+msgstr "Plugins did not load successfully. The latest failure ({0}): {1}"
+
+msgid "插件还没有加载完成。"
+msgstr "Plugins have not finished loading."
+

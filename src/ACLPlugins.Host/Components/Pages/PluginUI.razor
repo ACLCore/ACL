@@ -1,0 +1,65 @@
+@page "/ui/{PluginId}"
+@using ACLPlugins.Core.Hosting
+@inject ACLPlugins.Runtime.Services.PluginManager PluginManager
+@inject IJSRuntime JSRuntime
+@implements IAsyncDisposable
+
+<div style="height: 100%; display: flex; flex-direction: column; padding: 0;">
+    @if (pluginInfo == null || !pluginInfo.IsEnabled)
+    {
+        <div style="padding: 16px;">
+            <FluentMessageBar Intent="MessageBarIntent.Error">插件 [@PluginId] 未找到或已停用。</FluentMessageBar>
+        </div>
+    }
+    else
+    {
+        var ms = pluginInfo.Startup as ACLPlugins.Core.ModuleStartup;
+        var vueScript = ms?.GetExternalUIFilePath();
+        @if (!string.IsNullOrEmpty(vueScript))
+        {
+            <div id="@($"vue-app-{PluginId}")" style="flex: 1; display: flex; flex-direction: column; min-height: 0; overflow: hidden;"></div>
+        }
+        else
+        {
+            <div class="acl-alert-warning" style="margin: 16px;">该插件未配置独立 UI 界面。</div>
+        }
+    }
+</div>
+
+@code {
+    [Parameter]
+    public string PluginId { get; set; } = "";
+
+    private ACLPlugins.Runtime.Services.PluginInfo? pluginInfo;
+    private VueMountSession? _session;
+
+    protected override void OnInitialized()
+    {
+        _session = new VueMountSession(JSRuntime);
+    }
+
+    protected override void OnParametersSet()
+    {
+        pluginInfo = PluginManager.GetActivePlugins().FirstOrDefault(p => p.Id == PluginId || p.Manifest.Name == PluginId || p.Manifest.Id == PluginId);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_session == null || pluginInfo == null || !pluginInfo.IsEnabled)
+            return;
+
+        var ms = pluginInfo.Startup as ACLPlugins.Core.ModuleStartup;
+        var vueScript = ms?.GetExternalUIFilePath();
+        if (string.IsNullOrEmpty(vueScript))
+            return;
+
+        var containerId = $"vue-app-{PluginId}";
+        await _session.ApplyAsync(new VueMountRequest(containerId, vueScript, containerId, null));
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_session != null)
+            await _session.DisposeAsync();
+    }
+}

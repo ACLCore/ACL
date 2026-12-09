@@ -1,0 +1,13 @@
+// 由 Microsoft.CodeAnalysis.BannedApiAnalyzers 读取（Directory.Build.props 接入，.editorconfig 设为错误）。
+// SqlSugar 的 In(列表/数组) 生成单个 IN，Oracle 超过 1000 项报 ORA-01795；表达式 Contains 会按方言分组，见 SqlSugarInListBehaviorTests。
+// 已知缺口：单主键 .In(id) 与 .In(数组) 走同一个 params 重载，无法只禁后者。
+M:SqlSugar.ISugarQueryable`1.In``1(System.Collections.Generic.List{``0});Oracle 单个 IN 超 1000 项报错，SqlSugar 不拆。用 Where(x => list.Contains(x.Prop)) 或 SqlInList
+M:SqlSugar.ISugarQueryable`1.In``1(System.String,``0[]);Oracle 单个 IN 超 1000 项报错，SqlSugar 不拆。用 Where(x => list.Contains(x.Prop)) 或 SqlInList
+M:SqlSugar.ISugarQueryable`1.In``1(System.String,System.Collections.Generic.List{``0});Oracle 单个 IN 超 1000 项报错，SqlSugar 不拆。用 Where(x => list.Contains(x.Prop)) 或 SqlInList
+M:SqlSugar.ISugarQueryable`1.In``1(System.Linq.Expressions.Expression{System.Func{`0,System.Object}},``0[]);Oracle 单个 IN 超 1000 项报错，SqlSugar 不拆。用 Where(x => list.Contains(x.Prop)) 或 SqlInList
+M:SqlSugar.ISugarQueryable`1.In``1(System.Linq.Expressions.Expression{System.Func{`0,System.Object}},System.Collections.Generic.List{``0});Oracle 单个 IN 超 1000 项报错，SqlSugar 不拆。用 Where(x => list.Contains(x.Prop)) 或 SqlInList
+M:SqlSugar.IDeleteable`1.In``1(``0[]);Oracle 单个 IN 超 1000 项报错，SqlSugar 不拆。用 Where(x => list.Contains(x.Id))
+M:SqlSugar.IDeleteable`1.In``1(System.Collections.Generic.List{``0});Oracle 单个 IN 超 1000 项报错，SqlSugar 不拆。用 Where(x => list.Contains(x.Id))
+M:SqlSugar.IDeleteable`1.In``1(System.String,System.Collections.Generic.List{``0});Oracle 单个 IN 超 1000 项报错，SqlSugar 不拆。用 Where(x => list.Contains(x.Id))
+M:SqlSugar.IDeleteable`1.In``1(System.Linq.Expressions.Expression{System.Func{`0,System.Object}},``0[]);Oracle 单个 IN 超 1000 项报错，SqlSugar 不拆。用 Where(x => list.Contains(x.Id))
+M:SqlSugar.IDeleteable`1.In``1(System.Linq.Expressions.Expression{System.Func{`0,System.Object}},System.Collections.Generic.List{``0});Oracle 单个 IN 超 1000 项报错，SqlSugar 不拆。用 Where(x => list.Contains(x.Id))

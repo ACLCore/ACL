@@ -1,0 +1,41 @@
+@inject IJSRuntime JSRuntime
+
+<div style="height: 100%; display: flex; flex-direction: column; overflow: hidden; padding: 8px;">
+    <div id="@containerId" style="flex: 1; height: 100%; display: flex; flex-direction: column;"></div>
+</div>
+
+@code {
+    /// <summary>插件程序集名，对应 /_content/{AssemblyName}/ 静态资源前缀。</summary>
+    [Parameter]
+    public string ContentAssembly { get; set; } = string.Empty;
+
+    [Parameter]
+    public string ComponentPath { get; set; } = string.Empty;
+
+    /// <summary>当前用户持有的 CustomActions.Key。页面用 $can(key) 判断。</summary>
+    [Parameter]
+    public IReadOnlyList<string> Actions { get; set; } = System.Array.Empty<string>();
+
+    private string containerId =>
+        $"react-app-custom-{ContentAssembly?.Replace(".", "-")}-{ComponentPath?.Replace("/", "-")?.Replace(".", "-")}";
+
+    private string? _loadedContainerId;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (string.IsNullOrWhiteSpace(ContentAssembly) || string.IsNullOrWhiteSpace(ComponentPath))
+        {
+            return;
+        }
+
+        if (_loadedContainerId == containerId) return;
+
+        _loadedContainerId = containerId;
+        var reactUrl = $"/_content/{ContentAssembly}/{ComponentPath}.jsx";
+        await JSRuntime.InvokeVoidAsync(
+            "loadReactPlugin",
+            containerId,
+            reactUrl,
+            new Dictionary<string, object> { ["actions"] = Actions });
+    }
+}

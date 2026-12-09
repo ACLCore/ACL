@@ -1,0 +1,159 @@
+@using ACLPlugins.Core.Users.Pages.Profile
+
+<div class="profile-card main-panel space-y-5">
+    <!-- 1. 所属组织（多组织） -->
+    <div class="access-section">
+        <div class="panel-header">
+            <h3 class="panel-title">所属组织 (@Orgs.Count)</h3>
+            <p class="panel-desc">当前账号归属的登录组织、默认组织及数据范围</p>
+        </div>
+        <div class="table-container">
+            <table class="profile-table">
+                <thead>
+                    <tr>
+                        <th>组织编码</th>
+                        <th>组织名称</th>
+                        <th>默认组织</th>
+                        <th>身份角色</th>
+                        <th>数据范围</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Orgs.Count == 0)
+                    {
+                        <tr>
+                            <td colspan="5" class="empty-cell">暂未分配所属组织</td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var org in Orgs)
+                        {
+                            <tr>
+                                <td class="font-mono">@org.OrgCode</td>
+                                <td>@org.OrgName</td>
+                                <td>
+                                    @if (org.IsDefault)
+                                    {
+                                        <span class="pill-success">默认</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="ua-text">-</span>
+                                    }
+                                </td>
+                                <td>
+                                    @if (org.IsOrgAdmin)
+                                    {
+                                        <span class="role-pill admin">组织管理员</span>
+                                    }
+                                    else
+                                    {
+                                        <span>普通成员</span>
+                                    }
+                                </td>
+                                <td>@org.ScopeSummary</td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- 2. 现有角色（含直派与用户组继承） -->
+    <div class="access-section">
+        <div class="panel-header">
+            <h3 class="panel-title">现有角色 (@Roles.Count)</h3>
+            <p class="panel-desc">包含直接分配的角色以及通过所属用户组继承的角色</p>
+        </div>
+        <div class="table-container">
+            <table class="profile-table">
+                <thead>
+                    <tr>
+                        <th>角色编码</th>
+                        <th>角色名称</th>
+                        <th>适用组织</th>
+                        <th>来源方式</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Roles.Count == 0)
+                    {
+                        <tr>
+                            <td colspan="4" class="empty-cell">@UserProfileText.RoleEmpty(IsSuperAdmin)</td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var role in Roles)
+                        {
+                            <tr>
+                                <td class="font-mono">@role.RoleCode</td>
+                                <td>@role.RoleName</td>
+                                <td>@role.OrgSummary</td>
+                                <td><span class="role-pill">@role.SourceText</span></td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- 3. 所属用户组 -->
+    <div class="access-section">
+        <div class="panel-header">
+            <h3 class="panel-title">所属用户组 (@Groups.Count)</h3>
+            <p class="panel-desc">当前账号加入的用户组及组内身份</p>
+        </div>
+        <div class="table-container">
+            <table class="profile-table">
+                <thead>
+                    <tr>
+                        <th>用户组编码</th>
+                        <th>用户组名称</th>
+                        <th>所属组织</th>
+                        <th>组内身份</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Groups.Count == 0)
+                    {
+                        <tr>
+                            <td colspan="4" class="empty-cell">暂未加入任何用户组</td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var grp in Groups)
+                        {
+                            <tr>
+                                <td class="font-mono">@grp.GroupCode</td>
+                                <td>@grp.GroupName</td>
+                                <td>@grp.OrgName</td>
+                                <td>
+                                    @if (grp.IsOwner)
+                                    {
+                                        <span class="role-pill admin">组长</span>
+                                    }
+                                    else
+                                    {
+                                        <span>组员</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter] public bool IsSuperAdmin { get; set; }
+    [Parameter] public IReadOnlyList<UserOrgViewItem> Orgs { get; set; } = Array.Empty<UserOrgViewItem>();
+    [Parameter] public IReadOnlyList<UserRoleViewItem> Roles { get; set; } = Array.Empty<UserRoleViewItem>();
+    [Parameter] public IReadOnlyList<UserGroupViewItem> Groups { get; set; } = Array.Empty<UserGroupViewItem>();
+}

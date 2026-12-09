@@ -1,0 +1,199 @@
+@page "/"
+@rendermode InteractiveServer
+@using ACLPlugins.Host.Services
+@using ACLPlugins.Core
+@inject PluginManager PluginManager
+@inject NavigationManager Nav
+@implements IDisposable
+
+<PageTitle>@UiText.T("ACL 治理总览")</PageTitle>
+
+<div class="dashboard-container">
+    <!-- Header -->
+    <div class="dashboard-header">
+        <div class="header-left">
+            <div class="header-icon-box">
+                <FluentIcon Value="@(new Microsoft.FluentUI.AspNetCore.Components.Icons.Regular.Size24.DataBarVertical())" Color="Color.Primary" />
+            </div>
+            <div class="header-title-group">
+                <h2>@UiText.T("系统运行概览")</h2>
+                <p>@UiText.T("微内核与业务插件运行状态、前置依赖及业务工作台快捷导航")</p>
+            </div>
+        </div>
+        <div>
+            <FluentButton Appearance="ButtonAppearance.Primary" IconStart="@(new Microsoft.FluentUI.AspNetCore.Components.Icons.Regular.Size16.PlugConnected())" OnClick="@(() => Nav.NavigateTo("/plugin-manager"))">
+                @UiText.T("管理插件")
+            </FluentButton>
+        </div>
+    </div>
+
+    <!-- KPI Metrics -->
+    <div class="kpi-grid">
+        <div class="kpi-card">
+            <div class="kpi-icon-box active">
+                <FluentIcon Value="@(new Microsoft.FluentUI.AspNetCore.Components.Icons.Regular.Size24.CheckmarkCircle())" Color="Color.Success" />
+            </div>
+            <div class="kpi-data">
+                <span class="kpi-value">@activePluginsCount</span>
+                <span class="kpi-label">@UiText.T("运行中插件 (Active)")</span>
+            </div>
+        </div>
+
+        <div class="kpi-card">
+            <div class="kpi-icon-box total">
+                <FluentIcon Value="@(new Microsoft.FluentUI.AspNetCore.Components.Icons.Regular.Size24.Box())" Color="Color.Primary" />
+            </div>
+            <div class="kpi-data">
+                <span class="kpi-value">@allPluginsCount</span>
+                <span class="kpi-label">@UiText.T("已装载模块总数")</span>
+            </div>
+        </div>
+
+        <div class="kpi-card">
+            <div class="kpi-icon-box api">
+                <FluentIcon Value="@(new Microsoft.FluentUI.AspNetCore.Components.Icons.Regular.Size24.PlugConnected())" Color="Color.Warning" />
+            </div>
+            <div class="kpi-data">
+                <span class="kpi-value">@totalEndpointsCount</span>
+                <span class="kpi-label">@UiText.T("已暴露 API 端点")</span>
+            </div>
+        </div>
+
+        <div class="kpi-card">
+            <div class="kpi-icon-box time">
+                <FluentIcon Value="@(new Microsoft.FluentUI.AspNetCore.Components.Icons.Regular.Size24.Clock())" Color="Color.Default" />
+            </div>
+            <div class="kpi-data">
+                <span class="kpi-value">@DateTime.Now.ToString("HH:mm")</span>
+                <span class="kpi-label">@UiText.T("系统当前时间")</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Section Title -->
+    <div class="section-header">
+        <h3 class="section-title">
+            <FluentIcon Value="@(new Microsoft.FluentUI.AspNetCore.Components.Icons.Regular.Size20.Apps())" Color="Color.Primary" />
+            @UiText.T("已激活业务模块工作台")
+        </h3>
+    </div>
+
+    @if (activePlugins == null || !activePlugins.Any())
+    {
+        <FluentMessageBar Title="@UiText.T("提示")" Intent="MessageBarIntent.Warning">
+            @UiText.T("暂无运行中的业务插件，请前往插件管理中心上传或启用插件。")
+        </FluentMessageBar>
+    }
+    else
+    {
+        <div class="module-grid">
+            @foreach (var plugin in activePlugins.OrderBy(p => p.Manifest.Order))
+            {
+                var displayPluginName = UiText.T(plugin.Manifest.Name);
+                <div class="module-card">
+                    <div>
+                        <div class="module-card-header">
+                            <div class="module-avatar">
+                                @(displayPluginName.Substring(0, Math.Min(2, displayPluginName.Length)))
+                            </div>
+                            <div class="module-meta">
+                                <div class="module-title-row">
+                                    <span class="module-name">@displayPluginName</span>
+                                    <span class="status-badge-active">@UiText.T("运行中")</span>
+                                </div>
+                                <span class="module-version">v@(plugin.Manifest.Version)</span>
+                            </div>
+                        </div>
+
+                        <p class="module-desc">@(!string.IsNullOrEmpty(plugin.Manifest.Description) ? UiText.T(plugin.Manifest.Description) : UiText.T("暂无详细描述信息。"))</p>
+
+                        @if (plugin.Manifest.Dependencies?.Any() == true)
+                        {
+                            <div class="module-tags-row">
+                                @foreach (var dep in plugin.Manifest.Dependencies)
+                                {
+                                    <span class="module-dep-tag" title="@UiText.T("前置依赖: {0}", dep)">
+                                        @dep
+                                    </span>
+                                }
+                            </div>
+                        }
+                    </div>
+
+                    <div class="module-card-footer">
+                        <div class="module-actions">
+                            @{
+                                var moduleEntryUrl = GetModuleEntryUrl(plugin);
+                            }
+                            @if (!string.IsNullOrEmpty(moduleEntryUrl))
+                            {
+                                <FluentAnchorButton Href="@moduleEntryUrl" Appearance="ButtonAppearance.Primary">
+                                    @UiText.T("进入业务工作台")
+                                </FluentAnchorButton>
+                            }
+                            else
+                            {
+                                <FluentButton Appearance="ButtonAppearance.Subtle" OnClick="@(() => Nav.NavigateTo("/plugin-manager"))">
+                                    @UiText.T("查看模块配置")
+                                </FluentButton>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private IEnumerable<PluginInfo> activePlugins = Array.Empty<PluginInfo>();
+    private int activePluginsCount = 0;
+    private int allPluginsCount = 0;
+    private int totalEndpointsCount = 0;
+
+    protected override void OnInitialized()
+    {
+        PluginManager.OnPluginsChanged += RefreshDashboard;
+        RefreshDashboard();
+    }
+
+    private void RefreshDashboard()
+    {
+        InvokeAsync(() =>
+        {
+            var all = PluginManager.GetAllPlugins().ToList();
+            allPluginsCount = all.Count;
+            activePlugins = all.Where(p => p.State == PluginState.Active && p.IsEnabled).ToList();
+            activePluginsCount = activePlugins.Count();
+            
+            totalEndpointsCount = all.Sum(p => PluginManager.GetPluginEndpoints(p).Count);
+
+            StateHasChanged();
+        });
+    }
+
+    private string? GetModuleEntryUrl(PluginInfo plugin)
+    {
+        var id = plugin.Manifest.Id;
+        var name = plugin.Manifest.Name;
+
+        if (id.Contains("Supplier") || name.Contains("供应商")) return "/entity/Supplier";
+        if (id.Contains("Material") || name.Contains("物料")) return "/entity/Material";
+        if (id.Contains("Address") || name.Contains("地址")) return "/entity/Address";
+        if (id.Contains("Order") || name.Contains("订单")) return "/entity/Order";
+        if (id.Contains("Product") || name.Contains("产品")) return "/entity/Product";
+        if (id.Contains("Dictionary") || name.Contains("字典")) return "/entity/DictionaryType";
+
+        if (plugin.Startup is ACLPlugins.Core.ModuleStartup ms && ms.GetExternalUIFilePath() != null)
+        {
+            return $"/ui/{plugin.Manifest.Name}";
+        }
+
+        return null;
+    }
+
+    public void Dispose()
+    {
+        PluginManager.OnPluginsChanged -= RefreshDashboard;
+    }
+}

@@ -1,0 +1,9 @@
+{
+  "PluginId": "Core.Users",
+  "Name": "用户与认证中心",
+  "Enabled": true,
+  "Order": 2,
+  "menu": {
+    "autoRegisterMenus": true
+  }
+}

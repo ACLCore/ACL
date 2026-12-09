@@ -1,0 +1,369 @@
+@page "/menu-builder"
+@namespace ACLPlugins.Core.Menus.Pages
+@using System.Net.Http.Headers
+@using System.Net.Http.Json
+@using System.Text.Json
+@using ACLPlugins.Abstractions
+@using ACLPlugins.Abstractions.Routing
+@using ACLPlugins.Abstractions.Security
+@using ACLPlugins.Core
+@using ACLPlugins.Core.Menus.Components
+@using ACLPlugins.Abstractions.Localization
+@using ACLPlugins.Security
+@using ACLPlugins.UI.Definition.Services
+@using Microsoft.FluentUI.AspNetCore.Components
+@using Microsoft.JSInterop
+@inject IMenuModuleSource MenuModules
+@inject ICustomMenuCatalogStore MenuCatalog
+@inject ICurrentUserService CurrentUser
+@inject IJSRuntime JS
+@inject NavigationManager NavigationManager
+@inject IAppNotificationService AppNotificationService
+
+<PageTitle>@UiText.T("菜单配置中心") - ACLPlugins</PageTitle>
+
+@if (_authorized == false)
+{
+    <div style="padding: 2rem; text-align: center; color: var(--neutral-foreground-hint);">
+        @UiText.T("无权访问菜单配置中心（需要权限 {0}）。", PermissionCodes.MenuManage)
+    </div>
+}
+else if (_authorized == true)
+{
+    <div class="menu-builder-page">
+        <div class="menu-builder-workspace">
+            <AvailableModulesPanel Modules="@FilteredModules"
+                                   SearchQuery="@moduleSearchQuery"
+                                   OnSearchInput="OnSearchInput"
+                                   OnClearSearch="ClearModuleSearch"
+                                   OnRefresh="RefreshPlugins"
+                                   OnDragStart="HandleDragStart" />
+
+            <div class="menu-builder-pane right-pane">
+                <MenuTreePanel MenuTree="@menuTree"
+                               SelectedNode="@selectedNode"
+                               RenamingNode="@renamingNode"
+                               OnAddFolder="AddFolder"
+                               OnDeleteSelected="DeleteSelected"
+                               OnSave="SaveMenu"
+                               OnDropRoot="HandleDropRoot"
+                               OnDropToFolder="HandleDrop"
+                               OnSelectNode="SelectNode"
+                               OnToggleExpand="ToggleExpand"
+                               OnTreeNodeDragStart="HandleTreeDragStart"
+                               OnTreeNodeDragEnd="HandleTreeDragEnd"
+                               OnTreeNodeDrop="HandleTreeNodeDrop"
+                               OnBeginRename="BeginRename"
+                               OnEndRename="EndRename" />
+
+                @if (selectedNode != null)
+                {
+                    <NodeInspectorCard Node="@selectedNode"
+                                      OnOpenIconPicker="() => isIconPickerOpen = true"
+                                      OnChanged="StateHasChanged" />
+                }
+            </div>
+        </div>
+    </div>
+
+    <IconPickerModal @bind-IsOpen="isIconPickerOpen"
+                     SelectedIcon="@(selectedNode?.IconClass ?? string.Empty)"
+                     OnSelectIcon="OnIconSelected" />
+}
+
+@code {
+    private List<MenuNode> menuTree = new();
+    private MenuNode? selectedNode = null;
+    private MenuNode? renamingNode = null;
+    private bool isIconPickerOpen = false;
+    private bool? _authorized;
+
+    private string moduleSearchQuery = string.Empty;
+    private PluginMenuDeclaration? draggedItem = null;
+    private MenuNode? draggedTreeNode = null;
+    private List<PluginMenuDeclaration> allDeclaredModules = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Blazor 电路不带 JWT Claims；与其它页面一致，走 Bearer + /api/auth/current-user 鉴权
+        _authorized = await HasMenuManageAsync();
+        if (_authorized != true) return;
+
+        menuTree = await MenuCatalog.LoadAsync();
+        selectedNode = CustomMenuCatalog.GetVisibleRoots(menuTree).FirstOrDefault();
+        LoadAvailableModules();
+    }
+
+    private void OnIconSelected(string iconClass)
+    {
+        if (selectedNode != null)
+        {
+            selectedNode.IconClass = iconClass;
+        }
+    }
+
+    private void LoadAvailableModules()
+    {
+        allDeclaredModules = MenuModules.GetAvailableModules().ToList();
+    }
+
+    private List<PluginMenuDeclaration> FilteredModules
+    {
+        get
+        {
+            var q = moduleSearchQuery.Trim();
+            if (string.IsNullOrEmpty(q)) return allDeclaredModules;
+            return allDeclaredModules.Where(m =>
+                m.Title.Contains(q, StringComparison.OrdinalIgnoreCase) ||
+                UiText.T(m.Title).Contains(q, StringComparison.OrdinalIgnoreCase) ||
+                m.PluginName.Contains(q, StringComparison.OrdinalIgnoreCase) ||
+                UiText.T(m.PluginName).Contains(q, StringComparison.OrdinalIgnoreCase) ||
+                m.Path.Contains(q, StringComparison.OrdinalIgnoreCase)
+            ).ToList();
+        }
+    }
+
+    private void OnSearchInput(ChangeEventArgs e) => moduleSearchQuery = e.Value?.ToString() ?? string.Empty;
+    private void ClearModuleSearch() => moduleSearchQuery = string.Empty;
+
+    private void RefreshPlugins()
+    {
+        LoadAvailableModules();
+        StateHasChanged();
+    }
+
+    private void HandleDragStart(PluginMenuDeclaration item)
+    {
+        draggedTreeNode = null;
+        draggedItem = item;
+    }
+
+    private void HandleTreeDragStart(MenuNode node)
+    {
+        draggedItem = null;
+        draggedTreeNode = node;
+    }
+
+    private void HandleTreeDragEnd() => draggedTreeNode = null;
+
+    private void HandleDropRoot()
+    {
+        HandleDrop(null);
+    }
+
+    private void HandleDrop(MenuNode? targetFolder)
+    {
+        if (draggedTreeNode != null)
+        {
+            var target = targetFolder ?? CustomMenuCatalog.RequireSuperRoot(menuTree);
+            MoveTreeNode(draggedTreeNode, target, MenuTreePanel.DropPlacement.Into);
+            draggedTreeNode = null;
+            return;
+        }
+
+        if (draggedItem == null) return;
+
+        var newNode = new MenuNode
+        {
+            Code = draggedItem.Code,
+            Title = draggedItem.Title,
+            DisplayName = string.Empty,
+            Path = CustomMenuCatalog.NormalizePath(draggedItem.Path),
+            IconClass = draggedItem.IconClass,
+            PermissionCode = draggedItem.RequiredPermission?.Name ?? string.Empty
+        };
+
+        var parent = targetFolder ?? CustomMenuCatalog.RequireSuperRoot(menuTree);
+        if (!string.IsNullOrEmpty(parent.Path))
+        {
+            parent = CustomMenuCatalog.RequireSuperRoot(menuTree);
+        }
+
+        parent.Children.Add(newNode);
+        parent.Expanded = true;
+
+        selectedNode = newNode;
+        draggedItem = null;
+        StateHasChanged();
+    }
+
+    private void HandleTreeNodeDrop(MenuTreePanel.TreeNodeDropArgs args)
+    {
+        MoveTreeNode(args.Source, args.Target, args.Placement);
+        draggedTreeNode = null;
+    }
+
+    private void MoveTreeNode(MenuNode source, MenuNode target, MenuTreePanel.DropPlacement placement)
+    {
+        if (ReferenceEquals(source, target)) return;
+        if (CustomMenuCatalog.IsSuperRoot(source)) return;
+        // 不能拖到自己的子孙节点上
+        if (IsDescendantOf(source, target)) return;
+
+        var appRoot = CustomMenuCatalog.RequireSuperRoot(menuTree);
+        if (!DetachNode(menuTree, source, allowProtected: true)) return;
+
+        if (placement == MenuTreePanel.DropPlacement.Into)
+        {
+            var folder = string.IsNullOrEmpty(target.Path) || CustomMenuCatalog.IsSuperRoot(target)
+                ? target
+                : (FindParent(menuTree, target) ?? appRoot);
+            if (!string.IsNullOrEmpty(folder.Path) && !CustomMenuCatalog.IsSuperRoot(folder))
+                folder = appRoot;
+
+            folder.Children.Add(source);
+            folder.Expanded = true;
+        }
+        else
+        {
+            var parent = FindParent(menuTree, target) ?? appRoot;
+            var idx = parent.Children.IndexOf(target);
+            if (idx < 0)
+            {
+                parent.Children.Add(source);
+            }
+            else
+            {
+                if (placement == MenuTreePanel.DropPlacement.After) idx++;
+                parent.Children.Insert(Math.Clamp(idx, 0, parent.Children.Count), source);
+            }
+        }
+
+        selectedNode = source;
+        StateHasChanged();
+    }
+
+    private static bool IsDescendantOf(MenuNode ancestor, MenuNode maybeDescendant)
+    {
+        foreach (var child in ancestor.Children)
+        {
+            if (ReferenceEquals(child, maybeDescendant)) return true;
+            if (IsDescendantOf(child, maybeDescendant)) return true;
+        }
+        return false;
+    }
+
+    private void ToggleExpand(MenuNode node) => node.Expanded = !node.Expanded;
+
+    private void AddFolder(MenuNode? context)
+    {
+        var folder = new MenuNode
+        {
+            Code = CustomMenuCatalog.NewFolderCode(),
+            Title = "新建文件夹",
+            DisplayName = string.Empty,
+            IconClass = "fluent:folder-24-regular",
+            Expanded = true
+        };
+
+        var appRoot = CustomMenuCatalog.RequireSuperRoot(menuTree);
+
+        if (context != null && string.IsNullOrEmpty(context.Path) && !CustomMenuCatalog.IsSuperRoot(context))
+        {
+            context.Children.Add(folder);
+            context.Expanded = true;
+        }
+        else if (context != null && !string.IsNullOrEmpty(context.Path))
+        {
+            var parent = FindParent(menuTree, context) ?? appRoot;
+            parent.Children.Add(folder);
+            parent.Expanded = true;
+        }
+        else
+        {
+            appRoot.Children.Add(folder);
+            appRoot.Expanded = true;
+        }
+
+        selectedNode = folder;
+        renamingNode = folder;
+    }
+
+    private void BeginRename(MenuNode node)
+    {
+        selectedNode = node;
+        renamingNode = node;
+    }
+
+    private void EndRename() => renamingNode = null;
+
+    private void SelectNode(MenuNode node)
+    {
+        if (renamingNode != null && !ReferenceEquals(renamingNode, node))
+            renamingNode = null;
+        selectedNode = node;
+    }
+
+    private static MenuNode? FindParent(List<MenuNode> list, MenuNode target)
+    {
+        foreach (var node in list)
+        {
+            if (node.Children.Contains(target)) return node;
+            var found = FindParent(node.Children, target);
+            if (found != null) return found;
+        }
+        return null;
+    }
+
+    private async Task DeleteSelected()
+    {
+        if (!CustomMenuCatalog.CanDelete(selectedNode)) return;
+
+        var node = selectedNode!;
+        var childCount = CountDescendants(node);
+        var message = childCount > 0
+            ? UiText.T("删除「{0}」将同时删除其下全部 {1} 个子菜单，删除后需重新创建。确定删除吗？", node.ResolvedTitle, childCount)
+            : UiText.T("确定删除「{0}」吗？", node.ResolvedTitle);
+
+        if (!await AppNotificationService.ConfirmAsync(UiText.T("删除确认"), message))
+            return;
+
+        DetachNode(menuTree, node, allowProtected: false);
+        selectedNode = CustomMenuCatalog.GetVisibleRoots(menuTree).FirstOrDefault();
+    }
+
+    private static int CountDescendants(MenuNode node)
+    {
+        var count = 0;
+        foreach (var child in node.Children)
+            count += 1 + CountDescendants(child);
+        return count;
+    }
+
+    /// <param name="allowProtected">拖拽重排时允许挪动系统保护节点；删除时必须为 false。</param>
+    private bool DetachNode(List<MenuNode> list, MenuNode target, bool allowProtected)
+    {
+        if (CustomMenuCatalog.IsSuperRoot(target)) return false;
+        if (!allowProtected && CustomMenuCatalog.IsProtected(target)) return false;
+        if (list.Remove(target)) return true;
+        foreach (var item in list)
+        {
+            if (DetachNode(item.Children, target, allowProtected)) return true;
+        }
+        return false;
+    }
+
+    private async Task SaveMenu()
+    {
+        if (!await HasMenuManageAsync())
+        {
+            AppNotificationService.ShowWarning(UiText.T("无权保存菜单，或登录已失效，请重新登录后再试。"));
+            return;
+        }
+
+        await MenuCatalog.SaveAsync(menuTree);
+        NavigationManager.NavigateTo(NavigationManager.Uri, forceLoad: true);
+    }
+
+    private async Task<bool> HasMenuManageAsync()
+    {
+        try
+        {
+            return await CurrentUser.HasPermissionAsync(PermissionCodes.MenuManage);
+        }
+        catch
+        {
+            return false;
+        }
+    }
+}

@@ -1,0 +1,11 @@
+{
+  "id": "ModuleManager",
+  "name": "模块定义管理",
+  "startup": {
+    "initTables": false,
+    "syncCatalog": false
+  },
+  "menu": {
+    "autoRegisterMenus": true
+  }
+}

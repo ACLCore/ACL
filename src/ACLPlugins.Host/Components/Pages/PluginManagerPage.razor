@@ -1,0 +1,462 @@
+@page "/plugin-manager"
+@rendermode InteractiveServer
+@using ACLPlugins.Host.Services
+@using ACLPlugins.Core
+@using ACLPlugins.Core.Components
+@using ACLPlugins.Abstractions
+@using ACLPlugins.Runtime.Services.Shell
+@inject PluginManager PluginManager
+@inject IPluginFileService PluginFileService
+@inject ACLPlugins.Security.ICurrentUserService CurrentUser
+@inject NavigationManager Nav
+@inject ACLPlugins.UI.Definition.Services.IAppNotificationService Notify
+@implements IDisposable
+
+<PageTitle>@UiText.T("插件生态治理中心") - ACLPlugins</PageTitle>
+
+@if (!_checked)
+{
+    <div class="plugin-page-container"><p>@UiText.T("正在校验权限…")</p></div>
+}
+else if (!_allowed)
+{
+    <div class="plugin-page-container"><p>@UiText.T("无权访问插件管理：仅系统管理员可以启停、回滚插件。")</p></div>
+}
+else
+{
+
+<div class="plugin-page-container">
+    <!-- Header -->
+    <div class="plugin-header">
+        <div class="plugin-header-left">
+            <div class="plugin-header-icon">
+                <FluentIcon Value="@(new Microsoft.FluentUI.AspNetCore.Components.Icons.Regular.Size24.AppsAddIn())" Color="Color.Primary" />
+            </div>
+            <div>
+                <h2>@UiText.T("插件生态治理中心")</h2>
+                <p class="plugin-header-desc">@UiText.T("统一管理模块生命周期、历史版本回滚与热挂载运行")</p>
+            </div>
+        </div>
+        @if (busyText != null)
+        {
+            <div class="plugin-busy" role="status">
+                <FluentSpinner Width="16px" />
+                <span>@busyText</span>
+            </div>
+        }
+    </div>
+
+    <!-- Top Action Grid: Deployment Notice (Left) + 4 Metrics (Right) -->
+    <div class="top-action-grid">
+        <!-- Left: Plugin Deployment Notice -->
+        <div class="plugin-deploy-notice">
+            <div class="card-title-row">
+                <FluentIcon Value="@(new Microsoft.FluentUI.AspNetCore.Components.Icons.Regular.Size20.LockClosed())" Color="Color.Primary" />
+                <h3>@UiText.T("插件安装已关闭")</h3>
+            </div>
+            <div class="plugin-dropzone-disabled" aria-disabled="true">
+                <FluentIcon Value="@(new Microsoft.FluentUI.AspNetCore.Components.Icons.Regular.Size32.CloudArrowUp())" Color="Color.Primary" />
+                <strong>@UiText.T("上传入口已关闭")</strong>
+                <span>@UiText.T("上传入口已关闭，插件仅通过受控发布流程部署")</span>
+            </div>
+            @if (!string.IsNullOrWhiteSpace(operationMessage))
+            {
+                <FluentMessageBar Title="@UiText.T("操作结果")" Intent="@(operationMessage.StartsWith("Error", StringComparison.OrdinalIgnoreCase) ? MessageBarIntent.Error : MessageBarIntent.Success)" Style="margin-top: 0.75rem;">
+                    @operationMessage
+                </FluentMessageBar>
+            }
+        </div>
+
+        <!-- Right: 4 Metrics Cards (2x2 Grid) -->
+        <div class="metrics-grid-2x2">
+            <div class="metric-card" @onclick="@(() => filterStatus = "all")" style="cursor: pointer;">
+                <div class="metric-icon-box total">
+                    <FluentIcon Value="@(new Microsoft.FluentUI.AspNetCore.Components.Icons.Regular.Size20.Apps())" />
+                </div>
+                <div class="metric-data">
+                    <span class="metric-value">@allPlugins.Count</span>
+                    <span class="metric-label">@UiText.T("全部已载入插件")</span>
+                </div>
+            </div>
+
+            <div class="metric-card" @onclick="@(() => filterStatus = "active")" style="cursor: pointer;">
+                <div class="metric-icon-box active">
+                    <FluentIcon Value="@(new Microsoft.FluentUI.AspNetCore.Components.Icons.Regular.Size20.Play())" />
+                </div>
+                <div class="metric-data">
+                    <span class="metric-value">@allPlugins.Count(p => p.IsEnabled && p.State == PluginState.Active)</span>
+                    <span class="metric-label">@UiText.T("运行中 (Active)")</span>
+                </div>
+            </div>
+
+            <div class="metric-card" @onclick="@(() => filterStatus = "disabled")" style="cursor: pointer;">
+                <div class="metric-icon-box disabled">
+                    <FluentIcon Value="@(new Microsoft.FluentUI.AspNetCore.Components.Icons.Regular.Size20.Pause())" />
+                </div>
+                <div class="metric-data">
+                    <span class="metric-value">@allPlugins.Count(p => !p.IsEnabled || p.State != PluginState.Active)</span>
+                    <span class="metric-label">@UiText.T("已停用 / 异常")</span>
+                </div>
+            </div>
+
+            <div class="metric-card" @onclick="@(() => Nav.NavigateTo("/plugin-log"))" style="cursor: pointer;" title="@UiText.T("打开插件日志")">
+                <div class="metric-icon-box trash">
+                    <FluentIcon Value="@(new Microsoft.FluentUI.AspNetCore.Components.Icons.Regular.Size20.History())" />
+                </div>
+                <div class="metric-data">
+                    <span class="metric-value">@switchRecords.Count</span>
+                    <span class="metric-label">@UiText.T("切换记录")</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Latest switch (full history lives on /plugin-log) -->
+    <div class="section-header-row">
+        <div class="section-title">
+            <FluentIcon Value="@(new Microsoft.FluentUI.AspNetCore.Components.Icons.Regular.Size20.ArrowSwap())" Color="Color.Primary" />
+            <span>@UiText.T("最近一次切换")</span>
+            <span class="switch-current" title="@UiText.T("每次上传、停用、启用、回滚或文件变更都会整体重载一次；对照 DLL 文件版本即可确认是否替换成功。")">
+                @UiText.T("共 {0} 次", switchRecords.Count)
+            </span>
+        </div>
+        <FluentAnchorButton Appearance="ButtonAppearance.Subtle" Href="/plugin-log" Style="font-size: 11px;"
+                      IconStart="@(new Microsoft.FluentUI.AspNetCore.Components.Icons.Regular.Size16.History())">
+            @UiText.T("查看全部插件记录")
+        </FluentAnchorButton>
+    </div>
+
+    <PluginSwitchRecordList Records="@switchRecords" Limit="1" />
+
+    <!-- Installed Plugins Section -->
+    <div class="section-header-row">
+        <div class="section-title">
+            <FluentIcon Value="@(new Microsoft.FluentUI.AspNetCore.Components.Icons.Regular.Size20.AppsListDetail())" Color="Color.Primary" />
+            <span>@UiText.T("已安装插件清单")</span>
+            <span style="font-size: 12px; font-weight: normal; color: var(--acl-color-text-secondary); margin-left: 8px;">@UiText.T("(共 {0} 个模块)", FilteredPlugins.Count())</span>
+        </div>
+
+        <FluentStack HorizontalGap="8" VerticalAlignment="VerticalAlignment.Center">
+            <FluentTextInput @bind-Value="searchTerm" TextInputType="TextInputType.Search" Placeholder="@UiText.T("按插件名称 / Id / 描述搜索...")" Style="width: 260px;" />
+            <FluentSelect Items="@_filterStatusOptions"
+                          OptionValue="@(o => o.Key)"
+                          OptionText="@(o => UiText.T(o.Value))"
+                          @bind-Value="filterStatus"
+                          Style="width: 120px;" />
+            <FluentButton Appearance="ButtonAppearance.Subtle" OnClick="RefreshData" Title="@UiText.T("刷新列表数据")">@UiText.T("刷新")</FluentButton>
+        </FluentStack>
+    </div>
+
+    @if (!FilteredPlugins.Any())
+    {
+        <FluentCard Style="text-align: center; padding: 3rem; color: var(--acl-color-text-secondary); margin-bottom: 2rem;">
+            <FluentIcon Value="@(new Microsoft.FluentUI.AspNetCore.Components.Icons.Regular.Size32.Folder())" Color="Color.Default" />
+            <p style="margin-top: 0.5rem;">@UiText.T("未找到符合条件的插件模块")</p>
+        </FluentCard>
+    }
+    else
+    {
+        <div class="plugin-cards-grid">
+            @foreach (var plugin in FilteredPlugins)
+            {
+                var historyList = PluginFileService.GetPluginHistory(plugin.Manifest.Name);
+                var apiEndpoints = PluginManager.GetPluginEndpoints(plugin);
+                var protection = PluginManager.GetProtectionReason(plugin);
+                bool showHistory = expandedHistoryPluginId == plugin.Id;
+                bool showApi = expandedApiPluginId == plugin.Id;
+                var displayPluginName = UiText.T(plugin.Manifest.Name);
+
+                <div class="plugin-item-card @(!plugin.IsEnabled ? "is-disabled" : "")">
+                    <div>
+                        <div class="plugin-card-header">
+                            <div class="plugin-icon-avatar">
+                                @(displayPluginName.Substring(0, Math.Min(2, displayPluginName.Length)).ToUpper())
+                            </div>
+                            <div class="plugin-main-meta">
+                                <div class="plugin-title-row">
+                                    <span class="plugin-name">@displayPluginName</span>
+                                    @if (!string.Equals(plugin.Id, plugin.Manifest.Name, StringComparison.OrdinalIgnoreCase))
+                                    {
+                                        <span class="plugin-id" title="@UiText.T("插件 Id（目录名 / 依赖声明用的名字）")">@plugin.Id</span>
+                                    }
+                                    <span class="plugin-version" title="@PluginVersionTooltip(plugin)">v@(plugin.DisplayVersion)</span>
+                                    @if (plugin.State == PluginState.Active && plugin.IsEnabled)
+                                    {
+                                        <span class="status-badge active">@UiText.T("运行中")</span>
+                                    }
+                                    else if (!plugin.IsEnabled)
+                                    {
+                                        <span class="status-badge disabled" title="@UiText.T("程序集未加载；服务、接口、后台任务、菜单均不可用。重启后仍为停用。")">@UiText.T("已停用")</span>
+                                    }
+                                    else if (plugin.State == PluginState.Failed)
+                                    {
+                                        <span class="status-badge failed">@UiText.T("故障")</span>
+                                    }
+                                    @if (plugin.IsCore)
+                                    {
+                                        <span class="status-badge core" title="@UiText.T("核心插件：宿主离了它跑不起来，不允许停用；上传新版本照常热替换")">@UiText.T("核心")</span>
+                                    }
+                                    else if (protection != null)
+                                    {
+                                        <span class="status-badge core" title="@($"{protection}，{UiText.T("不允许停用；上传新版本照常热替换")}")">@UiText.T("核心依赖")</span>
+                                    }
+                                </div>
+                            </div>
+                            <FluentSwitch Value="@plugin.IsEnabled"
+                                          Disabled="@(protection != null || busyText != null)"
+                                          ValueChanged="@((bool val) => ToggleEnable(plugin.Id))"
+                                          Title="@(protection != null ? protection + "，" + UiText.T("不能停用") : plugin.IsEnabled ? UiText.T("点击停用") : UiText.T("点击启用"))" />
+                        </div>
+
+                        <p class="plugin-desc">@(!string.IsNullOrEmpty(plugin.Manifest.Description) ? UiText.T(plugin.Manifest.Description) : UiText.T("暂无详细描述信息。"))</p>
+
+                        @if (plugin.State == PluginState.Failed && !string.IsNullOrEmpty(plugin.ErrorMessage))
+                        {
+                            <div style="background: var(--acl-color-danger-bg); border: 1px solid var(--acl-color-danger-bg-hover); color: var(--acl-color-danger-text); padding: 4px 8px; border-radius: var(--acl-btn-border-radius, 3px); font-size: var(--acl-font-size-sm, 11px); margin-bottom: 6px;">
+                                @plugin.ErrorMessage
+                            </div>
+                        }
+
+                        <div class="plugin-tags-row">
+                            @if (apiEndpoints.Any())
+                            {
+                                <span class="plugin-tag api-tag" @onclick="@(() => ToggleApiView(plugin.Id))" title="@UiText.T("点击查看已注册的 API 路由清单")">
+                                    @UiText.T("接口 ({0})", apiEndpoints.Count)
+                                </span>
+                            }
+                            @if (plugin.Manifest.Dependencies?.Any() == true)
+                            {
+                                @foreach (var dep in plugin.Manifest.Dependencies)
+                                {
+                                    <span class="plugin-tag dep-tag" title="@UiText.T("前置依赖模块: {0}", dep)">
+                                        @dep
+                                    </span>
+                                }
+                            }
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="plugin-card-footer">
+                            <span class="plugin-loaded-time" title="@PluginVersionTooltip(plugin)">
+                                @UiText.T("文件") @plugin.LoadedAt.ToString("MM-dd HH:mm") · <code>@plugin.ShortHash</code>
+                            </span>
+                            <div class="plugin-actions-group">
+                                @if (plugin.Startup is ACLPlugins.Core.ModuleStartup ms && ms.GetExternalUIFilePath() != null)
+                                {
+                                    <FluentAnchorButton Appearance="ButtonAppearance.Subtle" Href="@($"/ui/{plugin.Manifest.Name}")" Target="LinkTarget.Blank" Style="font-size: 11px;">
+                                        @UiText.T("界面")
+                                    </FluentAnchorButton>
+                                }
+                                <FluentButton Appearance="ButtonAppearance.Subtle" Style="font-size: 11px; padding: 2px 5px;" OnClick="@(() => ToggleHistoryView(plugin.Id))">
+                                    @UiText.T("历史 ({0})", historyList.Count)
+                                </FluentButton>
+                            </div>
+                        </div>
+                        @if (showApi && apiEndpoints.Any())
+                        {
+                            <div class="api-section">
+                                <div style="font-weight: 600; margin-bottom: 6px; font-size: 11px; color: var(--acl-color-text-primary); display: flex; justify-content: space-between;">
+                                    <span>@UiText.T("已探测 API 路由清单:")</span>
+                                    <span style="color: var(--acl-color-text-muted);">@UiText.T("共 {0} 个", apiEndpoints.Count)</span>
+                                </div>
+                                @foreach (var ep in apiEndpoints)
+                                {
+                                    <div class="api-item">
+                                        <span class="api-method @ep.HttpMethod.ToLower()">@ep.HttpMethod</span>
+                                        <span class="api-route" title="@ep.Route">@ep.Route</span>
+                                        <span class="api-action" title="@ep.Description">@ep.ActionName</span>
+                                    </div>
+                                }
+                            </div>
+                        }
+
+                        @if (showHistory)
+                        {
+                            <div class="history-section">
+                                <div style="font-weight: 600; margin-bottom: 6px; font-size: 11px; color: var(--acl-color-text-primary);">@UiText.T("历史备份快照:")</div>
+                                @if (!historyList.Any())
+                                {
+                                    <div style="color: var(--acl-color-text-muted); font-size: 11px;">@UiText.T("无历史归档快照")</div>
+                                }
+                                else
+                                {
+                                    @foreach (var h in historyList.Take(5))
+                                    {
+                                        <div class="history-item">
+                                            <span>v@(h.Version) (@h.ArchivedAt.ToString("MM-dd HH:mm"))</span>
+                                            <FluentButton Appearance="ButtonAppearance.Subtle" Style="font-size: 11px;" OnClick="@(() => RollbackPlugin(h.PluginName, Path.GetFileName(h.DirectoryPath)))">
+                                                @UiText.T("回滚")
+                                            </FluentButton>
+                                        </div>
+                                    }
+                                }
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    }
+
+</div>
+}
+
+@code {
+    private string searchTerm = "";
+    private string filterStatus = "all";
+    private string? expandedHistoryPluginId = null;
+    private string? expandedApiPluginId = null;
+    private List<PluginInfo> allPlugins = new();
+    private IReadOnlyList<ShellSwitchRecord> switchRecords = Array.Empty<ShellSwitchRecord>();
+    private string operationMessage = "";
+    private string? busyText;
+
+    private IEnumerable<PluginInfo> FilteredPlugins
+    {
+        get
+        {
+            var query = allPlugins.AsEnumerable();
+
+            if (!string.IsNullOrWhiteSpace(searchTerm))
+            {
+                query = query.Where(p =>
+                    p.Manifest.Name.Contains(searchTerm, StringComparison.OrdinalIgnoreCase) ||
+                    p.Id.Contains(searchTerm, StringComparison.OrdinalIgnoreCase) ||
+                    (p.Manifest.Description != null && p.Manifest.Description.Contains(searchTerm, StringComparison.OrdinalIgnoreCase)));
+            }
+
+            if (filterStatus == "active")
+            {
+                query = query.Where(p => p.IsEnabled && p.State == PluginState.Active);
+            }
+            else if (filterStatus == "disabled")
+            {
+                query = query.Where(p => !p.IsEnabled || p.State != PluginState.Active);
+            }
+
+            return query.OrderByDescending(p => p.LoadedAt).ToList();
+        }
+    }
+
+    private static readonly List<KeyValuePair<string, string>> _filterStatusOptions = new()
+    {
+        new("all", "全部状态"),
+        new("active", "仅启用"),
+        new("disabled", "仅停用")
+    };
+
+    private bool _checked;
+    private bool _allowed;
+
+    // 插件启停、回滚和重载会影响服务器运行代码：只允许不受限用户（系统管理员）。
+    private async Task<bool> EnsureAllowedAsync()
+    {
+        _allowed = !string.IsNullOrWhiteSpace(CurrentUser.UserId) && await CurrentUser.IsUnrestrictedAsync();
+        _checked = true;
+        if (!_allowed) operationMessage = "无权操作插件";
+        return _allowed;
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!await EnsureAllowedAsync()) return;
+        PluginManager.OnPluginsChanged += RefreshData;
+        RefreshData();
+    }
+
+    public void Dispose()
+    {
+        PluginManager.OnPluginsChanged -= RefreshData;
+    }
+
+    private void RefreshData()
+    {
+        allPlugins = PluginManager.GetAllPlugins().ToList();
+        switchRecords = PluginManager.GetSwitchHistory();
+        InvokeAsync(StateHasChanged);
+    }
+
+    private string DescribeLatestSwitch()
+        => PluginSwitchRecordList.Summarize(PluginManager.GetSwitchHistory().FirstOrDefault());
+
+    private static string PluginVersionTooltip(PluginInfo p) =>
+        $"文件版本: {(string.IsNullOrEmpty(p.FileVersion) ? "-" : p.FileVersion)}\n" +
+        $"产品版本: {(string.IsNullOrEmpty(p.ProductVersion) ? "-" : p.ProductVersion)}\n" +
+        $"Manifest 版本: {p.Manifest.Version}\n" +
+        $"文件时间: {p.LoadedAt:yyyy-MM-dd HH:mm:ss}\n" +
+        $"SHA-256: {p.FileHash}\n" +
+        $"路径: {p.AssemblyPath}";
+
+    /// <summary>
+    /// 停用 / 启用 / 回滚都要整体重建一次插件容器（几秒）：
+    /// 先确认，再亮忙碌条并锁住开关，做完用全局 Toast 报结果。
+    /// </summary>
+    private async Task RunSwitchAsync(string action, string subject, string? confirmText, Func<Task> work)
+    {
+        if (busyText != null) return;
+        if (!await EnsureAllowedAsync()) return;
+        if (confirmText != null && !await Notify.ConfirmAsync($"{action}「{subject}」？", confirmText)) return;
+
+        busyText = $"正在{action}「{subject}」，插件容器重载中…";
+        StateHasChanged();
+        try
+        {
+            await work();
+            operationMessage = DescribeLatestSwitch();
+            Notify.ShowSuccess($"已{action}「{subject}」。{operationMessage}");
+        }
+        catch (Exception ex)
+        {
+            operationMessage = $"Error: {action}失败 - {ex.Message}";
+            Notify.ShowError($"{action}「{subject}」失败", ex);
+        }
+        finally
+        {
+            busyText = null;
+            RefreshData();
+        }
+    }
+
+    private Task ToggleEnable(string pluginId)
+    {
+        var plugin = allPlugins.FirstOrDefault(p => p.Id == pluginId);
+        if (plugin == null) return Task.CompletedTask;
+
+        var disabling = plugin.State != PluginState.Disabled;
+        return RunSwitchAsync(
+            disabling ? "停用" : "启用",
+            plugin.Manifest.Name,
+            disabling ? "停用后该插件的服务、接口、后台任务和菜单全部不可用，重启后仍保持停用；可随时在此重新启用。" : null,
+            () => PluginManager.ToggleEnableAsync(pluginId));
+    }
+
+    private void ToggleHistoryView(string pluginId)
+    {
+        expandedApiPluginId = null;
+        if (expandedHistoryPluginId == pluginId)
+            expandedHistoryPluginId = null;
+        else
+            expandedHistoryPluginId = pluginId;
+    }
+
+    private void ToggleApiView(string pluginId)
+    {
+        expandedHistoryPluginId = null;
+        if (expandedApiPluginId == pluginId)
+            expandedApiPluginId = null;
+        else
+            expandedApiPluginId = pluginId;
+    }
+
+    private async Task RollbackPlugin(string pluginName, string historyDirName)
+    {
+        await RunSwitchAsync(
+            "回滚",
+            $"{pluginName} → {historyDirName}",
+            $"将用历史版本 {historyDirName} 覆盖当前插件目录并重载。当前版本会先存入历史，之后仍可滚回来。",
+            () => PluginManager.RollbackPluginAsync(pluginName, historyDirName));
+        expandedHistoryPluginId = null;
+    }
+
+}

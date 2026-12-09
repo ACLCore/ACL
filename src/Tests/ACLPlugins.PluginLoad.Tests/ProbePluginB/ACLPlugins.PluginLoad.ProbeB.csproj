@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>ACLPlugins.PluginLoad.ProbeB</AssemblyName>
+    <RootNamespace>ACLPlugins.PluginLoad.ProbeB</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Framework\ACLPlugins.Core\ACLPlugins.Core.csproj" />
+    <ProjectReference Include="..\..\..\Framework\ACLPlugins.Data\ACLPlugins.Data.csproj" />
+    <ProjectReference Include="..\..\..\Framework\ACLPlugins.Abstractions\ACLPlugins.Abstractions.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\SoftLinked\DupBill.cs" Link="Entities\DupBill.cs" />
+  </ItemGroup>
+
+</Project>

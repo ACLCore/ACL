@@ -1,0 +1,44 @@
+@page "/site-settings/{Section}"
+@using ACLPlugins.Core.Hosting
+@using ACLPlugins.Security
+@inject IJSRuntime JS
+@inject ICurrentUserService CurrentUser
+@implements IAsyncDisposable
+
+<div class="acl-content-host">
+    <div id="@ContainerId" class="acl-content-host__mount"></div>
+</div>
+
+<style>
+    .acl-content-host { height: 100%; display: flex; flex-direction: column; padding: 10px; box-sizing: border-box; background: var(--acl-color-bg-page); }
+    .acl-content-host__mount { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+</style>
+
+@code {
+    [Parameter] public string Section { get; set; } = string.Empty;
+
+    private const string ContainerId = "vue-site-settings";
+    private VueMountSession? _session;
+    private bool _canManage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _session = new VueMountSession(JS);
+        _canManage = await CurrentUser.HasPermissionAsync(PermissionCodes.SiteSettingsManage);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_session == null) return;
+        await _session.ApplyAsync(new VueMountRequest(
+            ContainerId,
+            "/_content/ACLPlugins.Core.Foundation/content/SiteSettingsEditor.vue",
+            $"site-settings:{Section}:{_canManage}",
+            new { sectionName = Section, canManage = _canManage }));
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_session != null) await _session.DisposeAsync();
+    }
+}

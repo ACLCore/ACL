@@ -1,0 +1,37 @@
+<div class="submenu-search-container">
+    <div class="submenu-search-input-box">
+        <span class="search-icon">
+            <FluentIcon Value="@(new Microsoft.FluentUI.AspNetCore.Components.Icons.Regular.Size16.Search())" />
+        </span>
+        <input type="text"
+               class="search-input"
+               placeholder="@ACLPlugins.Abstractions.Localization.UiText.T(Placeholder)"
+               value="@Query"
+               @oninput="OnInput" />
+        @if (!string.IsNullOrWhiteSpace(Query))
+        {
+            <span class="search-clear" @onclick="Clear" title="@ACLPlugins.Abstractions.Localization.UiText.T("清空搜索")">
+                <FluentIcon Value="@(new Microsoft.FluentUI.AspNetCore.Components.Icons.Regular.Size12.Dismiss())" />
+            </span>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter] public string Query { get; set; } = string.Empty;
+    [Parameter] public EventCallback<string> QueryChanged { get; set; }
+    [Parameter] public string Placeholder { get; set; } = "搜索菜单 (Filter menus)...";
+
+    private async Task OnInput(ChangeEventArgs e)
+    {
+        var newValue = e.Value?.ToString() ?? string.Empty;
+        Query = newValue;
+        await QueryChanged.InvokeAsync(newValue);
+    }
+
+    private async Task Clear()
+    {
+        Query = string.Empty;
+        await QueryChanged.InvokeAsync(string.Empty);
+    }
+}

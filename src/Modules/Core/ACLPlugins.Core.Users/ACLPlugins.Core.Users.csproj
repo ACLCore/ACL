@@ -1,0 +1,56 @@
+﻿<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <ItemGroup>
+    <ProjectReference Include="../../../ACLPlugins.Shared.Contracts/ACLPlugins.Shared.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\Framework\ACLPlugins.Core\ACLPlugins.Core.csproj" />
+    <ProjectReference Include="..\..\..\Framework\ACLPlugins.UI.Web\ACLPlugins.UI.Web.csproj" />
+    <ProjectReference Include="..\..\..\Framework\ACLPlugins.Data\ACLPlugins.Data.csproj" />
+    <ProjectReference Include="..\..\..\Framework\ACLPlugins.Abstractions\ACLPlugins.Abstractions.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\..\..\ACL.SharedEntities\Permission\SysLoginLog.cs" Link="SharedEntities\Permission\SysLoginLog.cs" />
+    <Compile Include="..\..\..\ACL.SharedEntities\Permission\SysUserPasswordHistory.cs" Link="SharedEntities\Permission\SysUserPasswordHistory.cs" />
+    <Compile Include="..\..\..\ACL.SharedEntities\Permission\SysModule.cs" Link="SharedEntities\Permission\SysModule.cs" />
+    <Compile Include="..\..\..\ACL.SharedEntities\Permission\SysModuleAiTool.cs" Link="SharedEntities\Permission\SysModuleAiTool.cs" />
+    <Compile Include="..\..\..\ACL.SharedEntities\Permission\SysModuleApi.cs" Link="SharedEntities\Permission\SysModuleApi.cs" />
+    <Compile Include="..\..\..\ACL.SharedEntities\Permission\SysOrg.cs" Link="SharedEntities\Permission\SysOrg.cs" />
+    <Compile Include="..\..\..\ACL.SharedEntities\Content\Taxonomy.cs" Link="SharedEntities\Content\Taxonomy.cs" />
+    <Compile Include="..\..\..\ACL.SharedEntities\Content\TaxonomyTerm.cs" Link="SharedEntities\Content\TaxonomyTerm.cs" />
+    <Compile Include="..\..\..\ACL.SharedEntities\Permission\SysPageView.cs" Link="SharedEntities\Permission\SysPageView.cs" />
+    <Compile Include="..\..\..\ACL.SharedEntities\Permission\SysPermGrant.cs" Link="SharedEntities\Permission\SysPermGrant.cs" />
+    <Compile Include="..\..\..\ACL.SharedEntities\Permission\SysRole.cs" Link="SharedEntities\Permission\SysRole.cs" />
+    <Compile Include="..\..\..\ACL.SharedEntities\Permission\SysUser.cs" Link="SharedEntities\Permission\SysUser.cs" />
+    <Compile Include="..\..\..\ACL.SharedEntities\Permission\SysUserGroup.cs" Link="SharedEntities\Permission\SysUserGroup.cs" />
+    <Compile Include="..\..\..\ACL.SharedEntities\Permission\SysUserGroupMember.cs" Link="SharedEntities\Permission\SysUserGroupMember.cs" />
+    <Compile Include="..\..\..\ACL.SharedEntities\Permission\UserGroupMemberType.cs" Link="SharedEntities\Permission\UserGroupMemberType.cs" />
+    <Compile Include="..\..\..\ACL.SharedEntities\Permission\SysUserGroupRole.cs" Link="SharedEntities\Permission\SysUserGroupRole.cs" />
+    <Compile Include="..\..\..\ACL.SharedEntities\Permission\SysUserLogin.cs" Link="SharedEntities\Permission\SysUserLogin.cs" />
+    <Compile Include="..\..\..\ACL.SharedEntities\Permission\SysUserToken.cs" Link="SharedEntities\Permission\SysUserToken.cs" />
+    <Compile Include="..\..\..\ACL.SharedEntities\Permission\SysUserOrg.cs" Link="SharedEntities\Permission\SysUserOrg.cs" />
+    <Compile Include="..\..\..\ACL.SharedEntities\Permission\OrganizationVisibility.cs" Link="SharedEntities\Permission\OrganizationVisibility.cs" />
+    <Compile Include="..\..\..\ACL.SharedEntities\Permission\OrganizationScopeNodes.cs" Link="SharedEntities\Permission\OrganizationScopeNodes.cs" />
+    <Compile Include="..\..\..\ACL.SharedEntities\Permission\SysViewCommand.cs" Link="SharedEntities\Permission\SysViewCommand.cs" />
+    <Compile Include="..\..\..\ACL.SharedEntities\Permission\SysRbacAuditLog.cs" Link="SharedEntities\Permission\SysRbacAuditLog.cs" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <Target Name="ZipPublishOutput" AfterTargets="Publish">
+    <ZipDirectory SourceDirectory="$(PublishDir)" DestinationFile="$(MSBuildProjectDirectory)\bin\$(AssemblyName).zip" Overwrite="true" />
+  </Target>
+
+  <Target Name="CopyPlugin" AfterTargets="Build">
+    <MakeDir Directories="$(MSBuildThisFileDirectory)..\..\..\ACLPlugins.Host\plugins\Core.Users\wwwroot" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(MSBuildThisFileDirectory)..\..\..\ACLPlugins.Host\plugins\Core.Users" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="$(ProjectDir)config.json" DestinationFolder="$(MSBuildThisFileDirectory)..\..\..\ACLPlugins.Host\plugins\Core.Users" Condition="Exists('$(ProjectDir)config.json')" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="$(ProjectDir)version.json" DestinationFolder="$(MSBuildThisFileDirectory)..\..\..\ACLPlugins.Host\plugins\Core.Users" Condition="Exists('$(ProjectDir)version.json')" SkipUnchangedFiles="true" />
+    <ItemGroup><_XPlatWww Include="$(ProjectDir)wwwroot\**\*" /></ItemGroup>
+    <Copy SourceFiles="@(_XPlatWww)" DestinationFolder="$(MSBuildThisFileDirectory)..\..\..\ACLPlugins.Host\plugins\Core.Users\wwwroot\%(RecursiveDir)" Condition="Exists('$(ProjectDir)wwwroot')" SkipUnchangedFiles="true" />
+  </Target>
+
+</Project>

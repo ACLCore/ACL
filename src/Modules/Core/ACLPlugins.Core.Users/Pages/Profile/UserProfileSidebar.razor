@@ -1,0 +1,103 @@
+@using ACL.SharedEntities
+@using ACLPlugins.Abstractions.Time
+@using ACLPlugins.Core.Users.Pages.Profile
+@using Microsoft.FluentUI.AspNetCore.Components
+@inject ISiteTimeFormatter SiteTimeFormatter
+
+<div class="profile-sidebar">
+    <div class="profile-card user-card">
+        <div class="avatar-section">
+            <div class="avatar-wrap">
+                <FluentAvatar Name="@User.UserName"
+                              Initials="@Initial"
+                              Color="AvatarColor.Brand"
+                              Size="AvatarSize.Size96"
+                              Shape="AvatarShape.Circle" />
+            </div>
+            <h2 class="user-name">@User.UserName</h2>
+            <p class="user-subtitle">@(!string.IsNullOrWhiteSpace(User.Description) ? User.Description : "暂未设置个性签名")</p>
+            <div class="role-pills">
+                @if (User.IsAdmin)
+                {
+                    <span class="role-pill admin">超级管理员</span>
+                }
+                @foreach (var r in RoleNames)
+                {
+                    <span class="role-pill">@r</span>
+                }
+            </div>
+        </div>
+
+        <div class="card-divider"></div>
+
+        <div class="meta-list">
+            <div class="meta-item">
+                <span class="label">登录账号</span>
+                <span class="value font-mono">@User.UserCode</span>
+            </div>
+            <div class="meta-item">
+                <span class="label">当前组织</span>
+                <span class="value">@OrgDisplayName</span>
+            </div>
+            <div class="meta-item">
+                <span class="label">所属组织数</span>
+                <span class="value font-mono">@OrgCount 个</span>
+            </div>
+            <div class="meta-item">
+                <span class="label">所属用户组</span>
+                <span class="value font-mono">@GroupCount 个</span>
+            </div>
+            <div class="meta-item">
+                <span class="label">联系电话</span>
+                <span class="value">@(!string.IsNullOrWhiteSpace(User.Phone) ? User.Phone : "未绑定")</span>
+            </div>
+            <div class="meta-item">
+                <span class="label">工作邮箱</span>
+                <span class="value">@(!string.IsNullOrWhiteSpace(User.Email) ? User.Email : "未绑定")</span>
+            </div>
+            <div class="meta-item">
+                <span class="label">上次改密</span>
+                <span class="value font-mono">@SiteTimeFormatter.Format(User.PasswordChangedAt, _timeOptions, empty: "未记录")</span>
+            </div>
+        </div>
+
+        <div class="card-divider"></div>
+
+        <div class="sig-preview-card">
+            <div class="sig-preview-header">
+                <span class="sig-title">当前生效签名</span>
+                <button type="button" class="link-btn" @onclick="OnEditSignature">@UserProfileText.SignatureAction(Signature)</button>
+            </div>
+            <div class="sig-preview-box">
+                @if (!string.IsNullOrWhiteSpace(Signature.SignatureData))
+                {
+                    <img src="@Signature.SignatureData" alt="电子签名" class="sig-img" />
+                }
+                else
+                {
+                    <div class="empty-sig-text">暂未采集手绘签名</div>
+                }
+            </div>
+            <div class="sig-status-row">
+                <span class="status-indicator @(UserProfileText.SignatureIsActive(Signature) ? "enabled" : "disabled")"></span>
+                <span>@UserProfileText.SignatureStatus(Signature)</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public SysUser User { get; set; } = default!;
+    [Parameter] public string OrgDisplayName { get; set; } = UserProfileText.NoOrganization;
+    [Parameter] public int OrgCount { get; set; }
+    [Parameter] public int GroupCount { get; set; }
+    [Parameter] public IReadOnlyList<string> RoleNames { get; set; } = Array.Empty<string>();
+    [Parameter] public UserSignatureConfig Signature { get; set; } = new();
+    [Parameter] public EventCallback OnEditSignature { get; set; }
+
+    private SiteTimeOptions _timeOptions = SiteTimeOptions.Default;
+
+    protected override async Task OnInitializedAsync() => _timeOptions = await SiteTimeFormatter.GetOptionsAsync();
+
+    private string Initial => string.IsNullOrEmpty(User?.UserName) ? "?" : char.ToUpperInvariant(User.UserName[0]).ToString();
+}

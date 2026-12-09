@@ -1,0 +1,202 @@
+@using Microsoft.AspNetCore.Components.Web
+@using Microsoft.FluentUI.AspNetCore.Components
+@typeparam TItem
+
+<div class="acl-cascader @Class" style="@Style">
+    <div class="acl-cascader-container">
+        @RenderColumns(Items, 0)
+    </div>
+</div>
+
+@code {
+    /// <summary>根节点数据集合</summary>
+    [Parameter] public IReadOnlyList<TItem> Items { get; set; } = Array.Empty<TItem>();
+
+    /// <summary>取节点的唯一标识键</summary>
+    [Parameter] public Func<TItem, string> KeySelector { get; set; } = _ => string.Empty;
+
+    /// <summary>取节点的显示文本</summary>
+    [Parameter] public Func<TItem, string> LabelSelector { get; set; } = _ => string.Empty;
+
+    /// <summary>取节点的类型/标签文本（可选）</summary>
+    [Parameter] public Func<TItem, string?>? TypeSelector { get; set; }
+
+    /// <summary>取子节点列表</summary>
+    [Parameter] public Func<TItem, IReadOnlyList<TItem>?> ChildrenSelector { get; set; } = _ => null;
+
+    /// <summary>当前选中的节点 Key</summary>
+    [Parameter] public string? SelectedKey { get; set; }
+
+    /// <summary>选中节点时触发（当用户点击单选圈或叶子节点时）</summary>
+    [Parameter] public EventCallback<TItem> OnSelect { get; set; }
+
+    /// <summary>附加 CSS 类</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>附加样式</summary>
+    [Parameter] public string? Style { get; set; }
+
+    /// <summary>展开列的宽度（默认 175px）</summary>
+    [Parameter] public int ColumnWidth { get; set; } = 175;
+
+    // 每一级当前展开的节点 Key（由点击行触发，状态锁存）
+    private readonly List<string> _expandedPath = new();
+
+    /// <summary>重置当前展开状态</summary>
+    public void Reset()
+    {
+        _expandedPath.Clear();
+        StateHasChanged();
+    }
+
+    /// <summary>设置默认展开路径</summary>
+    public void SetExpandedPath(IEnumerable<string> path)
+    {
+        _expandedPath.Clear();
+        _expandedPath.AddRange(path);
+        StateHasChanged();
+    }
+
+    // 用户明确点击【单选圆圈】：意图极其明确，选定当前节点
+    private void HandleRadioClick(TItem item)
+    {
+        OnSelect.InvokeAsync(item);
+    }
+
+    // 用户点击【整行文本/右侧区域】：意图极其明确，展开/收起下级
+    private void HandleRowClick(TItem item, int level, bool hasChildren)
+    {
+        var key = KeySelector(item);
+
+        if (hasChildren)
+        {
+            EnsurePathLength(level);
+            _expandedPath[level] = key;
+            if (_expandedPath.Count > level + 1)
+            {
+                _expandedPath.RemoveRange(level + 1, _expandedPath.Count - level - 1);
+            }
+        }
+        else
+        {
+            // 最末级叶子节点没有下级，点击整行直接就是选择
+            OnSelect.InvokeAsync(item);
+        }
+    }
+
+    private void EnsurePathLength(int level)
+    {
+        while (_expandedPath.Count <= level)
+        {
+            _expandedPath.Add(string.Empty);
+        }
+    }
+
+    private RenderFragment RenderColumns(IReadOnlyList<TItem> currentList, int level) => builder =>
+    {
+        if (currentList == null || currentList.Count == 0) return;
+
+        var firstItem = currentList[0];
+        var typeHeader = TypeSelector?.Invoke(firstItem);
+        if (string.IsNullOrWhiteSpace(typeHeader)) typeHeader = level == 0 ? "所属组织" : "下级";
+
+        builder.OpenElement(0, "div");
+        builder.AddAttribute(1, "class", "acl-cascader-column");
+        builder.AddAttribute(2, "style", $"min-width: {ColumnWidth}px; max-width: {ColumnWidth + 30}px;");
+
+        // 列头（Fluent Header）
+        builder.OpenElement(3, "div");
+        builder.AddAttribute(4, "class", "acl-cascader-header");
+        builder.OpenElement(5, "span");
+        builder.AddContent(6, typeHeader);
+        builder.CloseElement();
+        builder.OpenElement(7, "span");
+        builder.AddAttribute(8, "class", "acl-cascader-count");
+        builder.AddContent(9, currentList.Count.ToString());
+        builder.CloseElement();
+        builder.CloseElement();
+
+        // 列表主体
+        builder.OpenElement(10, "div");
+        builder.AddAttribute(11, "class", "acl-cascader-body");
+        foreach (var item in currentList)
+        {
+            var key = KeySelector(item);
+            var label = LabelSelector(item);
+            var typeTag = TypeSelector?.Invoke(item);
+            var children = ChildrenSelector(item);
+            var hasChildren = children != null && children.Count > 0;
+            var isExpanded = level < _expandedPath.Count && string.Equals(_expandedPath[level], key, StringComparison.OrdinalIgnoreCase);
+            var isSelected = !string.IsNullOrWhiteSpace(SelectedKey) && string.Equals(SelectedKey, key, StringComparison.OrdinalIgnoreCase);
+
+            var localItem = item;
+            var localLevel = level;
+            var localHasChildren = hasChildren;
+
+            builder.OpenElement(12, "div");
+            builder.AddAttribute(13, "class", $"acl-cascader-item{(isSelected ? " is-selected" : "")}{(isExpanded ? " is-expanded" : "")}");
+
+            // 1. Fluent 风格单选小圆圈按钮（点击立即选中本节点）
+            builder.OpenElement(14, "button");
+            builder.AddAttribute(15, "type", "button");
+            builder.AddAttribute(16, "class", "acl-cascader-radio");
+            builder.AddAttribute(17, "title", $"选定当前 {label}");
+            builder.AddAttribute(18, "onclick", EventCallback.Factory.Create(this, () => HandleRadioClick(localItem)));
+            builder.AddAttribute(19, "onclick:stopPropagation", true);
+
+            builder.OpenElement(20, "span");
+            builder.AddAttribute(21, "class", $"fluent-radio-circle{(isSelected ? " checked" : "")}");
+            if (isSelected)
+            {
+                builder.OpenElement(22, "span");
+                builder.AddAttribute(23, "class", "fluent-radio-dot");
+                builder.CloseElement();
+            }
+            builder.CloseElement(); // radio circle
+            builder.CloseElement(); // radio button
+
+            // 2. 整行文字与展开区（点击展开下级/查看子节点）
+            builder.OpenElement(24, "button");
+            builder.AddAttribute(25, "type", "button");
+            builder.AddAttribute(26, "class", "acl-cascader-row-content");
+            builder.AddAttribute(27, "title", hasChildren ? $"点击展开下级 ({label})" : $"选定 {label}");
+            builder.AddAttribute(28, "onclick", EventCallback.Factory.Create(this, () => HandleRowClick(localItem, localLevel, localHasChildren)));
+
+            // 节点名称（直接显示名称，避免与列头重复）
+            builder.OpenElement(29, "span");
+            builder.AddAttribute(30, "class", "acl-cascader-label");
+            builder.AddContent(31, label);
+            builder.CloseElement();
+
+            // 如果有下级，显示 Fluent ChevronRight 箭头
+            if (hasChildren)
+            {
+                builder.OpenElement(35, "span");
+                builder.AddAttribute(36, "class", "acl-cascader-chevron");
+                builder.OpenComponent<FluentIcon<Microsoft.FluentUI.AspNetCore.Components.Icons.Regular.Size12.ChevronRight>>(37);
+                builder.CloseComponent();
+                builder.CloseElement();
+            }
+
+            builder.CloseElement(); // row-content button
+            builder.CloseElement(); // cascader-item
+        }
+        builder.CloseElement(); // body
+        builder.CloseElement(); // column
+
+        // 如果该级有展开的节点，向右递归渲染下一列
+        if (level < _expandedPath.Count)
+        {
+            var expKey = _expandedPath[level];
+            var expItem = currentList.FirstOrDefault(i => string.Equals(KeySelector(i), expKey, StringComparison.OrdinalIgnoreCase));
+            if (expItem != null)
+            {
+                var nextChildren = ChildrenSelector(expItem);
+                if (nextChildren != null && nextChildren.Count > 0)
+                {
+                    RenderColumns(nextChildren, level + 1)(builder);
+                }
+            }
+        }
+    };
+}

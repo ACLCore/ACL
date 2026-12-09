@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="@System.Globalization.CultureInfo.CurrentUICulture.Name">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <base href="/" />
+    <link rel="stylesheet" href="app.css?v=639286679911429067" />
+    <link rel="stylesheet" href="theme-default.css?v=639286679911429068" />
+    <link rel="stylesheet" href="_content/ACLPlugins.Core/css/acl-resizer.css" />
+    <link rel="stylesheet" href="_content/ACLPlugins.Core/css/acl-drawer.css" />
+    <link rel="stylesheet" href="ACLPlugins.Host.styles.css" />
+    @foreach (var href in _pluginStyleHrefs)
+    {
+        <link rel="stylesheet" href="@href" />
+    }
+    <!-- Iconify for Fluent System Icons (local offline provider) -->
+    <script>
+        window.__aclSiteTime = @((MarkupString)_siteTimeJson);
+        window.AclSiteTime = {
+            set: function (cfg) {
+                if (cfg && typeof cfg === 'object') window.__aclSiteTime = cfg;
+            }
+        };
+        window.IconifyProviders = {
+            '': {
+                resources: [window.location.origin + '/api/icons']
+            }
+        };
+    </script>
+    <script src="lib/iconify-icon/dist/iconify-icon.min.js"></script>
+    <link rel="icon" type="image/png" href="favicon.png" />
+    <HeadOutlet @rendermode="InteractiveServer" />
+    <!-- Vue 3 -->
+    <script src="lib/vue/dist/vue.global.js"></script>
+    
+    <!-- Vue and Blazor share the official Web Components v3 registered by Blazor v5.
+         Do not import a second Web Components bundle: custom element registrations are global. -->
+    <!-- Agnostic Loaders -->
+    <script src="lib/vue3-sfc-loader/dist/vue3-sfc-loader.js"></script>
+    <script src="_content/ACLPlugins.Core/vue-components/views/helpers/apiResponse.js"></script>
+    <script src="_content/ACLPlugins.Core/vue-components/views/helpers/uiRuleEvaluator.js"></script>
+    <script src="_content/ACLPlugins.Core/vue-components/views/helpers/billNo.js"></script>
+    <script src="lib/react/umd/react.development.js"></script>
+    <script src="lib/react/umd/react-dom.development.js"></script>
+    <script src="lib/babel/babel.min.js"></script>
+    <!-- vxe-table & vxe-pc-ui -->
+    <script src="lib/xe-utils/dist/xe-utils.umd.min.js"></script>
+    <link rel="stylesheet" href="lib/vxe-pc-ui/lib/style.css">
+    <script src="lib/vxe-pc-ui/lib/index.umd.min.js"></script>
+    <link rel="stylesheet" href="lib/vxe-table/lib/style.css">
+    <script src="lib/vxe-table/lib/index.umd.min.js"></script>
+    <script src="js/attachment-preview.js"></script>
+    <script src="js/hostui-bridge.js"></script>
+    <script src="js/acl-host-ui.js"></script>
+    <script src="js/acl-plugin-mount.js?v=639286674974602225"></script>
+    <script src="_content/ACLPlugins.Core/js/acl-table-blazor.js"></script>
+    <script src="_content/ACLPlugins.Core/js/acl-resizer.js"></script>
+    <script type="module" src="_content/ACLPlugins.Core/vue-components/helpers/infoPopover.js"></script>
+
+    <!-- Shared control styles and tokens are defined in theme-default.css. -->
+
+    <!-- Plugin Loader Helper and Global Error Interceptor -->
+    <script>
+        // Default to no autofill while preserving explicit hints such as new-password.
+        document.addEventListener('focusin', function(e) {
+            if (e.target?.matches?.('fluent-text-input, fluent-textarea') && !e.target.hasAttribute('autocomplete')) {
+                e.target.setAttribute('autocomplete', 'off');
+            }
+        }, true);
+
+        function requestPath(input) {
+            try {
+                const raw = typeof input === 'string'
+                    ? input
+                    : (input instanceof URL ? input.href : (input && input.url) || '');
+                if (!raw) return '';
+                return new URL(raw, window.location.origin).pathname.replace(/\/+$/, '') || '/';
+            } catch (e) {
+                return '';
+            }
+        }
+
+        function isBlazorCircuit(input) {
+            const path = requestPath(input);
+            return path === '/_blazor' || path.startsWith('/_blazor/');
+        }
+
+        function isSessionCookie(input) {
+            return requestPath(input) === '/api/auth/session-cookie';
+        }
+
+        (function () {
+            const originalFetch = window.fetch.bind(window);
+            window.fetch = async function (input, init) {
+                init = init || {};
+                const keys = window.AclStorageKeys || {
+                    AccessToken: 'acl_access_token',
+                    UserName: 'acl_user_name',
+                    CurrentOrgId: 'acl_current_org_id',
+                    CurrentEnterpriseId: 'acl_current_enterprise_id',
+                    OrgIds: 'acl_org_ids'
+                };
+                const token = localStorage.getItem(keys.AccessToken);
+                // 电路的协商和 WebSocket 由 Blazor.start 的 accessTokenFactory 带同一枚令牌。
+                // 这里再给 /_blazor 加 Bearer，会和握手用的令牌分叉，SignalR 直接 403。
+                if (token && !isBlazorCircuit(input)) {
+                    const headers = new Headers(init.headers || {});
+                    if (!headers.has('Authorization')) {
+                        headers.set('Authorization', 'Bearer ' + token);
+                    }
+                    init.headers = headers;
+                }
+                const response = await originalFetch(input, init);
+                // 写 Cookie 失败只说明这枚令牌没能落成 Cookie，令牌本身还要交给电路。
+                // 电路协商的 401 同样不能清掉令牌，否则握手时身份又变了。
+                if (response.status === 401 && !isBlazorCircuit(input) && !isSessionCookie(input)) {
+                    localStorage.removeItem(keys.AccessToken);
+                    localStorage.removeItem(keys.UserName);
+                    localStorage.removeItem(keys.CurrentOrgId);
+                    localStorage.removeItem(keys.CurrentEnterpriseId);
+                    localStorage.removeItem(keys.OrgIds);
+                    if (!window.location.pathname.startsWith('/login')) {
+                        window.location.href = '/login';
+                    }
+                } else if (response.status === 500) {
+                    try {
+                        const errData = await response.clone().json();
+                        if (window.HostUI) window.HostUI.showError(errData.message);
+                        else console.error(errData.message);
+                    } catch (e) { /* 非 JSON 的 500 忽略 */ }
+                }
+                return response;
+            };
+        })();
+
+        window.initTagsDragScroll = function(container) {
+            if (!container) {
+                container = document.getElementById('acl-tags-container');
+            }
+            if (!container || container._dragScrollInitialized) return;
+            container._dragScrollInitialized = true;
+            let isDown = false;
+            let startX;
+            let scrollLeft;
+
+            container.addEventListener('mousedown', (e) => {
+                // Only drag on empty tab container space or when pressing middle button
+                if (e.button === 1) {
+                    isDown = true;
+                    container.classList.add('dragging');
+                    startX = e.pageX - container.offsetLeft;
+                    scrollLeft = container.scrollLeft;
+                    e.preventDefault();
+                }
+            });
+
+            container.addEventListener('mouseleave', () => {
+                isDown = false;
+                container.classList.remove('dragging');
+            });
+
+            container.addEventListener('mouseup', () => {
+                isDown = false;
+                container.classList.remove('dragging');
+            });
+
+            container.addEventListener('mousemove', (e) => {
+                if (!isDown) return;
+                e.preventDefault();
+                const x = e.pageX - container.offsetLeft;
+                const walk = (x - startX) * 1.5;
+                container.scrollLeft = scrollLeft - walk;
+            });
+
+            container.addEventListener('wheel', (e) => {
+                const delta = e.deltaY !== 0 ? e.deltaY : e.deltaX;
+                if (delta !== 0) {
+                    e.preventDefault();
+                    container.scrollLeft += delta * 0.8;
+                }
+            }, { passive: false });
+        };
+
+        window.scrollTagsView = function(offset) {
+            const container = document.getElementById('acl-tags-container');
+            if (container) {
+                container.scrollBy({ left: offset, behavior: 'smooth' });
+            }
+        };
+
+        window.scrollActiveTabIntoView = function() {
+            const container = document.getElementById('acl-tags-container');
+            if (!container) return;
+            const activeTab = container.querySelector('.browser-tab.active');
+            if (!activeTab) return;
+
+            const cLeft = container.scrollLeft;
+            const cWidth = container.clientWidth;
+            const tLeft = activeTab.offsetLeft;
+            const tWidth = activeTab.offsetWidth;
+
+            if (tLeft < cLeft) {
+                container.scrollTo({ left: Math.max(0, tLeft - 8), behavior: 'smooth' });
+            } else if (tLeft + tWidth > cLeft + cWidth) {
+                container.scrollTo({ left: tLeft + tWidth - cWidth + 8, behavior: 'smooth' });
+            }
+        };
+
+    </script>
+</head>
+
+<body>
+    <Routes @rendermode="InteractiveServer" />
+    <ReconnectModal />
+    <script src="@Assets["_framework/blazor.web.js"]" autostart="false"></script>
+    <script>
+        // 协商用 Authorization，浏览器 WebSocket 用同一枚令牌的 access_token 查询。
+        // Cookie 只是其它请求的副本，不能单独代表电路身份。
+        (async function () {
+            const tokenKey = (window.AclStorageKeys && window.AclStorageKeys.AccessToken) || 'acl_access_token';
+            const token = localStorage.getItem(tokenKey);
+            if (token && window.AclSession && typeof window.AclSession.setAccessTokenCookie === 'function') {
+                try {
+                    await window.AclSession.setAccessTokenCookie(token);
+                } catch (e) { /* 写 Cookie 失败也要启动电路，否则整页空白 */ }
+            }
+            await Blazor.start({
+                circuit: {
+                    configureSignalR: function (builder) {
+                        builder.withUrl('/_blazor', {
+                            accessTokenFactory: function () {
+                                return localStorage.getItem(tokenKey) || '';
+                            }
+                        });
+                    }
+                }
+            });
+        })();
+    </script>
+</body>
+
+</html>
+
+@inject IWebHostEnvironment HostEnv
+@inject IServiceProvider Services
+@code {
+    private List<string> _pluginStyleHrefs = new();
+    private string _siteTimeJson = "{\"timeZone\":\"Asia/Shanghai\",\"dateFormat\":\"yyyy-MM-dd HH:mm:ss\"}";
+
+    protected override async Task OnInitializedAsync()
+    {
+        _pluginStyleHrefs = DiscoverPluginStyleHrefs();
+        await LoadSiteTimeConfigAsync();
+    }
+
+    private async Task LoadSiteTimeConfigAsync()
+    {
+        var timeZone = ACLPlugins.Core.Time.SiteTimeParams.DefaultTimeZoneId;
+        var dateFormat = ACLPlugins.Abstractions.Time.SiteTimeFormats.Default;
+        try
+        {
+            if (Services.GetService(typeof(ACLPlugins.Abstractions.Time.ISiteTimeFormatter))
+                is ACLPlugins.Abstractions.Time.ISiteTimeFormatter formatter)
+            {
+                var opts = await formatter.GetOptionsAsync();
+                timeZone = ACLPlugins.Core.Time.SiteTimeParams.ToIanaId(opts.Zone.Id);
+                dateFormat = opts.DateFormat;
+            }
+        }
+        catch
+        {
+            // 启动或无配置时回退默认时区与格式
+        }
+
+        _siteTimeJson = System.Text.Json.JsonSerializer.Serialize(new { timeZone, dateFormat });
+    }
+
+    private List<string> DiscoverPluginStyleHrefs()
+    {
+        var result = new List<string>();
+        var pluginsRoot = Path.Combine(HostEnv.ContentRootPath, "plugins");
+        if (!Directory.Exists(pluginsRoot)) return result;
+
+        foreach (var pluginDir in Directory.GetDirectories(pluginsRoot))
+        {
+            var wwwroot = Path.Combine(pluginDir, "wwwroot");
+            if (!Directory.Exists(wwwroot)) continue;
+
+            var dll = Directory.GetFiles(pluginDir, "ACLPlugins.*.dll")
+                .Select(Path.GetFileNameWithoutExtension)
+                .FirstOrDefault(n => n != null && !n.Contains("Host", StringComparison.OrdinalIgnoreCase));
+            if (string.IsNullOrEmpty(dll)) continue;
+
+            foreach (var css in Directory.GetFiles(wwwroot, "*.styles.css"))
+            {
+                var v = File.GetLastWriteTimeUtc(css).Ticks;
+                result.Add($"/_content/{dll}/{Path.GetFileName(css)}?v={v}");
+            }
+
+            var cssDir = Path.Combine(wwwroot, "css");
+            if (Directory.Exists(cssDir))
+            {
+                foreach (var css in Directory.GetFiles(cssDir, "*.css"))
+                {
+                    var v = File.GetLastWriteTimeUtc(css).Ticks;
+                    result.Add($"/_content/{dll}/css/{Path.GetFileName(css)}?v={v}");
+                }
+            }
+        }
+
+        return result;
+    }
+}

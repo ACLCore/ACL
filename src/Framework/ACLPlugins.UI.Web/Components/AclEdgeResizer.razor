@@ -1,0 +1,60 @@
+@namespace ACLPlugins.Core.Components
+@using Microsoft.JSInterop
+@inject IJSRuntime JS
+@implements IAsyncDisposable
+
+<div @ref="_handle" class="@CssClass" title="@Title"></div>
+
+@code {
+    private ElementReference _handle;
+    private bool _bound;
+
+    [Parameter] public int Min { get; set; }
+    [Parameter] public int Max { get; set; }
+    [Parameter] public double? MaxViewportRatio { get; set; }
+    [Parameter] public string? StorageKey { get; set; }
+    [Parameter] public ResizeEdge Edge { get; set; } = ResizeEdge.Left;
+    [Parameter] public string Title { get; set; } = "按住拖拽调整大小";
+
+    private string CssClass => Edge == ResizeEdge.Left
+        ? "acl-edge-resizer"
+        : $"acl-edge-resizer acl-edge-resizer--{Edge.ToString().ToLowerInvariant()}";
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || _bound) return;
+        try
+        {
+            await JS.InvokeVoidAsync("AclEdgeResizer.bind", _handle, new
+            {
+                min = Min,
+                max = Max,
+                maxViewportRatio = MaxViewportRatio,
+                storageKey = StorageKey,
+                edge = Edge.ToString()
+            });
+            _bound = true;
+        }
+        catch (InvalidOperationException)
+        {
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (!_bound) return;
+        try
+        {
+            await JS.InvokeVoidAsync("AclEdgeResizer.destroy", _handle);
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+        catch (InvalidOperationException)
+        {
+        }
+    }
+}

@@ -1,0 +1,32 @@
+@using ACLPlugins.Core.Foundation.Content.Models
+
+<FluentDialogBody>
+    <div class="acl-content-dialog">
+        <div class="acl-content-dialog__grid">
+            <div class="acl-content-dialog__span">
+                <FluentSelect Items="@Content.Parts"
+                              OptionValue="@(p => p.Name)"
+                              OptionText="@(p => p.Label)"
+                              @bind-Value="Content.PartName"
+                              Label="组件"
+                              Style="width: 100%;" />
+            </div>
+            <div class="acl-content-dialog__span">
+                <FluentCheckbox @bind-Value="Content.AsAlias" Label="用别名再挂一次（组件必须是可复用）" />
+            </div>
+            @if (Content.AsAlias)
+            {
+                <FluentTextInput @bind-Value="Content.Alias" Label="挂接名" Style="width: 100%;" Placeholder="如 ShippingAddress" />
+                <FluentTextInput @bind-Value="Content.DisplayName" Label="显示名" Style="width: 100%;" />
+                <div class="acl-content-dialog__span">
+                    <FluentTextArea @bind-Value="Content.Description" Label="说明" Rows="2" Style="width: 100%;" />
+                </div>
+            }
+        </div>
+    </div>
+</FluentDialogBody>
+
+@code {
+    [Parameter]
+    public AttachPartEditModel Content { get; set; } = new();
+}

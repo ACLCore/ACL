@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Framework\ACLPlugins.Core\ACLPlugins.Core.csproj" />
+    <ProjectReference Include="..\..\Framework\ACLPlugins.Data\ACLPlugins.Data.csproj" />
+    <ProjectReference Include="..\..\Framework\ACLPlugins.Abstractions\ACLPlugins.Abstractions.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\..\ACL.SharedEntities\Material\MItemSourceType.cs" Link="SharedEntities\Material\MItemSourceType.cs" />
+    <Compile Include="..\..\ACL.SharedEntities\Material\MItemCategory.cs" Link="SharedEntities\Material\MItemCategory.cs" />
+    <Compile Include="..\..\ACL.SharedEntities\Material\MItem.cs" Link="SharedEntities\Material\MItem.cs" />
+    <Compile Include="..\..\ACL.SharedEntities\Material\MItemRules.cs" Link="SharedEntities\Material\MItemRules.cs" />
+    <Compile Include="..\..\ACL.SharedEntities\Material\MItemPropertyDefinition.cs" Link="SharedEntities\Material\MItemPropertyDefinition.cs" />
+    <Compile Include="..\..\ACL.SharedEntities\Material\MItemPropertyValue.cs" Link="SharedEntities\Material\MItemPropertyValue.cs" />
+    <Compile Include="..\..\ACL.SharedEntities\Foundation\MeasureUnit.cs" Link="SharedEntities\Foundation\MeasureUnit.cs" />
+  </ItemGroup>
+
+  <Target Name="CopyPlugin" AfterTargets="Build">
+    <MakeDir Directories="$(MSBuildThisFileDirectory)..\..\ACLPlugins.Host\plugins\Material\wwwroot" />
+    <ItemGroup>
+      <PluginWwwRoot Include="$(ProjectDir)wwwroot\**\*.*" />
+      <PluginConfigs Include="$(ProjectDir)config.json;$(ProjectDir)version.json" Condition="Exists('$(ProjectDir)config.json')" />
+    </ItemGroup>
+    <Copy SourceFiles="@(PluginWwwRoot)" DestinationFolder="$(MSBuildThisFileDirectory)..\..\ACLPlugins.Host\plugins\Material\wwwroot\%(RecursiveDir)" Condition="Exists('$(ProjectDir)wwwroot')" />
+    <Copy SourceFiles="@(PluginConfigs)" DestinationFolder="$(MSBuildThisFileDirectory)..\..\ACLPlugins.Host\plugins\Material" Condition="Exists('$(ProjectDir)config.json')" />
+    <Copy SourceFiles="$(OutputPath)$(AssemblyName).dll" DestinationFolder="$(MSBuildThisFileDirectory)..\..\ACLPlugins.Host\plugins\Material" />
+  </Target>
+
+</Project>

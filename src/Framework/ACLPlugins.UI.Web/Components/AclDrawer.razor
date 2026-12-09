@@ -1,0 +1,71 @@
+@namespace ACLPlugins.Core.Components
+@using Microsoft.AspNetCore.Components.Web
+@using Microsoft.FluentUI.AspNetCore.Components
+@using Icons = Microsoft.FluentUI.AspNetCore.Components.Icons
+
+@if (Open)
+{
+    <div @ref="_root" class="acl-drawer-root" tabindex="-1" @onkeydown="OnKeyDown">
+        <div class="acl-drawer-scrim" @onclick="OnClose"></div>
+        <aside class="acl-drawer acl-drawer--@Position.ToString().ToLowerInvariant()" role="dialog" aria-modal="true" aria-label="@Title">
+            <AclEdgeResizer @key="Position" Edge="@Grip" Min="@GripMin" Max="@GripMax" Title="@GripTitle" />
+            <header class="acl-drawer__header">
+                <h2 class="acl-drawer__title">@Title</h2>
+                <FluentButton Appearance="ButtonAppearance.Subtle"
+                              Title="关闭"
+                              OnClick="CloseAsync"
+                              IconStart="@(new Icons.Regular.Size16.Dismiss())" />
+            </header>
+            <div class="acl-drawer__body">
+                @ChildContent
+            </div>
+        </aside>
+    </div>
+}
+
+@code {
+    private ElementReference _root;
+    private bool _focused;
+
+    [Parameter] public bool Open { get; set; }
+    [Parameter] public string Title { get; set; } = "";
+    [Parameter] public DrawerPosition Position { get; set; } = DrawerPosition.End;
+    [Parameter] public EventCallback OnClose { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private ResizeEdge Grip => Position switch
+    {
+        DrawerPosition.Start => ResizeEdge.Right,
+        DrawerPosition.Bottom => ResizeEdge.Top,
+        DrawerPosition.End => ResizeEdge.Left
+    };
+
+    private int GripMin => Position == DrawerPosition.Bottom ? 160 : 320;
+    private int GripMax => Position == DrawerPosition.Bottom ? 640 : 1200;
+    private string GripTitle => Position == DrawerPosition.Bottom
+        ? "按住上下拖拽调整抽屉高度"
+        : "按住左右拖拽调整抽屉宽度";
+
+    protected override void OnParametersSet()
+    {
+        if (!Open)
+            _focused = false;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!Open || _focused)
+            return;
+
+        _focused = true;
+        await _root.FocusAsync();
+    }
+
+    private async Task OnKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape")
+            await CloseAsync();
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+}

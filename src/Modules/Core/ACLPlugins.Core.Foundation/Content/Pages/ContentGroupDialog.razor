@@ -1,0 +1,66 @@
+@using ACLPlugins.Core.Foundation.Content.Models
+
+<FluentDialogBody>
+    <div class="acl-content-dialog">
+        <div class="acl-content-dialog__form">
+            @if (Content.AvailableParents.Count > 0)
+            {
+                <div>
+                    <div class="acl-field-label">上级分组</div>
+                    <FluentSelect Items="@Content.AvailableParents"
+                                  OptionValue="@(p => p.Key)"
+                                  OptionText="@(p => p.Label)"
+                                  @bind-Value="Content.ParentCode"
+                                  Style="width: 100%;" />
+                    <span class="acl-content-dialog__hint">可选顶级分组或已有分组作为上级</span>
+                </div>
+            }
+            <div>
+                <div class="acl-field-label">分组编码 <span class="acl-required">*</span></div>
+                <FluentTextInput @bind-Value="Content.Code" Style="width: 100%;" ReadOnly="@(!Content.IsNew)" Placeholder="如 Quality" />
+                <span class="acl-content-dialog__hint">英文字母或数字，创建后不可修改</span>
+            </div>
+            <div>
+                <div class="acl-field-label">分组名称 <span class="acl-required">*</span></div>
+                <FluentTextInput @bind-Value="Content.Name" Style="width: 100%;" Placeholder="如 品质控制组" />
+                <span class="acl-content-dialog__hint">显示在左侧树上的中文名称</span>
+            </div>
+        </div>
+    </div>
+</FluentDialogBody>
+
+<style>
+    .acl-content-dialog {
+        padding: 4px 0;
+        font-family: var(--acl-font-family);
+        color: var(--acl-color-text-primary);
+        font-size: var(--acl-font-size-base, 12px);
+    }
+    .acl-content-dialog__form {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+    }
+    .acl-field-label {
+        font-size: var(--acl-font-size-base, 12px);
+        font-weight: 500;
+        margin-bottom: 4px;
+        color: var(--acl-color-text-primary);
+    }
+    .acl-required {
+        color: var(--acl-color-danger, #ef4444);
+        margin-left: 2px;
+        font-weight: 600;
+    }
+    .acl-content-dialog__hint {
+        display: block;
+        margin-top: 3px;
+        color: var(--acl-color-text-muted, #94a3b8);
+        font-size: var(--acl-font-size-sm, 11px);
+    }
+</style>
+
+@code {
+    [Parameter]
+    public ContentGroupEditModel Content { get; set; } = new();
+}

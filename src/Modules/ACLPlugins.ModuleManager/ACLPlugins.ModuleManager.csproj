@@ -1,0 +1,41 @@
+﻿<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Framework\ACLPlugins.Core\ACLPlugins.Core.csproj" />
+    <ProjectReference Include="..\..\Framework\ACLPlugins.Data\ACLPlugins.Data.csproj" />
+    <ProjectReference Include="..\..\Framework\ACLPlugins.Abstractions\ACLPlugins.Abstractions.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\..\ACL.SharedEntities\Permission\SysModule.cs" Link="SharedEntities\Permission\SysModule.cs" />
+    <Compile Include="..\..\ACL.SharedEntities\Permission\SysModuleAiTool.cs" Link="SharedEntities\Permission\SysModuleAiTool.cs" />
+    <Compile Include="..\..\ACL.SharedEntities\Permission\SysModuleApi.cs" Link="SharedEntities\Permission\SysModuleApi.cs" />
+    <Compile Include="..\..\ACL.SharedEntities\Permission\SysPageView.cs" Link="SharedEntities\Permission\SysPageView.cs" />
+    <Compile Include="..\..\ACL.SharedEntities\Permission\SysViewCommand.cs" Link="SharedEntities\Permission\SysViewCommand.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Update="wwwroot\commands\ScanModulesCommand.js">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <Target Name="ZipPublishOutput" AfterTargets="Publish">
+    <ZipDirectory SourceDirectory="$(PublishDir)" DestinationFile="$(MSBuildProjectDirectory)\bin\$(AssemblyName).zip" Overwrite="true" />
+  </Target>
+
+  <Target Name="CopyPlugin" AfterTargets="Build">
+    <MakeDir Directories="$(MSBuildThisFileDirectory)..\..\ACLPlugins.Host\plugins\ModuleManager\wwwroot" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(MSBuildThisFileDirectory)..\..\ACLPlugins.Host\plugins\ModuleManager" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="$(ProjectDir)config.json" DestinationFolder="$(MSBuildThisFileDirectory)..\..\ACLPlugins.Host\plugins\ModuleManager" Condition="Exists('$(ProjectDir)config.json')" SkipUnchangedFiles="true" />
+    <ItemGroup><_XPlatWww Include="$(ProjectDir)wwwroot\**\*" /></ItemGroup>
+    <Copy SourceFiles="@(_XPlatWww)" DestinationFolder="$(MSBuildThisFileDirectory)..\..\ACLPlugins.Host\plugins\ModuleManager\wwwroot\%(RecursiveDir)" Condition="Exists('$(ProjectDir)wwwroot')" SkipUnchangedFiles="true" />
+  </Target>
+
+</Project>

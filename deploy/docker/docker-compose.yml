@@ -1,0 +1,298 @@
+x-acl-common-env: &acl-common-env
+  ASPNETCORE_ENVIRONMENT: Production
+  ASPNETCORE_URLS: http://0.0.0.0:5252
+  TZ: Asia/Shanghai
+  Jwt__SecretKey: ${JWT_SECRET_KEY:-acl-prod-jwt-secret-key-please-change-me-2026}
+  Bootstrap__AdminUser: ${ADMIN_USER:-acl}
+  Bootstrap__AdminPassword: ${ADMIN_PASSWORD:-Acl@2027}
+  # 数据库：切换为 PostgreSQL
+  ConnectionConfigs__0__ConfigId: DefaultConnection
+  ConnectionConfigs__0__DbType: PostgreSQL
+  ConnectionConfigs__0__ConnectionString: Host=postgres;Port=5432;Username=${POSTGRES_USER:-acl};Password=${POSTGRES_PASSWORD:-AclPg@2026Strong};Database=${POSTGRES_DB:-acl};Maximum Pool Size=32;Minimum Pool Size=2
+  ConnectionConfigs__0__IsAutoCloseConnection: "true"
+  # Redis：哨兵高可用模式（缓存 + 分布式锁 + 跨容器 DataProtection 密钥共享）
+  Redis__Configuration: redis-sentinel-1:26379,redis-sentinel-2:26379,redis-sentinel-3:26379,serviceName=mymaster,password=${REDIS_PASSWORD:-AclRedis@2026Strong}
+  Redis__InstancePrefix: ${REDIS_PREFIX:-acl:}
+  # 事件总线：RabbitMQ 竞争消费 + 死信队列
+  EventBus__Transport: RabbitMQ
+  RabbitMQ__Host: rabbitmq
+  RabbitMQ__Port: "5672"
+  RabbitMQ__User: ${RABBITMQ_USER:-acl}
+  RabbitMQ__Password: ${RABBITMQ_PASSWORD:-AclRabbit@2026Strong}
+  RabbitMQ__VHost: ${RABBITMQ_VHOST:-/}
+  # 信任容器内网反向代理转发的 X-Forwarded-For / X-Forwarded-Proto
+  ForwardedHeaders__KnownNetworks__0: 10.0.0.0/8
+  ForwardedHeaders__KnownNetworks__1: 172.16.0.0/12
+  ForwardedHeaders__KnownNetworks__2: 192.168.0.0/16
+  # 文件存储：默认使用同网段 MinIO 对象存储（也可在「全部附件 → 页面配置」中热切换）
+  FileStorage__Provider: ${FILE_STORAGE_PROVIDER:-MinIO}
+  FileStorage__S3ServiceUrl: ${MINIO_ENDPOINT:-http://minio:9000}
+  FileStorage__S3Bucket: ${MINIO_BUCKET:-acl-attachments}
+  FileStorage__S3AccessKey: ${MINIO_ROOT_USER:-minioadmin}
+  FileStorage__S3SecretKey: ${MINIO_ROOT_PASSWORD:-minioadmin}
+  FileStorage__S3ForcePathStyle: "true"
+
+x-sentinel-base: &sentinel-base
+  image: redis:7-alpine
+  restart: unless-stopped
+  environment:
+    TZ: Asia/Shanghai
+    REDIS_PASSWORD: ${REDIS_PASSWORD:-AclRedis@2026Strong}
+  volumes:
+    - ./redis/sentinel.conf.tpl:/etc/redis/sentinel.conf.tpl:ro
+  command:
+    - sh
+    - -ec
+    - |
+      tr -d '\r' < /etc/redis/sentinel.conf.tpl | sed "s|__REDIS_PASSWORD__|$$REDIS_PASSWORD|g" > /tmp/sentinel.conf
+      exec redis-sentinel /tmp/sentinel.conf
+  depends_on:
+    redis-master:
+      condition: service_healthy
+    redis-replica-1:
+      condition: service_healthy
+    redis-replica-2:
+      condition: service_healthy
+  healthcheck:
+    test: ["CMD-SHELL", "redis-cli -p 26379 -a \"$$REDIS_PASSWORD\" ping | grep -q PONG"]
+    interval: 5s
+    timeout: 3s
+    retries: 10
+  networks:
+    - acl-net
+
+services:
+  # ==================== 1. PostgreSQL 数据库 ====================
+  postgres:
+    image: postgres:16-alpine
+    container_name: acl-postgres
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Shanghai
+      POSTGRES_DB: ${POSTGRES_DB:-acl}
+      POSTGRES_USER: ${POSTGRES_USER:-acl}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-AclPg@2026Strong}
+    command: ["postgres", "-c", "max_connections=300", "-c", "shared_buffers=256MB"]
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    networks:
+      - acl-net
+
+  # ==================== 2. Redis 主从 + 3 哨兵 ====================
+  redis-master:
+    image: redis:7-alpine
+    container_name: acl-redis-master
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Shanghai
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-AclRedis@2026Strong}
+    command:
+      - sh
+      - -ec
+      - exec redis-server --appendonly yes --requirepass "$$REDIS_PASSWORD" --masterauth "$$REDIS_PASSWORD" --replica-announce-ip redis-master
+    volumes:
+      - redis-master-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - acl-net
+
+  redis-replica-1:
+    image: redis:7-alpine
+    container_name: acl-redis-replica-1
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Shanghai
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-AclRedis@2026Strong}
+    command:
+      - sh
+      - -ec
+      - exec redis-server --appendonly yes --replicaof redis-master 6379 --requirepass "$$REDIS_PASSWORD" --masterauth "$$REDIS_PASSWORD" --replica-announce-ip redis-replica-1
+    volumes:
+      - redis-replica-1-data:/data
+    depends_on:
+      redis-master:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - acl-net
+
+  redis-replica-2:
+    image: redis:7-alpine
+    container_name: acl-redis-replica-2
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Shanghai
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-AclRedis@2026Strong}
+    command:
+      - sh
+      - -ec
+      - exec redis-server --appendonly yes --replicaof redis-master 6379 --requirepass "$$REDIS_PASSWORD" --masterauth "$$REDIS_PASSWORD" --replica-announce-ip redis-replica-2
+    volumes:
+      - redis-replica-2-data:/data
+    depends_on:
+      redis-master:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - acl-net
+
+  redis-sentinel-1:
+    <<: *sentinel-base
+    container_name: acl-redis-sentinel-1
+
+  redis-sentinel-2:
+    <<: *sentinel-base
+    container_name: acl-redis-sentinel-2
+
+  redis-sentinel-3:
+    <<: *sentinel-base
+    container_name: acl-redis-sentinel-3
+
+  # ==================== 3. RabbitMQ 消息队列 ====================
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    container_name: acl-rabbitmq
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Shanghai
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-acl}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-AclRabbit@2026Strong}
+      RABBITMQ_DEFAULT_VHOST: ${RABBITMQ_VHOST:-/}
+    ports:
+      - "${RABBITMQ_MGMT_PORT:-15672}:15672"
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    networks:
+      - acl-net
+
+  # ==================== 3.5 MinIO 对象存储 ====================
+  minio:
+    image: bitnamilegacy/minio:2025.4.22
+    container_name: acl-minio
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Shanghai
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin}
+      MINIO_DEFAULT_BUCKETS: ${MINIO_BUCKET:-acl-attachments}
+      MINIO_API_PORT_NUMBER: "9000"
+      MINIO_CONSOLE_PORT_NUMBER: "9001"
+    ports:
+      - "${MINIO_API_PORT:-9000}:9000"
+      - "${MINIO_CONSOLE_PORT:-9001}:9001"
+    volumes:
+      - minio-data:/bitnami/minio/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:9000/minio/health/live || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - acl-net
+
+  # ==================== 4. ACL 宿主多副本 ====================
+  acl-host-1:
+    build:
+      context: ../..
+      dockerfile: deploy/docker/Dockerfile
+    image: aclplugins-host:latest
+    container_name: acl-host-1
+    restart: unless-stopped
+    environment:
+      <<: *acl-common-env
+      IdGenerator__WorkerId: "1"
+    volumes:
+      - acl-attachments:/app/App_Data/attachments
+      - acl-logs-1:/app/logs
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+      redis-sentinel-1:
+        condition: service_healthy
+      redis-sentinel-2:
+        condition: service_healthy
+      redis-sentinel-3:
+        condition: service_healthy
+    networks:
+      - acl-net
+
+  acl-host-2:
+    image: aclplugins-host:latest
+    pull_policy: never
+    container_name: acl-host-2
+    restart: unless-stopped
+    environment:
+      <<: *acl-common-env
+      IdGenerator__WorkerId: "2"
+    volumes:
+      - acl-attachments:/app/App_Data/attachments
+      - acl-logs-2:/app/logs
+    depends_on:
+      # 首节点健康（完成空库建表与种子初始化）后再启动副本，避免首次并发建表锁争用
+      acl-host-1:
+        condition: service_healthy
+    networks:
+      - acl-net
+
+  # ==================== 5. Nginx 负载均衡网关 ====================
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: acl-nginx
+    restart: unless-stopped
+    ports:
+      - "${HTTP_PORT:-8899}:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      acl-host-1:
+        condition: service_healthy
+      acl-host-2:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/nginx-health | grep -q ok"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks:
+      - acl-net
+
+networks:
+  acl-net:
+    driver: bridge
+
+volumes:
+  pg-data:
+  redis-master-data:
+  redis-replica-1-data:
+  redis-replica-2-data:
+  rabbitmq-data:
+  minio-data:
+  acl-attachments:
+  acl-logs-1:
+  acl-logs-2:

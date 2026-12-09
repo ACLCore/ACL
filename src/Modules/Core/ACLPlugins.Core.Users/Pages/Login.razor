@@ -1,0 +1,1183 @@
+@page "/login"
+@namespace ACLPlugins.Core.Users.Pages
+@using Microsoft.AspNetCore.Components
+@using Microsoft.AspNetCore.Components.Web
+@using Microsoft.JSInterop
+@using ACLPlugins.Abstractions.Localization
+@using ACLPlugins.Abstractions.Security
+@using ACLPlugins.Abstractions.Routing
+@using Microsoft.Extensions.DependencyInjection
+@using Microsoft.Extensions.Logging
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+@inject IAuthenticationService AuthService
+@inject IServiceProvider Services
+@inject ILogger<Login> Logger
+@implements IDisposable
+
+<PageTitle>@UiText.T("用户登录 - ACLPlugins 智能管理平台")</PageTitle>
+
+<div class="fluent-login-viewport">
+    <!-- 顶部极简品牌条 -->
+    <header class="fluent-login-topbar">
+        <div class="fluent-brand-group">
+            <div class="fluent-logo-badge">Q</div>
+            <span class="fluent-brand-text">System Core</span>
+        </div>
+        <div class="fluent-topbar-right">
+            <button type="button" class="fluent-lang-btn" @onclick="ToggleLanguage" title="@(IsEnglish ? UiText.T("切换至简体中文") : "Switch to English")">
+                <svg viewBox="0 0 20 20" fill="currentColor" class="fluent-lang-icon">
+                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM4.332 7.74a6.516 6.516 0 014.168-3.64 6.516 6.516 0 014.168 3.64A6.47 6.47 0 0110 8c-2.023 0-3.9-.096-5.668-.26zm-.322 2.26c1.874.17 3.882.26 5.99.26s4.116-.09 5.99-.26a6.52 6.52 0 01-.322 2.26 15.65 15.65 0 01-11.336 0 6.52 6.52 0 01-.322-2.26zm1.144 4.52a6.516 6.516 0 004.168 3.64 6.516 6.516 0 004.168-3.64 13.684 13.684 0 01-8.336 0z" clip-rule="evenodd" />
+                </svg>
+                <span>@(IsEnglish ? "中文" : "English")</span>
+            </button>
+            <span class="fluent-version-pill">v1.0.0</span>
+        </div>
+    </header>
+
+    <!-- 居中 Fluent 卡片容器 -->
+    <div class="fluent-login-main">
+        <div class="fluent-login-card">
+            <!-- 卡片头部 -->
+            <div class="fluent-card-header">
+                <div class="fluent-header-icon-box">
+                    <svg class="fluent-svg-icon" viewBox="0 0 20 20" fill="currentColor">
+                        <path fill-rule="evenodd" d="M10 1.944A11.954 11.954 0 012.166 5C2.056 5.649 2 6.319 2 7c0 5.225 3.34 9.67 8 11.317C14.66 16.67 18 12.225 18 7c0-.682-.057-1.35-.166-2.001A11.954 11.954 0 0110 1.944zM11 14a1 1 0 11-2 0 1 1 0 012 0zm0-7a1 1 0 10-2 0v3a1 1 0 102 0V7z" clip-rule="evenodd" />
+                    </svg>
+                </div>
+                <div class="fluent-header-text">
+                    <h2 class="fluent-card-title">@ACLPlugins.Abstractions.Localization.UiText.T("系统登录")</h2>
+                    <p class="fluent-card-subtitle">@ACLPlugins.Abstractions.Localization.UiText.T("企业级插件化智能管理平台")</p>
+                </div>
+            </div>
+
+            <div class="fluent-divider"></div>
+
+            @if (!string.IsNullOrEmpty(errorMessage))
+            {
+                <div class="fluent-alert fluent-alert-danger">
+                    <svg class="fluent-alert-svg" viewBox="0 0 20 20" fill="currentColor">
+                        <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd" />
+                    </svg>
+                    <span class="fluent-alert-message">@errorMessage</span>
+                </div>
+            }
+            else if (!string.IsNullOrEmpty(successMessage))
+            {
+                <div class="fluent-alert fluent-alert-success">
+                    <svg class="fluent-alert-svg" viewBox="0 0 20 20" fill="currentColor">
+                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
+                    </svg>
+                    <span class="fluent-alert-message">@successMessage</span>
+                </div>
+            }
+
+            @if (_changePasswordMode)
+            {
+                <!-- 强制改密表单：密码过期 / 管理员重置后首次登录。明文只在 DOM 内，加密后提交 -->
+                <div class="fluent-form-container">
+                    <div class="fluent-alert fluent-alert-info">
+                        <svg class="fluent-alert-svg" viewBox="0 0 20 20" fill="currentColor">
+                            <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-8-3a1 1 0 00-.867.5 1 1 0 11-1.731-1A3 3 0 0113 7c0 1.3-.84 2.02-1.44 2.5-.55.44-.56.6-.56.9a1 1 0 11-2 0c0-1.3.84-2.02 1.44-2.5.55-.44.56-.6.56-.9a1 1 0 00-1-1zm0 8a1 1 0 100-2 1 1 0 000 2z" clip-rule="evenodd" />
+                        </svg>
+                        <span class="fluent-alert-message">@UiText.T("请设置新密码后再登录。新密码须符合系统密码策略，且不能与最近使用过的密码相同。")</span>
+                    </div>
+
+                    <div class="fluent-form-item">
+                        <label class="fluent-form-label">@UiText.T("用户账号")</label>
+                        <div class="fluent-input-wrapper">
+                            <span class="fluent-input-prefix">
+                                <svg viewBox="0 0 20 20" fill="currentColor" class="fluent-field-svg">
+                                    <path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd" />
+                                </svg>
+                            </span>
+                            <input id="login_change_user_code" type="text" class="fluent-input" value="@userCode" readonly />
+                        </div>
+                    </div>
+
+                    <div class="fluent-form-item">
+                        <label class="fluent-form-label">@UiText.T("原密码")</label>
+                        <div class="fluent-input-wrapper">
+                            <span class="fluent-input-prefix">
+                                <svg viewBox="0 0 20 20" fill="currentColor" class="fluent-field-svg">
+                                    <path fill-rule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clip-rule="evenodd" />
+                                </svg>
+                            </span>
+                            <input id="login_old_password" type="password" class="fluent-input" placeholder="@UiText.T("请输入原密码（或管理员给的临时密码）")" autocomplete="current-password"
+                                   onkeydown="if(event.key==='Enter') document.getElementById('login_new_password').focus();" />
+                        </div>
+                    </div>
+
+                    <div class="fluent-form-item">
+                        <label class="fluent-form-label">@UiText.T("新密码")</label>
+                        <div class="fluent-input-wrapper">
+                            <span class="fluent-input-prefix">
+                                <svg viewBox="0 0 20 20" fill="currentColor" class="fluent-field-svg">
+                                    <path fill-rule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clip-rule="evenodd" />
+                                </svg>
+                            </span>
+                            <input id="login_new_password" type="password" class="fluent-input" placeholder="@UiText.T("请输入新密码")" autocomplete="new-password"
+                                   onkeydown="if(event.key==='Enter') document.getElementById('login_confirm_password').focus();" />
+                        </div>
+                    </div>
+
+                    <div class="fluent-form-item">
+                        <label class="fluent-form-label">@UiText.T("确认新密码")</label>
+                        <div class="fluent-input-wrapper">
+                            <span class="fluent-input-prefix">
+                                <svg viewBox="0 0 20 20" fill="currentColor" class="fluent-field-svg">
+                                    <path fill-rule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clip-rule="evenodd" />
+                                </svg>
+                            </span>
+                            <input id="login_confirm_password" type="password" class="fluent-input" placeholder="@UiText.T("请再次输入新密码")" autocomplete="new-password"
+                                   onkeydown="if(event.key==='Enter') window.AclLoginCrypto.triggerChangePasswordSubmit();" />
+                        </div>
+                    </div>
+
+                    <button id="login_change_submit_btn"
+                            class="fluent-btn fluent-btn-primary @(isLoading ? "fluent-btn-loading" : "")"
+                            onclick="window.AclLoginCrypto.triggerChangePasswordSubmit()"
+                            disabled="@isLoading">
+                        @if (isLoading)
+                        {
+                            <span class="fluent-spinner"></span>
+                            <span>@UiText.T("正在修改密码...")</span>
+                        }
+                        else
+                        {
+                            <span>@UiText.T("修改密码")</span>
+                        }
+                    </button>
+
+                    <div class="fluent-form-options" style="justify-content: center; margin-top: 14px;">
+                        <a href="javascript:void(0)" class="fluent-link" @onclick="ExitChangePasswordMode">@UiText.T("返回登录")</a>
+                    </div>
+                </div>
+            }
+            else
+            {
+            <!-- 登录表单 (原生 DOM 隔离，明文绝不上网) -->
+            <div class="fluent-form-container">
+                <div class="fluent-form-item">
+                    <label class="fluent-form-label">@ACLPlugins.Abstractions.Localization.UiText.T("用户账号")</label>
+                    <div class="fluent-input-wrapper">
+                        <span class="fluent-input-prefix">
+                            <svg viewBox="0 0 20 20" fill="currentColor" class="fluent-field-svg">
+                                <path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd" />
+                            </svg>
+                        </span>
+                        <input id="login_user_code" 
+                               type="text" 
+                               class="fluent-input" 
+                               placeholder="@ACLPlugins.Abstractions.Localization.UiText.T("请输入用户名 / 工号")" 
+                               value="@userCode"
+                               @onchange="@(e => userCode = e.Value?.ToString() ?? "")"
+                               onkeydown="if(event.key==='Enter') document.getElementById('login_password').focus();" />
+                    </div>
+                </div>
+
+                <div class="fluent-form-item">
+                    <label class="fluent-form-label">@ACLPlugins.Abstractions.Localization.UiText.T("登录密码")</label>
+                    <div class="fluent-input-wrapper">
+                        <span class="fluent-input-prefix">
+                            <svg viewBox="0 0 20 20" fill="currentColor" class="fluent-field-svg">
+                                <path fill-rule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clip-rule="evenodd" />
+                            </svg>
+                        </span>
+                        <!-- 纯原生 Input：不进行 Blazor 数据双向绑定，明文 100% 隔离在 DOM 内部 -->
+                        <input id="login_password" 
+                               type="password" 
+                               class="fluent-input" 
+                               placeholder="@ACLPlugins.Abstractions.Localization.UiText.T("请输入登录密码")" 
+                               autocomplete="off"
+                               onkeydown="if(event.key==='Enter') window.AclLoginCrypto.triggerSubmit();" />
+                        <button type="button" class="fluent-btn-icon" onclick="window.AclLoginCrypto.togglePasswordVisibility()" tabindex="-1">
+                            <svg id="pwd_eye_icon" viewBox="0 0 20 20" fill="currentColor" class="fluent-field-svg">
+                                <path fill-rule="evenodd" d="M3.707 2.293a1 1 0 00-1.414 1.414l14 14a1 1 0 001.414-1.414l-1.473-1.473A10.014 10.014 0 0019.542 10C18.268 5.943 14.478 3 10 3a9.958 9.958 0 00-4.512 1.074l-1.78-1.781zm4.261 4.26l1.514 1.515a2.003 2.003 0 012.45 2.45l1.514 1.514a4 4 0 00-5.478-5.478z" clip-rule="evenodd" />
+                                <path d="M12.454 16.697L9.75 13.992a4 4 0 01-3.742-3.741L2.335 6.578A9.98 9.98 0 00.458 10c1.274 4.057 5.065 7 9.542 7 .847 0 1.669-.105 2.454-.303z" />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="fluent-form-options">
+                    <label class="fluent-checkbox-label">
+                        <input id="login_remember_me" type="checkbox" class="fluent-checkbox" checked />
+                        <span>@ACLPlugins.Abstractions.Localization.UiText.T("记住登录状态")</span>
+                    </label>
+                    @if (_enableResetPassword)
+                    {
+                        <a href="javascript:void(0)" class="fluent-link" @onclick="ShowForgotTip">@ACLPlugins.Abstractions.Localization.UiText.T("忘记密码?")</a>
+                    }
+                </div>
+
+                <button id="login_submit_btn" 
+                        class="fluent-btn fluent-btn-primary @(isLoading ? "fluent-btn-loading" : "")" 
+                        onclick="window.AclLoginCrypto.triggerSubmit()" 
+                        disabled="@isLoading">
+                    @if (isLoading)
+                    {
+                        <span class="fluent-spinner"></span>
+                        <span>@ACLPlugins.Abstractions.Localization.UiText.T("正在进行安全验证...")</span>
+                    }
+                    else
+                    {
+                        <span>@ACLPlugins.Abstractions.Localization.UiText.T("立即登录")</span>
+                    }
+                </button>
+
+                @if (_enableRegistration)
+                {
+                    <div style="text-align: center; margin-top: 14px;">
+                        <span style="font-size: 13px; color: #6b7280;">@UiText.T("还没有账号？")</span>
+                        <a href="javascript:void(0)" style="font-size: 13px; color: #2563eb; font-weight: 500; text-decoration: none; margin-left: 4px;" @onclick="ShowRegisterTip">@UiText.T("立即注册新账号")</a>
+                    </div>
+                }
+
+                @if (_showDemoAccounts)
+                {
+                    <!-- 快速体验通道：仅开发环境显示，正式部署自动隐藏 -->
+                    <div class="fluent-demo-panel">
+                        <div class="fluent-demo-header">
+                            <span class="fluent-demo-title">@UiText.T("快速体验账号")</span>
+                        </div>
+                        <div class="fluent-demo-cards">
+                            <div class="fluent-demo-card" onclick="window.AclLoginCrypto.fillDemo('acl', 'Acl@2027')">
+                                <div class="demo-card-top">
+                                    <span class="demo-role-name">@UiText.T("超级管理员")</span>
+                                    <span class="fluent-pill-success">@UiText.T("运行中")</span>
+                                </div>
+                                <span class="demo-account-text">acl / Acl@2027</span>
+                            </div>
+
+                            <div class="fluent-demo-card" onclick="window.AclLoginCrypto.fillDemo('qa_tester_01', 'Admin@123')">
+                                <div class="demo-card-top">
+                                    <span class="demo-role-name">@UiText.T("质量主管")</span>
+                                    <span class="fluent-pill-info">@UiText.T("业务员")</span>
+                                </div>
+                                <span class="demo-account-text">qa_tester_01 / Admin@123</span>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+            }
+        </div>
+
+        <!-- 底部版权 -->
+        <footer class="fluent-login-footer">
+            <span>@UiText.T("© 2026 ACL Technology & Solution. 基于 Fluent UI & 微内核插件架构设计.")</span>
+        </footer>
+    </div>
+</div>
+
+<script>
+window.AclLoginCrypto = {
+    dotNetHelper: null,
+
+    init(helper) {
+        this.dotNetHelper = helper;
+    },
+
+    async readApiBody(resp) {
+        try { return await resp.json(); } catch { return null; }
+    },
+    failText(body, resp, fallback) {
+        return body ? window.AclApi.errorText(body, fallback) : fallback + ' (' + resp.status + ')';
+    },
+
+    async setSessionCookie(token) {
+        if (!token) return false;
+        try {
+            const res = await fetch('/api/auth/session-cookie', {
+                method: 'POST',
+                credentials: 'include',
+                headers: { Authorization: 'Bearer ' + token }
+            });
+            const json = await res.json().catch(() => null);
+            return !!(res.ok && json && (json.isSuccess ?? json.success));
+        } catch (err) {
+            console.warn('[AclLoginCrypto] session cookie sync failed', err);
+            return false;
+        }
+    },
+
+    fillDemo(acc, pwd) {
+        const userEl = document.getElementById('login_user_code');
+        const pwdEl = document.getElementById('login_password');
+        if (userEl) userEl.value = acc;
+        if (pwdEl) pwdEl.value = pwd;
+        if (this.dotNetHelper) {
+            this.dotNetHelper.invokeMethodAsync('SetUserCode', acc);
+        }
+    },
+
+    togglePasswordVisibility() {
+        const pwdEl = document.getElementById('login_password');
+        const iconEl = document.getElementById('pwd_eye_icon');
+        if (!pwdEl) return;
+
+        if (pwdEl.type === 'password') {
+            pwdEl.type = 'text';
+            if (iconEl) {
+                iconEl.innerHTML = '<path d="M10 12a2 2 0 100-4 2 2 0 000 4z" /><path fill-rule="evenodd" d="M.458 10C1.732 5.943 5.522 3 10 3s8.268 2.943 9.542 7c-1.274 4.057-5.064 7-9.542 7S1.732 14.057.458 10zM14 10a4 4 0 11-8 0 4 4 0 018 0z" clip-rule="evenodd" />';
+            }
+        } else {
+            pwdEl.type = 'password';
+            if (iconEl) {
+                iconEl.innerHTML = '<path fill-rule="evenodd" d="M3.707 2.293a1 1 0 00-1.414 1.414l14 14a1 1 0 001.414-1.414l-1.473-1.473A10.014 10.014 0 0019.542 10C18.268 5.943 14.478 3 10 3a9.958 9.958 0 00-4.512 1.074l-1.78-1.781zm4.261 4.26l1.514 1.515a2.003 2.003 0 012.45 2.45l1.514 1.514a4 4 0 00-5.478-5.478z" clip-rule="evenodd" /><path d="M12.454 16.697L9.75 13.992a4 4 0 01-3.742-3.741L2.335 6.578A9.98 9.98 0 00.458 10c1.274 4.057 5.065 7 9.542 7 .847 0 1.669-.105 2.454-.303z" />';
+            }
+        }
+    },
+
+    // 浏览器端纯内存加密函数：将明文密码使用 RSA-OAEP-SHA256 加密为 Base64 密文
+    async encryptPassword(rawPassword, publicKeySpkiBase64) {
+        const binaryDerString = atob(publicKeySpkiBase64);
+        const binaryDer = new Uint8Array(binaryDerString.length);
+        for (let i = 0; i < binaryDerString.length; i++) {
+            binaryDer[i] = binaryDerString.charCodeAt(i);
+        }
+
+        const cryptoKey = await window.crypto.subtle.importKey(
+            "spki",
+            binaryDer.buffer,
+            { name: "RSA-OAEP", hash: "SHA-256" },
+            false,
+            ["encrypt"]
+        );
+
+        const encoder = new TextEncoder();
+        const passwordBytes = encoder.encode(rawPassword);
+        const encryptedBuffer = await window.crypto.subtle.encrypt(
+            { name: "RSA-OAEP" },
+            cryptoKey,
+            passwordBytes
+        );
+
+        const cipherArray = new Uint8Array(encryptedBuffer);
+        let cipherBinary = '';
+        for (let i = 0; i < cipherArray.byteLength; i++) {
+            cipherBinary += String.fromCharCode(cipherArray[i]);
+        }
+        return btoa(cipherBinary);
+    },
+
+    // 触发登录全流程：从 DOM 读取明文 ➔ 内存加密 ➔ 擦除 DOM 明文 ➔ 仅将密文直接提交给 C# 方法
+    async triggerSubmit() {
+        try {
+            const userEl = document.getElementById('login_user_code');
+            const pwdEl = document.getElementById('login_password');
+            const userCode = userEl ? userEl.value.trim() : '';
+            const password = pwdEl ? pwdEl.value : '';
+
+            if (!userCode || !password) {
+                if (this.dotNetHelper) {
+                    this.dotNetHelper.invokeMethodAsync('SetErrorMessage', '请输入用户账号和登录密码！');
+                }
+                return;
+            }
+
+            if (!this.dotNetHelper) {
+                console.error('[AclLoginCrypto] dotNetHelper 未就绪');
+                return;
+            }
+
+            // 1. 真实网络交互：向服务端请求安全握手挑战凭证 (GET /api/auth/challenge)
+            if (this.dotNetHelper) {
+                this.dotNetHelper.invokeMethodAsync('SetLoadingState', true);
+            }
+
+            const challengeResp = await fetch('/api/auth/challenge?userName=' + encodeURIComponent(userCode), {
+                method: 'GET',
+                headers: { 'Accept': 'application/json' }
+            });
+
+            const challengeJson = await this.readApiBody(challengeResp);
+            if (!challengeJson || challengeJson.isSuccess !== true) {
+                if (this.dotNetHelper) {
+                    this.dotNetHelper.invokeMethodAsync('SetErrorMessage', this.failText(challengeJson, challengeResp, '安全验证初始化失败，请重试'));
+                }
+                return;
+            }
+
+            const challenge = challengeJson.data || challengeJson;
+
+            if (!challenge || !challenge.encryptionKey || !challenge.encryptedSessionId) {
+                if (this.dotNetHelper) {
+                    this.dotNetHelper.invokeMethodAsync('SetErrorMessage', '安全验证初始化失败，请刷新重试');
+                }
+                return;
+            }
+
+            // 2. 浏览器本地 Web Crypto 内存加密 (明文 100% 隔离在用户机器)
+            const cipherPassword = await this.encryptPassword(password, challenge.encryptionKey);
+
+            // 3. 立即从 DOM 彻底擦除明文密码
+            if (pwdEl) pwdEl.value = '';
+
+            // 4. 直接将密文发给后端的 C# 认证方法（无需任何 HTTP POST API）
+            await this.dotNetHelper.invokeMethodAsync('SubmitEncryptedLoginAsync', userCode, cipherPassword, challenge.encryptedSessionId);
+        } catch (err) {
+            console.error('[AclLoginCrypto] 提交异常:', err);
+            if (this.dotNetHelper) {
+                this.dotNetHelper.invokeMethodAsync('SetErrorMessage', '客户端加密异常: ' + (err.message || err));
+            }
+        }
+    },
+
+    // 强制改密：原密码、新密码用同一份挑战公钥各加密一次，擦除 DOM 明文后只把密文交给 C#
+    async triggerChangePasswordSubmit() {
+        try {
+            const userEl = document.getElementById('login_change_user_code');
+            const oldEl = document.getElementById('login_old_password');
+            const newEl = document.getElementById('login_new_password');
+            const confirmEl = document.getElementById('login_confirm_password');
+            const userCode = userEl ? userEl.value.trim() : '';
+            const oldPassword = oldEl ? oldEl.value : '';
+            const newPassword = newEl ? newEl.value : '';
+            const confirmPassword = confirmEl ? confirmEl.value : '';
+
+            if (!this.dotNetHelper) {
+                console.error('[AclLoginCrypto] dotNetHelper 未就绪');
+                return;
+            }
+            if (!userCode || !oldPassword || !newPassword) {
+                this.dotNetHelper.invokeMethodAsync('SetErrorMessage', '请输入原密码和新密码！');
+                return;
+            }
+            if (newPassword !== confirmPassword) {
+                this.dotNetHelper.invokeMethodAsync('SetErrorMessage', '两次输入的新密码不一致！');
+                return;
+            }
+            if (newPassword === oldPassword) {
+                this.dotNetHelper.invokeMethodAsync('SetErrorMessage', '新密码不能与原密码相同！');
+                return;
+            }
+
+            this.dotNetHelper.invokeMethodAsync('SetLoadingState', true);
+
+            const challengeResp = await fetch('/api/auth/challenge?userName=' + encodeURIComponent(userCode), {
+                method: 'GET',
+                headers: { 'Accept': 'application/json' }
+            });
+            const challengeJson = await this.readApiBody(challengeResp);
+            if (!challengeJson || challengeJson.isSuccess !== true) {
+                this.dotNetHelper.invokeMethodAsync('SetErrorMessage', this.failText(challengeJson, challengeResp, '安全验证初始化失败，请重试'));
+                return;
+            }
+            const challenge = challengeJson.data || challengeJson;
+            if (!challenge || !challenge.encryptionKey || !challenge.encryptedSessionId) {
+                this.dotNetHelper.invokeMethodAsync('SetErrorMessage', '安全验证初始化失败，请刷新重试');
+                return;
+            }
+
+            const cipherOld = await this.encryptPassword(oldPassword, challenge.encryptionKey);
+            const cipherNew = await this.encryptPassword(newPassword, challenge.encryptionKey);
+
+            if (oldEl) oldEl.value = '';
+            if (newEl) newEl.value = '';
+            if (confirmEl) confirmEl.value = '';
+
+            await this.dotNetHelper.invokeMethodAsync('SubmitChangePasswordAsync', userCode, cipherOld, cipherNew, challenge.encryptedSessionId);
+        } catch (err) {
+            console.error('[AclLoginCrypto] 改密提交异常:', err);
+            if (this.dotNetHelper) {
+                this.dotNetHelper.invokeMethodAsync('SetErrorMessage', '客户端加密异常: ' + (err.message || err));
+            }
+        }
+    }
+};
+</script>
+
+<style>
+/* Fluent UI 全局视口容器 */
+.fluent-login-viewport {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 99999;
+    background: #f4f6fa;
+    background-image: radial-gradient(#e2e8f0 1px, transparent 1px);
+    background-size: 20px 20px;
+    display: flex;
+    flex-direction: column;
+    font-family: "Segoe UI", "Segoe UI Variable Text", -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: #242424;
+    user-select: none;
+}
+
+/* 顶部品牌导航条 */
+.fluent-login-topbar {
+    height: 48px;
+    background: #ffffff;
+    border-bottom: 1px solid #e5e7eb;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 24px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+}
+
+.fluent-brand-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.fluent-logo-badge {
+    width: 24px;
+    height: 24px;
+    background: #0f172a;
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+}
+
+.fluent-brand-text {
+    font-size: 14px;
+    font-weight: 600;
+    color: #1e293b;
+    letter-spacing: -0.2px;
+}
+
+.fluent-topbar-right {
+    display: flex;
+    align-items: center;
+    gap: var(--acl-gap-md);
+}
+
+.fluent-lang-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--acl-gap-sm);
+    padding: 3px var(--acl-gap-md);
+    font-size: var(--acl-font-size-base);
+    font-weight: var(--acl-font-weight-medium);
+    color: var(--acl-color-text-secondary);
+    background: var(--acl-color-bg-card);
+    border: 1px solid var(--acl-color-border-light);
+    border-radius: var(--acl-btn-border-radius);
+    cursor: pointer;
+    line-height: 1.5;
+    transition: all 0.15s ease-in-out;
+}
+
+.fluent-lang-btn:hover {
+    color: var(--acl-color-text-primary);
+    background: var(--acl-color-bg-hover);
+    border-color: var(--acl-color-border);
+}
+
+.fluent-lang-btn:active {
+    transform: scale(0.97);
+}
+
+.fluent-lang-icon {
+    width: 14px;
+    height: 14px;
+    color: var(--acl-color-text-muted);
+    flex-shrink: 0;
+}
+
+.fluent-lang-btn:hover .fluent-lang-icon {
+    color: var(--acl-color-primary);
+}
+
+.fluent-version-pill {
+    font-size: 11px;
+    color: #64748b;
+    background: #f1f5f9;
+    padding: 2px 8px;
+    border-radius: 4px;
+    border: 1px solid #e2e8f0;
+}
+
+/* 登录主区域 */
+.fluent-login-main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+}
+
+/* Fluent 卡片 */
+.fluent-login-card {
+    width: 100%;
+    max-width: 420px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.05), 0 2px 6px -1px rgba(0, 0, 0, 0.02);
+    padding: 32px;
+}
+
+.fluent-card-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.fluent-header-icon-box {
+    width: 40px;
+    height: 40px;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #0f6cbd;
+    flex-shrink: 0;
+}
+
+.fluent-svg-icon {
+    width: 22px;
+    height: 22px;
+}
+
+.fluent-card-title {
+    margin: 0 0 2px 0;
+    font-size: 17px;
+    font-weight: 600;
+    color: #0f172a;
+}
+
+.fluent-card-subtitle {
+    margin: 0;
+    font-size: 12px;
+    color: #64748b;
+    line-height: 1.4;
+}
+
+.fluent-divider {
+    height: 1px;
+    background: #f1f5f9;
+    margin: 18px 0;
+}
+
+/* 提示栏 */
+.fluent-alert {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    margin-bottom: 16px;
+}
+
+.fluent-alert-danger {
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    color: #b91c1c;
+}
+
+.fluent-alert-success {
+    background: #f0fdf4;
+    border: 1px solid #bbf7d0;
+    color: #15803d;
+}
+
+.fluent-alert-info {
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    color: #1d4ed8;
+    align-items: flex-start;
+}
+
+.fluent-alert-svg {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+}
+
+/* 表单控件 */
+.fluent-form-item {
+    margin-bottom: 14px;
+}
+
+.fluent-form-label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: #334155;
+    margin-bottom: 6px;
+}
+
+.fluent-input-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.fluent-input-prefix {
+    position: absolute;
+    left: 10px;
+    display: flex;
+    align-items: center;
+    color: #94a3b8;
+    pointer-events: none;
+}
+
+.fluent-field-svg {
+    width: 16px;
+    height: 16px;
+}
+
+.fluent-input {
+    width: 100%;
+    height: 36px;
+    padding: 0 34px 0 32px;
+    background: #ffffff;
+    border: 1px solid #d1d5db;
+    border-radius: 4px;
+    font-size: 13px;
+    color: #1e293b;
+    outline: none;
+    transition: all 0.15s ease-in-out;
+}
+
+.fluent-input:hover {
+    border-color: #9ca3af;
+}
+
+.fluent-input:focus {
+    border-color: #0f6cbd;
+    box-shadow: 0 0 0 2px rgba(15, 108, 189, 0.15);
+}
+
+.fluent-btn-icon {
+    position: absolute;
+    right: 8px;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    color: #94a3b8;
+    padding: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.fluent-btn-icon:hover {
+    color: #475569;
+}
+
+.fluent-form-options {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    margin: 16px 0 20px 0;
+}
+
+.fluent-checkbox-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: #475569;
+    cursor: pointer;
+}
+
+.fluent-checkbox {
+    width: 14px;
+    height: 14px;
+    accent-color: #0f6cbd;
+    cursor: pointer;
+}
+
+.fluent-link {
+    color: #0f6cbd;
+    text-decoration: none;
+}
+
+.fluent-link:hover {
+    text-decoration: underline;
+}
+
+/* Fluent 按钮 */
+.fluent-btn {
+    width: 100%;
+    height: 36px;
+    border-radius: 4px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1px solid transparent;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: all 0.15s ease-in-out;
+}
+
+.fluent-btn-primary {
+    background: #0f6cbd;
+    color: #ffffff;
+}
+
+.fluent-btn-primary:hover:not(:disabled) {
+    background: #115ea3;
+}
+
+.fluent-btn-primary:active:not(:disabled) {
+    background: #0c3b5e;
+}
+
+.fluent-btn-primary:disabled {
+    background: #e2e8f0;
+    color: #94a3b8;
+    cursor: not-allowed;
+}
+
+/* 快速体验卡片区 (与控制台工作台卡片质感保持一致) */
+.fluent-demo-panel {
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid #f1f5f9;
+}
+
+.fluent-demo-title {
+    font-size: 11px;
+    font-weight: 600;
+    color: #64748b;
+    display: block;
+    margin-bottom: 8px;
+}
+
+.fluent-demo-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.fluent-demo-card {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    padding: 8px 12px;
+    cursor: pointer;
+    transition: all 0.15s ease-in-out;
+}
+
+.fluent-demo-card:hover {
+    background: #ffffff;
+    border-color: #0f6cbd;
+    box-shadow: 0 2px 6px rgba(15, 108, 189, 0.08);
+}
+
+.demo-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 2px;
+}
+
+.demo-role-name {
+    font-size: 12px;
+    font-weight: 600;
+    color: #1e293b;
+}
+
+.demo-account-text {
+    font-size: 11px;
+    color: #64748b;
+}
+
+.fluent-pill-success {
+    font-size: 10px;
+    font-weight: 600;
+    background: #f0fdf4;
+    color: #15803d;
+    border: 1px solid #bbf7d0;
+    padding: 1px 6px;
+    border-radius: 9999px;
+}
+
+.fluent-pill-info {
+    font-size: 10px;
+    font-weight: 600;
+    background: #f0f9ff;
+    color: #0369a1;
+    border: 1px solid #bae6fd;
+    padding: 1px 6px;
+    border-radius: 9999px;
+}
+
+/* 转圈动画 */
+.fluent-spinner {
+    width: 14px;
+    height: 14px;
+    border: 2px solid rgba(255, 255, 255, 0.4);
+    border-top-color: #ffffff;
+    border-radius: 50%;
+    animation: fluentSpin 0.7s linear infinite;
+}
+
+@@keyframes fluentSpin {
+    to { transform: rotate(360deg); }
+}
+
+.fluent-login-footer {
+    margin-top: 20px;
+    font-size: 12px;
+    color: #94a3b8;
+    text-align: center;
+}
+</style>
+
+@code {
+    private string userCode = "";
+    private bool isLoading = false;
+    private string? errorMessage = null;
+    private string? successMessage = null;
+    /// <summary>密码过期 / 管理员要求改密时切到改密表单。</summary>
+    private bool _changePasswordMode = false;
+    private DotNetObjectReference<Login>? dotNetRef;
+    private bool _disposed;
+    private LoginClientInfo? clientInfo;
+    private bool _showDemoAccounts;
+
+    protected override void OnInitialized()
+    {
+        // 验收账号卡片只在开发环境显示
+        var env = (Microsoft.Extensions.Hosting.IHostEnvironment?)Services.GetService<Microsoft.AspNetCore.Hosting.IWebHostEnvironment>()
+                  ?? Services.GetService<Microsoft.Extensions.Hosting.IHostEnvironment>();
+        _showDemoAccounts = env != null && Microsoft.Extensions.Hosting.HostEnvironmentEnvExtensions.IsDevelopment(env);
+
+        // 登录日志用：客户端 IP 与 UA。Blazor Server 下取电路建立时的那次请求。
+        var http = Services.GetService<Microsoft.AspNetCore.Http.IHttpContextAccessor>()?.HttpContext;
+        if (http != null)
+        {
+            clientInfo = new LoginClientInfo
+            {
+                Ip = http.Connection.RemoteIpAddress?.ToString(),
+                UserAgent = http.Request.Headers.UserAgent.ToString()
+            };
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            if (_disposed) return;
+            dotNetRef = DotNetObjectReference.Create(this);
+            try
+            {
+                await JS.InvokeVoidAsync("AclLoginCrypto.init", dotNetRef);
+            }
+            catch (JSDisconnectedException)
+            {
+                // 浏览器离开或电路断开后，不再向失效的页面发送初始化请求。
+                Logger.LogDebug("登录页初始化期间浏览器连接已断开。");
+            }
+            catch (OperationCanceledException) when (_disposed)
+            {
+                // 页面已销毁，等待中的 JS 调用取消属于正常生命周期。
+            }
+            catch (OperationCanceledException ex)
+            {
+                Logger.LogWarning(ex, "登录页 JavaScript 初始化未在等待时间内完成。");
+                errorMessage = UiText.T("登录页面初始化超时，请刷新页面后重试。");
+                await InvokeAsync(StateHasChanged);
+            }
+        }
+    }
+
+    private bool _enableRegistration = false;
+    private bool _enableResetPassword = true;
+
+    private static bool IsEnglish =>
+        System.Globalization.CultureInfo.CurrentUICulture.Name.StartsWith("en", StringComparison.OrdinalIgnoreCase);
+
+    private void ToggleLanguage()
+    {
+        var nextCulture = IsEnglish ? "zh-CN" : "en-US";
+        var relative = "/" + Navigation.ToBaseRelativePath(Navigation.Uri).TrimStart('/');
+        var url = $"/culture/set?culture={Uri.EscapeDataString(nextCulture)}&redirectUri={Uri.EscapeDataString(relative)}";
+        Navigation.NavigateTo(url, forceLoad: true);
+    }
+
+    private void ShowForgotTip()
+    {
+        errorMessage = UiText.T("请联系系统管理员或安全专员重置企业密码。");
+    }
+
+    private void ShowRegisterTip()
+    {
+        errorMessage = UiText.T("自助注册功能已开启：请向组织管理员申请开通专属业务岗位工号。");
+    }
+
+    [JSInvokable]
+    public void SetUserCode(string code)
+    {
+        userCode = code;
+        errorMessage = null;
+        StateHasChanged();
+    }
+
+    [JSInvokable]
+    public void SetErrorMessage(string msg)
+    {
+        const string cryptoPrefix = "客户端加密异常: ";
+        const string verifyInitPrefix = "安全验证初始化失败，请重试 (";
+        if (msg.StartsWith(cryptoPrefix, StringComparison.Ordinal))
+            errorMessage = UiText.T("客户端加密异常: {0}", msg[cryptoPrefix.Length..]);
+        else if (msg.StartsWith(verifyInitPrefix, StringComparison.Ordinal))
+            errorMessage = UiText.T("安全验证初始化失败，请重试") + " (" + msg[verifyInitPrefix.Length..];
+        else
+            errorMessage = UiText.T(msg);
+        isLoading = false;
+        StateHasChanged();
+    }
+
+    [JSInvokable]
+    public void SetLoadingState(bool loading)
+    {
+        isLoading = loading;
+        if (loading)
+        {
+            errorMessage = null;
+            successMessage = null;
+        }
+        StateHasChanged();
+    }
+
+    private void ExitChangePasswordMode()
+    {
+        _changePasswordMode = false;
+        errorMessage = null;
+        successMessage = null;
+    }
+
+    public class ChallengeDto
+    {
+        public string PublicKey { get; set; } = string.Empty;
+        public string SessionId { get; set; } = string.Empty;
+    }
+
+    [JSInvokable]
+    public Task<ChallengeDto> GetChallengeAsync(string user)
+    {
+        isLoading = true;
+        errorMessage = null;
+        StateHasChanged();
+
+        var (pubKey, sessionId) = AuthService.GenerateChallenge(user);
+        return Task.FromResult(new ChallengeDto
+        {
+            PublicKey = pubKey,
+            SessionId = sessionId
+        });
+    }
+
+    /// <summary>
+    /// 前端将密码在 DOM/内存中加密后，直接调用此 C# 方法完成登录认证 (无 HTTP POST API)
+    /// </summary>
+    [JSInvokable]
+    public async Task SubmitEncryptedLoginAsync(string user, string cipherPassword, string sessionId)
+    {
+        try
+        {
+            // C# 内存直调核心服务：解密、时效防重放、哈希比对、签发 Token
+            var loginResult = await AuthService.LoginAsync(
+                user,
+                cipherPassword,
+                sessionId,
+                "web_pc_chrome",
+                clientInfo
+            );
+
+            if (loginResult.IsSuccess && loginResult.Data != null)
+            {
+                var token = loginResult.Data.AccessToken;
+                await JS.InvokeVoidAsync("localStorage.setItem", ACLPlugins.Abstractions.Security.KnownStorageKeys.AccessToken, token);
+                await JS.InvokeVoidAsync("localStorage.setItem", ACLPlugins.Abstractions.Security.KnownStorageKeys.UserName, user);
+                await JS.InvokeVoidAsync("localStorage.setItem", ACLPlugins.Abstractions.Security.KnownStorageKeys.CurrentOrgId, loginResult.Data.CurrentOrgId ?? "");
+                await JS.InvokeVoidAsync("localStorage.setItem", ACLPlugins.Abstractions.Security.KnownStorageKeys.CurrentEnterpriseId, loginResult.Data.CurrentEnterpriseId ?? "");
+                await JS.InvokeVoidAsync("localStorage.setItem", ACLPlugins.Abstractions.Security.KnownStorageKeys.OrgIds, System.Text.Json.JsonSerializer.Serialize(loginResult.Data.OrgIds ?? new List<string>()));
+                await JS.InvokeVoidAsync("localStorage.removeItem", ACLPlugins.Abstractions.Security.KnownStorageKeys.CurrentOrgName);
+                await JS.InvokeAsync<bool>("AclLoginCrypto.setSessionCookie", token);
+
+                Navigation.NavigateTo("/", forceLoad: true);
+            }
+            else
+            {
+                errorMessage = string.IsNullOrWhiteSpace(loginResult.ErrorMessage)
+                    ? UiText.T("登录失败，请核对账号密码")
+                    : loginResult.ErrorMessage;
+
+                // 密码正确但必须先改密（过期 / 管理员重置）：切到改密表单，账号带过去
+                if (loginResult.ErrorCode == KnownErrorCodes.PasswordMustChange
+                    || loginResult.ErrorCode == KnownErrorCodes.PasswordExpired)
+                {
+                    userCode = user;
+                    _changePasswordMode = true;
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            errorMessage = UiText.T("安全认证异常: {0}", ex.Message);
+        }
+        finally
+        {
+            isLoading = false;
+            StateHasChanged();
+        }
+    }
+
+    /// <summary>
+    /// 改密表单提交：原/新密码密文 + 同一份挑战凭证。成功后切回登录表单，让用户用新密码登录。
+    /// </summary>
+    [JSInvokable]
+    public async Task SubmitChangePasswordAsync(string user, string cipherOldPassword, string cipherNewPassword, string sessionId)
+    {
+        try
+        {
+            var result = await AuthService.ChangePasswordAtLoginAsync(user, cipherOldPassword, cipherNewPassword, sessionId, clientInfo);
+            if (result.IsSuccess)
+            {
+                _changePasswordMode = false;
+                errorMessage = null;
+                successMessage = UiText.T("密码已修改，请使用新密码登录");
+            }
+            else
+            {
+                errorMessage = string.IsNullOrWhiteSpace(result.ErrorMessage)
+                    ? UiText.T("修改密码失败")
+                    : result.ErrorMessage;
+                // 被锁定后改密表单没有意义，回到登录页等待解锁
+                if (result.ErrorCode == KnownErrorCodes.UserLocked)
+                {
+                    _changePasswordMode = false;
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            errorMessage = UiText.T("修改密码异常: {0}", ex.Message);
+        }
+        finally
+        {
+            isLoading = false;
+            StateHasChanged();
+        }
+    }
+
+    public void Dispose()
+    {
+        _disposed = true;
+        dotNetRef?.Dispose();
+        dotNetRef = null;
+    }
+}

@@ -1,0 +1,36 @@
+/* ================================================================
+   MenuBuilder page — only styles for elements rendered HERE
+   ================================================================ */
+.menu-builder-page {
+    padding: var(--acl-space-3, 12px) !important;
+    display: flex !important;
+    flex-direction: column !important;
+    height: 100% !important;
+    box-sizing: border-box !important;
+    background-color: var(--acl-color-bg-page) !important;
+    overflow: hidden !important;
+}
+
+.menu-builder-workspace {
+    display: flex !important;
+    gap: var(--acl-space-3, 12px) !important;
+    flex: 1 !important;
+    min-height: 0 !important;
+    min-width: 0 !important;
+}
+
+.menu-builder-pane {
+    background-color: var(--acl-color-bg-card) !important;
+    border: 1px solid var(--acl-color-border-light) !important;
+    border-radius: var(--acl-radius-md, 8px) !important;
+    display: flex !important;
+    flex-direction: column !important;
+    box-sizing: border-box !important;
+    overflow: hidden !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+}
+
+.menu-builder-pane.right-pane {
+    flex: 1 !important;
+}

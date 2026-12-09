@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>ACLPlugins.Workflows.Abstractions</AssemblyName>
+    <RootNamespace>ACLPlugins.Workflows.Abstractions</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\Framework\ACLPlugins.Abstractions\ACLPlugins.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Framework\ACLPlugins.Core\ACLPlugins.Core.csproj" />
+  </ItemGroup>
+
+  <!-- Host Blazor 转发契约需要实体类型；按需软连接，禁止整目录引入 -->
+  <ItemGroup>
+    <Compile Include="..\..\ACL.SharedEntities\Workflows\WorkflowDefinition.cs" Link="SharedEntities\Workflows\WorkflowDefinition.cs" />
+    <Compile Include="..\..\ACL.SharedEntities\Workflows\WorkflowInstance.cs" Link="SharedEntities\Workflows\WorkflowInstance.cs" />
+    <Compile Include="..\..\ACL.SharedEntities\Workflows\WorkflowHostState.cs" Link="SharedEntities\Workflows\WorkflowHostState.cs" />
+    <Compile Include="..\..\ACL.SharedEntities\Workflows\WorkflowVariable.cs" Link="SharedEntities\Workflows\WorkflowVariable.cs" />
+  </ItemGroup>
+</Project>

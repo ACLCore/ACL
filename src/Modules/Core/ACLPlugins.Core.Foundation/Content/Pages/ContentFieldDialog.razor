@@ -1,0 +1,127 @@
+@using ACLPlugins.Content.Fields
+@using ACLPlugins.Core.Foundation.Content.Models
+
+<FluentDialogBody>
+    <div class="acl-content-dialog">
+        <div class="acl-content-dialog__grid">
+            <div>
+                <div class="acl-field-label">字段编码 <span class="acl-required">*</span></div>
+                <FluentTextInput @bind-Value="Content.Name" Style="width: 100%;" ReadOnly="@(!Content.IsNew)" Placeholder="如 Ip" />
+                <span class="acl-content-dialog__hint">英文标识，生成模型列时使用</span>
+            </div>
+            <div>
+                <div class="acl-field-label">显示名称 <span class="acl-required">*</span></div>
+                <FluentTextInput @bind-Value="Content.DisplayName" Style="width: 100%;" Placeholder="如 IP 地址" />
+                <span class="acl-content-dialog__hint">表格与表单中展示的列标题</span>
+            </div>
+            <div class="acl-content-dialog__span">
+                <div class="acl-field-label">字段类型 <span class="acl-required">*</span></div>
+                <FluentSelect Items="@Content.FieldTypes"
+                              OptionValue="@(t => t)"
+                              OptionText="@(t => ContentFieldEdit.FieldTypeLabel(t))"
+                              @bind-Value="Content.FieldType"
+                              Style="width: 100%;"
+                              Disabled="@(!Content.IsNew)" />
+            </div>
+            <div class="acl-content-dialog__checks">
+                <FluentCheckbox @bind-Value="Content.Required" Label="必填项" Disabled="@(string.Equals(Content.Name, "Code", StringComparison.OrdinalIgnoreCase))" />
+                <FluentCheckbox @bind-Value="Content.Filterable" Label="允许在列表中筛选" />
+            </div>
+            <div>
+                <div class="acl-field-label">默认值</div>
+                <FluentTextInput @bind-Value="Content.DefaultValue" Style="width: 100%;" Placeholder="新建时填充的默认值" />
+            </div>
+            <div class="acl-content-dialog__span">
+                <div class="acl-field-label">占位提示</div>
+                <FluentTextInput @bind-Value="Content.Placeholder" Style="width: 100%;" Placeholder="输入框为空时的浅色指引文字" />
+            </div>
+            <div class="acl-content-dialog__span">
+                <div class="acl-field-label">字段说明</div>
+                <FluentTextInput @bind-Value="Content.Hint" Style="width: 100%;" Placeholder="字段业务规则或填写注意事项" />
+            </div>
+
+            @if (Content.FieldType == nameof(TextField))
+            {
+                <div>
+                    <div class="acl-field-label">最大长度</div>
+                    <FluentNumberInput @bind-Value="Content.MaxLength" Style="width: 100%;" />
+                </div>
+                <div class="acl-content-dialog__checks">
+                    <FluentCheckbox @bind-Value="Content.Multiline" Label="多行文本框" />
+                    <FluentCheckbox @bind-Value="Content.Password" Label="密码框隐藏输入" />
+                </div>
+            }
+            else if (Content.FieldType == nameof(NumericField))
+            {
+                <div>
+                    <div class="acl-field-label">最小值</div>
+                    <FluentNumberInput @bind-Value="Content.Minimum" Style="width: 100%;" />
+                </div>
+                <div>
+                    <div class="acl-field-label">最大值</div>
+                    <FluentNumberInput @bind-Value="Content.Maximum" Style="width: 100%;" />
+                </div>
+                <div>
+                    <div class="acl-field-label">小数位数</div>
+                    <FluentNumberInput @bind-Value="Content.Scale" Style="width: 100%;" />
+                </div>
+            }
+            else if (Content.FieldType == nameof(EnumField))
+            {
+                <div class="acl-content-dialog__span">
+                    <div class="acl-field-label">选项列表</div>
+                    <FluentTextArea @bind-Value="Content.EnumOptionsText" Rows="4" Style="width: 100%;" Placeholder="@EnumOptionsPlaceholder" />
+                    <span class="acl-content-dialog__hint">每行一条；左边是存库值，右边是显示名（也可只写值）</span>
+                </div>
+            }
+        </div>
+    </div>
+</FluentDialogBody>
+
+<style>
+    .acl-content-dialog {
+        padding: 4px 0;
+        font-family: var(--acl-font-family);
+        color: var(--acl-color-text-primary);
+        font-size: var(--acl-font-size-base, 12px);
+    }
+    .acl-content-dialog__grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px 16px;
+    }
+    .acl-content-dialog__span {
+        grid-column: 1 / -1;
+    }
+    .acl-field-label {
+        font-size: var(--acl-font-size-base, 12px);
+        font-weight: 500;
+        margin-bottom: 4px;
+        color: var(--acl-color-text-primary);
+    }
+    .acl-required {
+        color: var(--acl-color-danger, #ef4444);
+        margin-left: 2px;
+        font-weight: 600;
+    }
+    .acl-content-dialog__hint {
+        display: block;
+        margin-top: 3px;
+        color: var(--acl-color-text-muted, #94a3b8);
+        font-size: var(--acl-font-size-sm, 11px);
+    }
+    .acl-content-dialog__checks {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        justify-content: center;
+    }
+</style>
+
+@code {
+    [Parameter]
+    public ContentFieldEditModel Content { get; set; } = new();
+
+    private static readonly string EnumOptionsPlaceholder =
+        "RUNNING=运行中" + Environment.NewLine + "STOPPED=已停机";
+}

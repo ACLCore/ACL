@@ -1,0 +1,38 @@
+<button class="primary-icon-btn @(IsActive ? "active" : "")"
+        title="@Title"
+        @onclick="OnClick">
+    @if (!string.IsNullOrWhiteSpace(IconClass))
+    {
+        var resolvedIcon = IconClass;
+        if (IsActive && IconClass.EndsWith("-regular", StringComparison.OrdinalIgnoreCase))
+        {
+            resolvedIcon = IconClass.Substring(0, IconClass.Length - 8) + "-filled";
+        }
+        <iconify-icon icon="@resolvedIcon" width="20" height="20"></iconify-icon>
+    }
+    else if (Icon != null)
+    {
+        <FluentIcon Value="@Icon" Width="20px" Height="20px" />
+    }
+    else if (!string.IsNullOrEmpty(CustomText))
+    {
+        <span class="custom-icon-text">@CustomText</span>
+    }
+    @if (ShowBadge)
+    {
+        <span class="primary-icon-badge">@Badge</span>
+    }
+</button>
+
+@code {
+    [Parameter] public string Title { get; set; } = string.Empty;
+    [Parameter] public Icon? Icon { get; set; }
+    [Parameter] public string? IconClass { get; set; }
+    [Parameter] public string? CustomText { get; set; }
+    [Parameter] public bool IsActive { get; set; }
+    [Parameter] public string? Badge { get; set; }
+    [Parameter] public EventCallback OnClick { get; set; }
+
+    private bool ShowBadge =>
+        int.TryParse(Badge, out var count) && count > 0;
+}

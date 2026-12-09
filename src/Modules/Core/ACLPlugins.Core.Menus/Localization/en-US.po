@@ -1,0 +1,269 @@
+msgid ""
+msgstr ""
+"Language: en-US\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "动态菜单与导航"
+msgstr "Dynamic Menus & Navigation"
+
+msgid "多端侧栏导航、菜单树结构定义与权限过滤渲染"
+msgstr "Multi-client sidebar navigation, menu tree definition, and permission-filtered rendering"
+
+msgid "菜单配置中心"
+msgstr "Menu Configuration Center"
+
+msgid "无权访问菜单配置中心（需要权限 {0}）。"
+msgstr "Access denied to Menu Configuration Center (requires permission {0})."
+
+msgid "可用业务模块"
+msgstr "Available Business Modules"
+
+msgid "刷新模块列表"
+msgstr "Refresh Module List"
+
+msgid "刷新"
+msgstr "Refresh"
+
+msgid "搜索模块名称、插件来源..."
+msgstr "Search module name, plugin source..."
+
+msgid "未找到匹配的业务模块"
+msgstr "No matching business modules found"
+
+msgid "按住拖拽至右侧目录树"
+msgstr "Drag and drop into the menu tree on the right"
+
+msgid "其他"
+msgstr "Other"
+
+msgid "目录树"
+msgstr "Menu Tree"
+
+msgid "搜索菜单名称、路径、编码..."
+msgstr "Search menu name, path, code..."
+
+msgid "新建文件夹（双击名称可改名）"
+msgstr "New Folder (double-click to rename)"
+
+msgid "新建"
+msgstr "New"
+
+msgid "删除"
+msgstr "Delete"
+
+msgid "保存"
+msgstr "Save"
+
+msgid "空目录 — 新建或从左侧拖入"
+msgstr "Empty directory — create a folder or drag modules from the left"
+
+msgid "未找到与 \"{0}\" 匹配的菜单项"
+msgstr "No menu items matching \"{0}\""
+
+msgid "新建文件夹"
+msgstr "New Folder"
+
+msgid "重命名"
+msgstr "Rename"
+
+msgid "双击重命名"
+msgstr "Double-click to rename"
+
+msgid "搜索状态下禁止拖拽重排"
+msgstr "Drag reordering is disabled while searching"
+
+msgid "匹配编码"
+msgstr "Matched Code"
+
+msgid "节点属性"
+msgstr "Node Properties"
+
+msgid "目录文件夹"
+msgstr "Folder"
+
+msgid "业务页面"
+msgstr "Business Page"
+
+msgid "显示名"
+msgstr "Display Name"
+
+msgid "空则用默认名称"
+msgstr "Leave blank to use default name"
+
+msgid "名称"
+msgstr "Name"
+
+msgid "文件夹名称"
+msgstr "Folder name"
+
+msgid "编码"
+msgstr "Code"
+
+msgid "图标"
+msgstr "Icon"
+
+msgid "选择图标"
+msgstr "Select Icon"
+
+msgid "路由路径"
+msgstr "Route Path"
+
+msgid "删除「{0}」将同时删除其下全部 {1} 个子菜单，删除后需重新创建。确定删除吗？"
+msgstr "Deleting \"{0}\" will also remove all {1} child menu items under it. Confirm delete?"
+
+msgid "确定删除「{0}」吗？"
+msgstr "Are you sure you want to delete \"{0}\"?"
+
+msgid "删除确认"
+msgstr "Confirm Delete"
+
+msgid "无权保存菜单，或登录已失效，请重新登录后再试。"
+msgstr "No permission to save menus or session expired. Please sign in again."
+
+msgid "可视化图标选择器"
+msgstr "Visual Icon Picker"
+
+msgid "关闭"
+msgstr "Close"
+
+msgid "搜索图标名称或关键字 (如: user, folder, cart)..."
+msgstr "Search icon name or keyword (e.g. user, folder, cart)..."
+
+msgid "全部 ({0})"
+msgstr "All ({0})"
+
+msgid "通用系统"
+msgstr "General"
+
+msgid "业务数据"
+msgstr "Business"
+
+msgid "安全配置"
+msgstr "Security"
+
+msgid "开发工具"
+msgstr "Developer"
+
+msgid "未找到与 \"{0}\" 匹配的图标"
+msgstr "No icons matching \"{0}\""
+
+msgid "自定义图标代码:"
+msgstr "Custom Icon Code:"
+
+msgid "如: fluent:star-24-regular 或 bi bi-box"
+msgstr "e.g. fluent:star-24-regular or bi bi-box"
+
+msgid "确定选择"
+msgstr "Confirm"
+
+msgid "首页/仪表盘"
+msgstr "Home / Dashboard"
+
+msgid "目录/文件夹"
+msgstr "Folder"
+
+msgid "应用中心"
+msgstr "App Center"
+
+msgid "基础模块"
+msgstr "Base Module"
+
+msgid "文档页面"
+msgstr "Document Page"
+
+msgid "收藏/星标"
+msgstr "Favorite / Star"
+
+msgid "网格视图"
+msgstr "Grid View"
+
+msgid "书签/标记"
+msgstr "Bookmark"
+
+msgid "导航/路线"
+msgstr "Navigation"
+
+msgid "原生目录"
+msgstr "Native Folder"
+
+msgid "供应商/看板"
+msgstr "Supplier / Board"
+
+msgid "物料/库存"
+msgstr "Material / Inventory"
+
+msgid "订单/采购"
+msgstr "Order / Purchasing"
+
+msgid "客户看板"
+msgstr "Customer Board"
+
+msgid "库存控制"
+msgstr "Inventory Control"
+
+msgid "报表分析"
+msgstr "Reports & Analytics"
+
+msgid "生产计划"
+msgstr "Production Plan"
+
+msgid "质量控制"
+msgstr "Quality Control"
+
+msgid "财务结算"
+msgstr "Financial Settlement"
+
+msgid "分类标签"
+msgstr "Category Tag"
+
+msgid "业务插件"
+msgstr "Business Plugin"
+
+msgid "角色权限"
+msgstr "Roles & Permissions"
+
+msgid "日志审计"
+msgstr "Audit Logs"
+
+msgid "系统参数"
+msgstr "System Parameters"
+
+msgid "授权许可"
+msgstr "License"
+
+msgid "字典管理"
+msgstr "Dictionary"
+
+msgid "密钥通行证"
+msgstr "Access Key"
+
+msgid "安全锁"
+msgstr "Security Lock"
+
+msgid "访问监控"
+msgstr "Access Monitor"
+
+msgid "API 探索"
+msgstr "API Explorer"
+
+msgid "插件沙盒"
+msgstr "Plugin Sandbox"
+
+msgid "事件总线"
+msgstr "Event Bus"
+
+msgid "控制台"
+msgstr "Console"
+
+msgid "系统内核"
+msgstr "System Kernel"
+
+msgid "云端同步"
+msgstr "Cloud Sync"
+
+msgid "故障调试"
+msgstr "Debugging"
+
+msgid "Web 服务"
+msgstr "Web Service"

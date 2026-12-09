@@ -1,0 +1,523 @@
+msgid ""
+msgstr ""
+"Language: en-US\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "系统用户管理"
+msgstr "System User Management"
+
+msgid "所属组织"
+msgstr "Organizations"
+
+msgid "所属角色"
+msgstr "Roles"
+
+msgid "所属组"
+msgstr "User Groups"
+
+msgid "登录安全设置"
+msgstr "Login Security Settings"
+
+msgid "重置密码"
+msgstr "Reset Password"
+
+msgid "解除锁定"
+msgstr "Unlock Account"
+
+msgid "解锁"
+msgstr "Unlock"
+
+msgid "加入用户组"
+msgstr "Join User Group"
+
+msgid "设为默认组织"
+msgstr "Set as Default Organization"
+
+msgid "选择组织节点"
+msgstr "Select Organization Node"
+
+msgid "指定组织节点"
+msgstr "Specified Organization Nodes"
+
+msgid "组织节点（只授权选中节点）"
+msgstr "Organization Node (Selected Node Only)"
+
+msgid "组织授权"
+msgstr "Organization Authorization"
+
+msgid "组织"
+msgstr "Organization"
+
+msgid "默认组织"
+msgstr "Default Organization"
+
+msgid "组织管理员"
+msgstr "Organization Admin"
+
+msgid "所属用户"
+msgstr "User"
+
+msgid "数据范围"
+msgstr "Data Scope"
+
+msgid "组编码"
+msgstr "Group Code"
+
+msgid "组名称"
+msgstr "Group Name"
+
+msgid "加入时间"
+msgstr "Joined Time"
+
+msgid "添加角色"
+msgstr "Add Role"
+
+msgid "角色编码"
+msgstr "Role Code"
+
+msgid "角色名称"
+msgstr "Role Name"
+
+msgid "选择组织"
+msgstr "Select Organization"
+
+msgid "选择登录组织"
+msgstr "Select Login Organization"
+
+msgid "选择角色组织"
+msgstr "Select Role Organization"
+
+msgid "组织名称"
+msgstr "Organization Name"
+
+msgid "组织编码"
+msgstr "Organization Code"
+
+msgid "选择用户"
+msgstr "Select User"
+
+msgid "用户编码"
+msgstr "User Code"
+
+msgid "用户名称"
+msgstr "User Name"
+
+msgid "账号状态"
+msgstr "Account Status"
+
+msgid "用户账号"
+msgstr "User Account"
+
+msgid "用户姓名"
+msgstr "User Name"
+
+msgid "初始密码"
+msgstr "Initial Password"
+
+msgid "电子邮箱"
+msgstr "Email"
+
+msgid "联系电话"
+msgstr "Phone"
+
+msgid "超级管理员"
+msgstr "Super Admin"
+
+msgid "是否超级管理员"
+msgstr "Is Super Admin"
+
+msgid "是否启用"
+msgstr "Enabled"
+
+msgid "账号有效期截止"
+msgstr "Account Expiration Date"
+
+msgid "锁定状态"
+msgstr "Locked"
+
+msgid "锁定截止"
+msgstr "Lockout Until"
+
+msgid "锁定截止时间"
+msgstr "Lockout Until"
+
+msgid "密码错误次数"
+msgstr "Failed Password Attempts"
+
+msgid "连续登录失败次数"
+msgstr "Failed Password Attempts"
+
+msgid "下次登录改密"
+msgstr "Change Password on Next Login"
+
+msgid "下次登录必须修改密码"
+msgstr "Must Change Password on Next Login"
+
+msgid "备注描述"
+msgstr "Description"
+
+msgid "用户备注"
+msgstr "Description"
+
+# 登录日志 (SysLoginLog)
+msgid "登录日志"
+msgstr "Login Logs"
+
+msgid "登录账号"
+msgstr "Login Account"
+
+msgid "来源"
+msgstr "Provider"
+
+msgid "是否成功"
+msgstr "Succeeded"
+
+msgid "登录时间"
+msgstr "Login Time"
+
+msgid "失败代码"
+msgstr "Failure Code"
+
+msgid "失败原因"
+msgstr "Failure Reason"
+
+msgid "客户端"
+msgstr "User Agent"
+
+# 登录页
+msgid "用户登录 - ACLPlugins 智能管理平台"
+msgstr "Sign In - ACLPlugins Intelligent Management Platform"
+
+msgid "系统登录"
+msgstr "Sign In"
+
+msgid "企业级插件化智能管理平台"
+msgstr "Enterprise Plugin-Based Management Platform"
+
+msgid "请输入用户名 / 工号"
+msgstr "Enter username or employee ID"
+
+msgid "登录密码"
+msgstr "Password"
+
+msgid "请输入登录密码"
+msgstr "Enter password"
+
+msgid "记住登录状态"
+msgstr "Remember me"
+
+msgid "忘记密码?"
+msgstr "Forgot password?"
+
+msgid "正在进行安全验证..."
+msgstr "Verifying..."
+
+msgid "立即登录"
+msgstr "Sign In"
+
+msgid "切换语言"
+msgstr "Switch Language"
+
+msgid "切换至简体中文"
+msgstr "Switch to Simplified Chinese"
+
+msgid "Switch to English"
+msgstr "Switch to English"
+
+msgid "请设置新密码后再登录。新密码须符合系统密码策略，且不能与最近使用过的密码相同。"
+msgstr "Please set a new password before signing in. The new password must comply with the password policy and cannot be a recently used password."
+
+msgid "原密码"
+msgstr "Current Password"
+
+msgid "请输入原密码（或管理员给的临时密码）"
+msgstr "Enter current or temporary password"
+
+msgid "新密码"
+msgstr "New Password"
+
+msgid "请输入新密码"
+msgstr "Enter new password"
+
+msgid "确认新密码"
+msgstr "Confirm New Password"
+
+msgid "请再次输入新密码"
+msgstr "Re-enter new password"
+
+msgid "正在修改密码..."
+msgstr "Changing password..."
+
+msgid "修改密码"
+msgstr "Change Password"
+
+msgid "返回登录"
+msgstr "Back to Sign In"
+
+msgid "还没有账号？"
+msgstr "Don't have an account?"
+
+msgid "立即注册新账号"
+msgstr "Sign up now"
+
+msgid "快速体验账号"
+msgstr "Demo Accounts"
+
+msgid "运行中"
+msgstr "Running"
+
+msgid "质量主管"
+msgstr "QA Supervisor"
+
+msgid "业务员"
+msgstr "Operator"
+
+msgid "© 2026 ACL Technology & Solution. 基于 Fluent UI & 微内核插件架构设计."
+msgstr "© 2026 ACL Technology & Solution. Designed with Fluent UI & Microkernel Architecture."
+
+msgid "登录页面初始化超时，请刷新页面后重试。"
+msgstr "Login page initialization timed out. Please refresh and try again."
+
+msgid "请联系系统管理员或安全专员重置企业密码。"
+msgstr "Please contact your system administrator or security team to reset your enterprise password."
+
+msgid "自助注册功能已开启：请向组织管理员申请开通专属业务岗位工号。"
+msgstr "Self-service registration enabled: Please apply to the organization administrator to open a business account."
+
+msgid "请输入用户账号和登录密码！"
+msgstr "Please enter your username and password."
+
+msgid "安全验证初始化失败，请重试"
+msgstr "Failed to initialize sign-in verification. Please try again."
+
+msgid "安全验证初始化失败，请刷新重试"
+msgstr "Failed to initialize sign-in verification. Please refresh and try again."
+
+msgid "客户端加密异常: {0}"
+msgstr "Client encryption error: {0}"
+
+msgid "请输入原密码和新密码！"
+msgstr "Please enter your current and new passwords."
+
+msgid "两次输入的新密码不一致！"
+msgstr "The new passwords do not match."
+
+msgid "新密码不能与原密码相同！"
+msgstr "The new password cannot be the same as the current password."
+
+msgid "登录失败，请核对账号密码"
+msgstr "Sign in failed. Please check your username and password."
+
+msgid "安全认证异常: {0}"
+msgstr "Authentication error: {0}"
+
+msgid "密码已修改，请使用新密码登录"
+msgstr "Password changed. Please sign in with your new password."
+
+msgid "修改密码失败"
+msgstr "Failed to change password"
+
+msgid "修改密码异常: {0}"
+msgstr "Password change error: {0}"
+
+# 认证与用户服务提示
+msgid "账号或密码错误"
+msgstr "Invalid username or password."
+
+msgid "用户账号和密码不能为空"
+msgstr "Username and password are required."
+
+msgid "该账号已被禁用，请联系管理员"
+msgstr "This account has been disabled. Please contact your administrator."
+
+msgid "该账号已于 {0} 到期，已被系统停用"
+msgstr "This account expired on {0} and has been disabled."
+
+msgid "密码连续输错过多，账号已被安全锁定，请在 {0} 分钟后重试"
+msgstr "Too many failed password attempts. Your account is locked. Please try again in {0} minute(s)."
+
+msgid "域账号已被锁定，请稍后重试或联系管理员"
+msgstr "Domain account is locked. Please try again later or contact your administrator."
+
+msgid "域认证服务暂不可用，请稍后重试或联系管理员"
+msgstr "Domain authentication service is temporarily unavailable. Please try again later or contact your administrator."
+
+msgid "密码已过期，请先修改密码"
+msgstr "Your password has expired. Please change your password."
+
+msgid "管理员已重置密码，请先修改密码后再登录"
+msgstr "Your password has been reset by an administrator. Please change your password before signing in."
+
+msgid "没有可用的登录组织，请联系管理员配置组织授权。"
+msgstr "No available login organization. Please contact your administrator to configure organization access."
+
+msgid "账号、原密码和新密码均不能为空"
+msgstr "Account, current password, and new password are required."
+
+msgid "用户服务不可用，无法修改密码"
+msgstr "User service is unavailable. Unable to change password."
+
+msgid "该账号使用域账号登录，请在域内修改密码"
+msgstr "This account uses domain authentication. Please change your password in the domain."
+
+msgid "密码连续错误达到 {0} 次，账号已被安全锁定 {1} 分钟！"
+msgstr "Password failed {0} consecutive times. Your account has been locked for {1} minute(s)."
+
+msgid "登录安全凭证缺失，请刷新重试"
+msgstr "Sign-in session is missing. Please refresh and try again."
+
+msgid "登录会话无效，请刷新重试"
+msgstr "Invalid sign-in session. Please refresh and try again."
+
+msgid "登录会话已过期，请刷新重试"
+msgstr "Sign-in session has expired. Please refresh and try again."
+
+msgid "登录会话与当前账号不匹配，请重新登录"
+msgstr "Sign-in session does not match the current account. Please sign in again."
+
+msgid "安全验证失败，请刷新登录页后重试。"
+msgstr "Security verification failed. Please refresh the sign-in page and try again."
+
+msgid "密码长度至少 {0} 位"
+msgstr "at least {0} characters"
+
+msgid "包含大写字母"
+msgstr "an uppercase letter"
+
+msgid "包含小写字母"
+msgstr "a lowercase letter"
+
+msgid "包含数字"
+msgstr "a digit"
+
+msgid "包含特殊字符"
+msgstr "a special character"
+
+msgid "密码不符合安全策略：需要{0}"
+msgstr "Password does not meet security policy: requires {0}"
+
+msgid "密码不符合安全策略：需要至少 {0} 位"
+msgstr "Password does not meet security policy: requires at least {0} characters"
+
+msgid "密码不符合安全策略：需要包含大写字母"
+msgstr "Password does not meet security policy: requires an uppercase letter"
+
+msgid "密码不符合安全策略：需要包含小写字母"
+msgstr "Password does not meet security policy: requires a lowercase letter"
+
+msgid "密码不符合安全策略：需要包含数字"
+msgstr "Password does not meet security policy: requires a digit"
+
+msgid "密码不符合安全策略：需要包含特殊字符"
+msgstr "Password does not meet security policy: requires a special character"
+
+msgid "请设置初始密码"
+msgstr "Please set an initial password."
+
+msgid "请先选择要重置密码的用户"
+msgstr "Please select a user to reset password."
+
+msgid "请先选择要解锁的用户"
+msgstr "Please select a user to unlock."
+
+msgid "请先选择一个组织。"
+msgstr "Please select an organization first."
+
+msgid "该组织成员关系不存在或已删除，请刷新后重试。"
+msgstr "The organization membership does not exist or has been deleted. Please refresh and try again."
+
+msgid "用户已不存在，请刷新后重试。"
+msgstr "The user no longer exists. Please refresh and try again."
+
+msgid "该组织成员关系已变化，请刷新后重试。"
+msgstr "The organization membership has changed. Please refresh and try again."
+
+msgid "设置默认组织失败，请刷新后重试。"
+msgstr "Failed to set default organization. Please refresh and try again."
+
+msgid "默认组织状态异常，请重试。"
+msgstr "Default organization status is abnormal. Please try again."
+
+msgid "默认组织已更新。"
+msgstr "Default organization updated."
+
+msgid "用户账号不能为空"
+msgstr "User account is required."
+
+msgid "用户账号 '{0}' 已存在"
+msgstr "User account '{0}' already exists."
+
+msgid "用户不存在"
+msgstr "User does not exist."
+
+msgid "原密码错误"
+msgstr "Current password is incorrect."
+
+msgid "新密码不能与最近 {0} 次使用过的密码相同"
+msgstr "New password cannot be the same as your last {0} password(s)."
+
+msgid "用户状态已被其他操作修改，请刷新后重试"
+msgstr "User state was modified by another operation. Please refresh and try again."
+
+msgid "登录提供方和账号不能为空"
+msgstr "Login provider and account are required."
+
+msgid "该第三方凭证已被其他账号绑定"
+msgstr "This external credential is already bound to another account."
+
+msgid "缺少 refreshToken"
+msgstr "Missing refresh token."
+
+msgid "刷新令牌无效、已过期或会话组织已不可用"
+msgstr "Refresh token is invalid, expired, or the session organization is no longer available."
+
+msgid "未登录"
+msgstr "Not signed in."
+
+msgid "会话无效"
+msgstr "Invalid session."
+
+msgid "会话已失效，请重新登录"
+msgstr "Session has expired. Please sign in again."
+
+msgid "组织编码不能为空"
+msgstr "Organization code is required."
+
+msgid "目标组织不存在、已停用或是部门"
+msgstr "Target organization does not exist, is disabled, or is a department."
+
+msgid "无权切换到该组织"
+msgstr "You do not have permission to switch to this organization."
+
+msgid "无权切换到该组织。"
+msgstr "You do not have permission to switch to this organization."
+
+msgid "无权切换到该节点"
+msgstr "You do not have permission to switch to this node."
+
+msgid "无 HTTP 上下文"
+msgstr "HTTP context is unavailable."
+
+msgid "缺少访问令牌"
+msgstr "Missing access token."
+
+msgid "访问令牌无效"
+msgstr "Invalid access token."
+
+msgid "模块目录服务未注册（需要 Core.Foundation）"
+msgstr "Module catalog service is not registered (requires Core.Foundation)."
+
+msgid "原密码和新密码均不能为空"
+msgstr "Current password and new password are required."
+
+msgid "未获取到当前登录用户身份"
+msgstr "Unable to identify the currently signed-in user."
+
+msgid "用户服务不可用"
+msgstr "User service is unavailable."
+
+msgid "密码修改成功，请重新登录"
+msgstr "Password changed successfully. Please sign in again."
+
+

@@ -1,0 +1,41 @@
+<Solution>
+  <Folder Name="/_Shared/">
+    <Project Path="ACL.SharedEntities/ACL.SharedEntities.shproj" />
+    <Project Path="ACLPlugins.Shared.Contracts/ACLPlugins.Shared.Contracts.csproj" />
+  </Folder>
+  <Folder Name="/Modules/Core/">
+    <Project Path="Modules/Core/ACLPlugins.Core.Foundation/ACLPlugins.Core.Foundation.csproj" />
+    <Project Path="Modules/Core/ACLPlugins.Core.Users/ACLPlugins.Core.Users.csproj" />
+    <Project Path="Modules/Core/ACLPlugins.Core.Rbac/ACLPlugins.Core.Rbac.csproj" />
+    <Project Path="Modules/Core/ACLPlugins.Core.Menus/ACLPlugins.Core.Menus.csproj" />
+  </Folder>
+  <Folder Name="/Modules/">
+    <Project Path="Modules/ACLPlugins.ModuleManager/ACLPlugins.ModuleManager.csproj" />
+    <Project Path="Modules/ACLPlugins.Material/ACLPlugins.Material.csproj" />
+    <Project Path="Modules/ACLPlugins.SupplierManager/ACLPlugins.SupplierManager.csproj" />
+  </Folder>
+  <Folder Name="/Solution Items/">
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Build.targets" />
+  </Folder>
+  <Project Path="ACLPlugins.Host/ACLPlugins.Host.csproj" />
+  <Folder Name="/Tests/">
+    <Project Path="Tests/ACLPlugins.PluginLoad.Tests/ACLPlugins.PluginLoad.Tests.csproj" />
+    <Project Path="Tests/ACLPlugins.Core.Rbac.Tests/ACLPlugins.Core.Rbac.Tests.csproj" />
+    <Project Path="Tests/ACLPlugins.Content.Tests/ACLPlugins.Content.Tests.csproj" />
+  </Folder>
+  <Folder Name="/Framework/">
+    <Project Path="Framework/ACLPlugins.Generators/ACLPlugins.Generators.csproj" />
+    <Project Path="Framework/ACLPlugins.Abstractions/ACLPlugins.Abstractions.csproj" />
+    <Project Path="Framework/ACLPlugins.Data/ACLPlugins.Data.csproj" />
+    <Project Path="Framework/ACLPlugins.Content/ACLPlugins.Content.csproj" />
+    <Project Path="Framework/ACLPlugins.UI.Web/ACLPlugins.UI.Web.csproj" />
+    <Project Path="Framework/ACLPlugins.Core/ACLPlugins.Core.csproj" />
+    <Project Path="Framework/ACLPlugins.Runtime/ACLPlugins.Runtime.csproj" />
+    <Project Path="Framework/ACLPlugins.Runtime.Routing/ACLPlugins.Runtime.Routing.csproj" />
+    <Project Path="Framework/ACLPlugins.Workflows.Abstractions/ACLPlugins.Workflows.Abstractions.csproj" />
+    <Project Path="Framework/ACLPlugins.Notifications.Abstractions/ACLPlugins.Notifications.Abstractions.csproj" />
+    <Project Path="Framework/ACLPlugins.Redis.Abstractions/ACLPlugins.Redis.Abstractions.csproj" />
+    <Project Path="Framework/ACLPlugins.Redis/ACLPlugins.Redis.csproj" />
+  </Folder>
+</Solution>

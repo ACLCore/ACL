@@ -1,0 +1,99 @@
+@namespace ACLPlugins.Core.Foundation.Attachments
+@using Microsoft.JSInterop
+@inject IJSRuntime JS
+
+<div class="acl-attachment-preview">
+    <div class="acl-attachment-preview__bar">
+        <a class="acl-attachment-preview__download" href="@Content.DownloadUrl">下载</a>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(_error))
+    {
+        <p class="acl-attachment-preview__hint">@_error</p>
+    }
+    else if (Content.Kind == "image")
+    {
+        <img class="acl-attachment-preview__image" src="@Content.InlineUrl" alt="@Content.FileName" />
+    }
+    else if (Content.Kind == "pdf")
+    {
+        <iframe class="acl-attachment-preview__frame" src="@Content.InlineUrl" title="PDF 预览"></iframe>
+    }
+    else if (Content.Kind == "excel")
+    {
+        @if (Content.Truncated)
+        {
+            <p class="acl-attachment-preview__hint">只显示前 3 个工作表，每个工作表前 200 行。</p>
+        }
+        @foreach (var sheet in Content.Sheets)
+        {
+            <section class="acl-attachment-preview__sheet">
+                <h3 class="acl-attachment-preview__sheet-name">@sheet.Name</h3>
+                @if (sheet.Rows.Count == 0)
+                {
+                    <p class="acl-attachment-preview__hint">工作表没有数据</p>
+                }
+                else
+                {
+                    <div class="acl-attachment-preview__table-wrap">
+                        <table class="acl-attachment-preview__table">
+                            <thead>
+                                <tr>
+                                    @foreach (var column in sheet.Columns)
+                                    {
+                                        <th>@column</th>
+                                    }
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var row in sheet.Rows)
+                                {
+                                    <tr>
+                                        @foreach (var cell in row)
+                                        {
+                                            <td>@cell</td>
+                                        }
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </section>
+        }
+    }
+    else if (Content.Kind == "docx")
+    {
+        <div @ref="_docxHost" class="acl-attachment-preview__docx"></div>
+    }
+    else
+    {
+        <p class="acl-attachment-preview__hint">@Content.Message</p>
+    }
+</div>
+
+@code {
+    [Parameter]
+    public AttachmentPreviewModel Content { get; set; } = new();
+
+    private ElementReference _docxHost;
+    private bool _docxStarted;
+    private string _error = "";
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (Content.Kind != "docx" || _docxStarted)
+            return;
+
+        _docxStarted = true;
+        try
+        {
+            await JS.InvokeVoidAsync("AclAttachmentPreview.renderDocx", _docxHost, Content.InlineUrl);
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+            StateHasChanged();
+        }
+    }
+}

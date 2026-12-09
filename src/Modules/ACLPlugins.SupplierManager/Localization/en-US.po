@@ -1,0 +1,101 @@
+msgid ""
+msgstr ""
+"Language: en-US\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "供应商"
+msgstr "Suppliers"
+
+msgid "选择供应商"
+msgstr "Select Supplier"
+
+msgid "选择供应商物料"
+msgstr "Select Supplier Material"
+
+msgid "供应商编码"
+msgstr "Supplier Code"
+
+msgid "供应商名称"
+msgstr "Supplier Name"
+
+msgid "简称"
+msgstr "Short Name"
+
+msgid "英文名称"
+msgstr "English Name"
+
+msgid "供应商类型"
+msgstr "Supplier Type"
+
+msgid "所在区域"
+msgstr "Region"
+
+msgid "税号"
+msgstr "Tax No."
+
+msgid "联系人"
+msgstr "Contact Person"
+
+msgid "联系电话"
+msgstr "Phone"
+
+msgid "联系地址"
+msgstr "Contact Address"
+
+msgid "电子邮箱"
+msgstr "Email"
+
+msgid "邮编"
+msgstr "Postal Code"
+
+msgid "ERP编码"
+msgstr "ERP Code"
+
+msgid "地址簿"
+msgstr "Address Book"
+
+msgid "供应物料"
+msgstr "Supplied Materials"
+
+msgid "供应商物料资质"
+msgstr "Supplier Material Qualification"
+
+msgid "物料编码"
+msgstr "Material Code"
+
+msgid "物料名称"
+msgstr "Material Name"
+
+msgid "单位"
+msgstr "Unit"
+
+msgid "类型"
+msgstr "Type"
+
+msgid "供应商地址"
+msgstr "Supplier Address"
+
+msgid "地址编码"
+msgstr "Address Code"
+
+msgid "国家"
+msgstr "Country"
+
+msgid "省份"
+msgstr "Province"
+
+msgid "城市"
+msgstr "City"
+
+msgid "详细地址"
+msgstr "Detailed Address"
+
+msgid "电话"
+msgstr "Phone"
+
+msgid "默认"
+msgstr "Default"
+
+msgid "当供应商类型为其他时，英文名称不能为空"
+msgstr "English Name is required when the supplier type is Other"

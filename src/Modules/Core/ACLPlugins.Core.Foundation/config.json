@@ -1,0 +1,16 @@
+{
+  "Id": "Core.Foundation",
+  "Name": "基础支撑模块",
+  "Version": "1.0.0",
+  "Author": "System Architecture Team",
+  "Description": "系统基础支撑管理插件包（统一管理数据字典、计量单位、模块视图权限、编码规则、元数据引擎）",
+  "EntryAssembly": "ACLPlugins.Core.Foundation.dll",
+  "Dependencies": {},
+  "startup": {
+    "initTables": true,
+    "syncCatalog": false
+  },
+  "menu": {
+    "autoRegisterMenus": true
+  }
+}

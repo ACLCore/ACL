@@ -1,0 +1,29 @@
+@using ACLPlugins.Core.Hosting
+@inject IJSRuntime JS
+@implements IAsyncDisposable
+
+<div id="@_containerId" style="min-height: 240px;"></div>
+
+@code {
+    [Parameter, EditorRequired] public string SectionName { get; set; } = string.Empty;
+    [Parameter] public string? Title { get; set; }
+    [Parameter] public bool CanManage { get; set; }
+
+    private readonly string _containerId = "site-settings-" + Guid.NewGuid().ToString("N");
+    private VueMountSession? _session;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        _session ??= new VueMountSession(JS);
+        await _session.ApplyAsync(new VueMountRequest(
+            _containerId,
+            "/_content/ACLPlugins.Core.Foundation/content/SiteSettingsEditor.vue",
+            $"site-settings:{SectionName}:{CanManage}:{Title}",
+            new { sectionName = SectionName, title = Title, canManage = CanManage }));
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_session != null) await _session.DisposeAsync();
+    }
+}

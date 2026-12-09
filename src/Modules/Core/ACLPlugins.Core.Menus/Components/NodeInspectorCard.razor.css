@@ -1,0 +1,85 @@
+/* NodeInspectorCard — Fluent UI 2 Inspector Card */
+.node-inspector-card {
+    flex-shrink: 0 !important;
+    max-height: 45% !important;
+    overflow-y: auto !important;
+    min-width: 0 !important;
+    background-color: var(--acl-color-bg-card) !important;
+    border-top: 1px solid var(--acl-color-border-light) !important;
+    padding: var(--acl-space-3, 12px) var(--acl-space-4, 16px) !important;
+    box-sizing: border-box !important;
+}
+
+.inspector-header {
+    display: flex !important;
+    align-items: center !important;
+    gap: var(--acl-space-2, 8px) !important;
+    margin-bottom: var(--acl-space-3, 12px) !important;
+}
+
+.inspector-title {
+    font-size: var(--acl-font-size-base, 12px) !important;
+    font-weight: 600 !important;
+    color: var(--acl-color-text-primary) !important;
+}
+
+.inspector-body {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr) !important;
+    gap: var(--acl-space-3, 12px) var(--acl-space-3, 12px) !important;
+    min-width: 0 !important;
+    align-items: start !important;
+}
+
+.form-item {
+    display: flex !important;
+    flex-direction: column !important;
+    min-width: 0 !important;
+}
+
+.form-item-path {
+    grid-column: span 2 !important;
+}
+
+.fluent-label-shim {
+    font-size: var(--acl-font-size-xs, 12px) !important;
+    color: var(--acl-color-text-secondary) !important;
+    font-weight: var(--acl-font-weight-normal, 400) !important;
+    margin-bottom: 4px !important;
+    display: block !important;
+}
+
+.icon-input-row {
+    display: flex !important;
+    align-items: center !important;
+    gap: var(--acl-space-2, 8px) !important;
+    min-width: 0 !important;
+}
+
+.icon-input-row ::deep fluent-text-input {
+    flex: 1 !important;
+    min-width: 0 !important;
+    width: 100% !important;
+}
+
+.icon-pick-btn {
+    width: 32px !important;
+    height: 32px !important;
+    border-radius: var(--acl-radius-sm, 4px) !important;
+    background-color: var(--acl-color-bg-hover) !important;
+    border: 1px solid var(--acl-color-border-light) !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    font-size: 18px !important;
+    color: var(--acl-color-primary) !important;
+    cursor: pointer !important;
+    flex-shrink: 0 !important;
+    padding: 0 !important;
+    transition: all 0.12s ease !important;
+}
+
+.icon-pick-btn:hover {
+    border-color: var(--acl-color-primary) !important;
+    background-color: var(--acl-color-bg-selected) !important;
+}

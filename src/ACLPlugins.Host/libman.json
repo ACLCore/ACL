@@ -1,0 +1,78 @@
+﻿{
+    "version":  "1.0",
+    "defaultProvider":  "unpkg",
+    "libraries":  [
+                      {
+                          "library":  "vue@3.4.21",
+                          "destination":  "wwwroot/lib/vue/",
+                          "files":  [
+                                        "dist/vue.global.js"
+                                    ]
+                      },
+                      {
+                          "provider":  "jsdelivr",
+                          "library":  "vue3-sfc-loader@0.9.5",
+                          "destination":  "wwwroot/lib/vue3-sfc-loader/",
+                          "files":  [
+                                        "dist/vue3-sfc-loader.js"
+                                    ]
+                      },
+                      {
+                          "library":  "react@18.3.1",
+                          "destination":  "wwwroot/lib/react/",
+                          "files":  [
+                                        "umd/react.development.js"
+                                    ]
+                      },
+                      {
+                          "library":  "react-dom@18.3.1",
+                          "destination":  "wwwroot/lib/react/",
+                          "files":  [
+                                        "umd/react-dom.development.js"
+                                    ]
+                      },
+                      {
+                          "library":  "babel-standalone@6.26.0",
+                          "destination":  "wwwroot/lib/babel/",
+                          "files":  [
+                                        "babel.min.js"
+                                    ]
+                      },
+                      {
+                          "provider":  "jsdelivr",
+                          "library":  "xe-utils@4.1.5",
+                          "destination":  "wwwroot/lib/xe-utils/",
+                          "files":  [
+                                        "dist/xe-utils.umd.min.js"
+                                    ]
+                      },
+                      {
+                          "provider":  "jsdelivr",
+                          "library":  "vxe-pc-ui@4.20.37",
+                          "destination":  "wwwroot/lib/vxe-pc-ui/",
+                          "files":  [
+                                        "lib/index.umd.min.js",
+                                        "lib/style.css",
+                                        "lib/iconfont.1793861612555.woff",
+                                        "lib/iconfont.1793861612555.ttf"
+                                    ]
+                      },
+                      {
+                          "provider":  "jsdelivr",
+                          "library":  "vxe-table@4.23.15",
+                          "destination":  "wwwroot/lib/vxe-table/",
+                          "files":  [
+                                        "lib/index.umd.min.js",
+                                        "lib/style.css"
+                                    ]
+                      },
+                      {
+                          "library":  "iconify-icon@2.1.0",
+                          "provider":  "jsdelivr",
+                          "files":  [
+                                        "dist/iconify-icon.min.js"
+                                    ],
+                          "destination":  "wwwroot/lib/iconify-icon/"
+                      }
+                  ]
+}

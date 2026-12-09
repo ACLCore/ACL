@@ -1,0 +1,63 @@
+@page "/data-model/data"
+@page "/data-model/data/{ContentType}"
+@using ACLPlugins.Core.Hosting
+@using ACLPlugins.Core.Security
+@using ACLPlugins.Security
+@inject ICurrentUserService CurrentUser
+@inject IJSRuntime JS
+@implements IAsyncDisposable
+
+@if (_ready && !_actions.Contains("View"))
+{
+    <div role="alert">无权访问模型数据。</div>
+}
+else if (_ready)
+{
+<div class="acl-content-host">
+    <div id="@_containerId" class="acl-content-host__mount"></div>
+</div>
+}
+
+<style>
+    .acl-content-host { height: 100%; display: flex; flex-direction: column; padding: 10px; box-sizing: border-box; background: var(--acl-color-bg-page); }
+    .acl-content-host__mount { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+</style>
+
+@code {
+    [Parameter] public string? ContentType { get; set; }
+
+    private const string ContainerId = "vue-content-items";
+    private readonly string _containerId = ContainerId;
+    private VueMountSession? _session;
+
+    private bool _ready;
+    private IReadOnlyList<string> _actions = Array.Empty<string>();
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var resource = new FoundationAppResources().GetResources().Single(r => r.Code == "ContentItems");
+        _actions = await PageActionAccess.GrantedKeysAsync(CurrentUser, PermissionCodes.ModuleFoundation, resource);
+        _ready = true;
+        if (_actions.Contains("View")) _session ??= new VueMountSession(JS);
+        else if (_session != null)
+        {
+            await _session.DisposeAsync();
+            _session = null;
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_session == null || !_actions.Contains("View")) return;
+        await _session.ApplyAsync(new VueMountRequest(
+            _containerId,
+            "/_content/ACLPlugins.Core.Foundation/content/ContentItems.vue",
+            "content-items:" + (ContentType ?? string.Empty) + ":" + string.Join(",", _actions),
+            new { contentType = ContentType ?? string.Empty, grantedActions = _actions }));
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_session != null) await _session.DisposeAsync();
+    }
+}

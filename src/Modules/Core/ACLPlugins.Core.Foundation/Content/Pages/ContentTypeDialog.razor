@@ -1,0 +1,111 @@
+@using ACLPlugins.Core.Foundation.Content.Models
+
+<FluentDialogBody>
+    <div class="acl-content-dialog">
+        <div class="acl-content-dialog__grid">
+            <div>
+                <div class="acl-field-label">类型编码 <span class="acl-required">*</span></div>
+                <FluentTextInput @bind-Value="Content.Name" Style="width: 100%;" ReadOnly="@(!Content.IsNew)" Placeholder="如 DeviceType" />
+                <span class="acl-content-dialog__hint">仅限英文字母、数字和下划线，保存后不可修改</span>
+            </div>
+            <div>
+                <div class="acl-field-label">显示名称 <span class="acl-required">*</span></div>
+                <FluentTextInput @bind-Value="Content.DisplayName" Style="width: 100%;" Placeholder="如 设备" />
+                <span class="acl-content-dialog__hint">界面上展示的业务名称</span>
+            </div>
+            <div class="acl-content-dialog__span">
+                <div class="acl-field-label">所属目录 / 分组</div>
+                <FluentSelect Items="@Content.AvailableGroups"
+                              OptionValue="@(g => g.Key)"
+                              OptionText="@(g => g.Label)"
+                              @bind-Value="_selectedGroupKey"
+                              @bind-Value:after="() => ApplyGroupKey(_selectedGroupKey)"
+                              Style="width: 100%;" />
+                <span class="acl-content-dialog__hint">模型在左侧树结构中收纳的层级目录</span>
+            </div>
+            <div class="acl-content-dialog__checks acl-content-dialog__span" style="flex-direction: row; gap: 20px; padding: 4px 0;">
+                <FluentCheckbox @bind-Value="Content.Creatable" Label="允许手工新建数据行" />
+                <FluentCheckbox @bind-Value="Content.Listable" Label="出现在模型数据列表中" />
+            </div>
+            <div class="acl-content-dialog__span">
+                <div class="acl-field-label">模型说明</div>
+                <FluentTextArea @bind-Value="Content.Description" Rows="3" Style="width: 100%;" Placeholder="简要说明此数据模型的业务用途…" />
+            </div>
+        </div>
+    </div>
+</FluentDialogBody>
+
+<style>
+    .acl-content-dialog {
+        padding: 4px 0;
+        font-family: var(--acl-font-family);
+        color: var(--acl-color-text-primary);
+        font-size: var(--acl-font-size-base, 12px);
+    }
+    .acl-content-dialog__grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px 16px;
+    }
+    .acl-content-dialog__span {
+        grid-column: 1 / -1;
+    }
+    .acl-field-label {
+        font-size: var(--acl-font-size-base, 12px);
+        font-weight: 500;
+        margin-bottom: 4px;
+        color: var(--acl-color-text-primary);
+    }
+    .acl-required {
+        color: var(--acl-color-danger, #ef4444);
+        margin-left: 2px;
+        font-weight: 600;
+    }
+    .acl-content-dialog__hint {
+        display: block;
+        margin-top: 3px;
+        color: var(--acl-color-text-muted, #94a3b8);
+        font-size: var(--acl-font-size-sm, 11px);
+    }
+    .acl-content-dialog__checks {
+        display: flex;
+        align-items: center;
+    }
+</style>
+
+@code {
+    [Parameter]
+    public ContentTypeEditModel Content { get; set; } = new();
+
+    private string _selectedGroupKey = string.Empty;
+
+    protected override void OnInitialized()
+    {
+        _selectedGroupKey = Content.SelectedGroupKey;
+        if (string.IsNullOrEmpty(_selectedGroupKey) && Content.AvailableGroups.Count > 0)
+        {
+            var match = Content.AvailableGroups.FirstOrDefault(g =>
+                string.Equals(g.Category, Content.Category, StringComparison.Ordinal)
+                && string.Equals(g.Group, Content.Group, StringComparison.Ordinal));
+            _selectedGroupKey = match?.Key ?? Content.AvailableGroups[0].Key;
+        }
+        ApplyGroupKey(_selectedGroupKey);
+    }
+
+    private void OnGroupKeyChanged(string key)
+    {
+        _selectedGroupKey = key;
+        ApplyGroupKey(key);
+    }
+
+    private void ApplyGroupKey(string key)
+    {
+        Content.SelectedGroupKey = key;
+        var found = Content.AvailableGroups.FirstOrDefault(g => g.Key == key);
+        if (found != null)
+        {
+            Content.Category = found.Category;
+            Content.Group = found.Group;
+        }
+    }
+}

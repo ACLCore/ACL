@@ -1,0 +1,43 @@
+@inject ACLPlugins.Runtime.Services.PluginManager PluginManager
+@inject ACLPlugins.Runtime.Services.Shell.ShellScopeHolder ShellScope
+@inject NavigationManager NavigationManager
+@implements IDisposable
+
+<Router AppAssembly="typeof(Program).Assembly" AdditionalAssemblies="pluginAssemblies">
+    <Found Context="routeData">
+        <RouteView RouteData="routeData" DefaultLayout="typeof(Layout.MainLayout)" />
+        <FocusOnNavigate RouteData="routeData" Selector="h1" />
+    </Found>
+    <NotFound>
+        <LayoutView Layout="typeof(Layout.MainLayout)">
+            <NotFound />
+        </LayoutView>
+    </NotFound>
+</Router>
+
+@code {
+    // 页面组件和插件服务必须出自同一代：路由只认本电路绑定的那一代插件，不看当前活动代
+    private IEnumerable<System.Reflection.Assembly> pluginAssemblies =>
+        (ShellScope.TryGetServices(out _) ? ShellScope.Generation?.ActivePlugins : null)?
+            .Where(p => p.PluginAssembly != null).Select(p => p.PluginAssembly!).ToArray()
+        ?? Array.Empty<System.Reflection.Assembly>();
+
+    protected override void OnInitialized()
+    {
+        PluginManager.OnPluginsChanged += OnPluginsChanged;
+    }
+
+    // 电路整条用一代插件。换代和重新部署一样：整页刷新，所有页面都连到新一代
+    private void OnPluginsChanged()
+    {
+        if (ShellScope.IsBehindActive)
+            InvokeAsync(() => NavigationManager.Refresh(forceReload: true));
+        else
+            InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        PluginManager.OnPluginsChanged -= OnPluginsChanged;
+    }
+}

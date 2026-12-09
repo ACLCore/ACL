@@ -1,0 +1,138 @@
+@inject IJSRuntime JSRuntime
+@inject NavigationManager Navigation
+@inject ACLPlugins.Host.Services.TagsViewService TagsViewService
+@inject ACLPlugins.UI.Definition.Services.IAppNotificationService AppNotificationService
+@inject IServiceProvider ServiceProvider
+@inject ShellScopeHolder ShellScope
+@using ACLPlugins.Abstractions
+@using ACLPlugins.Commands
+@using ACLPlugins.Runtime.Services.Shell
+@implements IDisposable
+
+@code {
+    private DotNetObjectReference<HostUIBridge>? _objRef;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _objRef = DotNetObjectReference.Create(this);
+            await JSRuntime.InvokeVoidAsync("initHostUIBridge", _objRef);
+        }
+    }
+
+    [JSInvokable]
+    public void NavigateTo(string url) => Navigation.NavigateTo(url);
+
+    [JSInvokable]
+    public async Task OpenTab(string url, string? title)
+    {
+        if (string.IsNullOrWhiteSpace(url)) return;
+        await TagsViewService.AddOrSelectTagAsync(url, string.IsNullOrWhiteSpace(title) ? null : title);
+        Navigation.NavigateTo(url);
+    }
+
+    [JSInvokable]
+    public void ShowSuccess(string message) => AppNotificationService.ShowSuccess(message);
+
+    [JSInvokable]
+    public void ShowError(string message) => AppNotificationService.ShowError(message);
+
+    [JSInvokable]
+    public void ShowWarning(string message) => AppNotificationService.ShowWarning(message);
+
+    [JSInvokable]
+    public void ShowInfo(string message) => AppNotificationService.ShowInfo(message);
+
+    [JSInvokable]
+    public async Task<bool> ConfirmAsync(string title, string message) => await AppNotificationService.ConfirmAsync(title, message);
+
+    [JSInvokable]
+    public async Task ShowMessageAsync(string message, string title) => await AppNotificationService.ShowMessageAsync(message, title);
+
+    [JSInvokable]
+    public async Task ShowMessageBoxAsync(string message, string title, string intent) => await AppNotificationService.ShowMessageBoxAsync(message, title, intent);
+
+    [JSInvokable]
+    public void ShowMessageBar(string message, string intent) => AppNotificationService.ShowMessageBar(message, intent);
+
+    /// <summary>
+    /// 在 Blazor 电路上异步调度命令（弹窗类）。不可从 JS 同步 await 完成，否则会阻塞电路导致 Fluent 弹窗无法渲染。
+    /// </summary>
+    [JSInvokable]
+    public void DispatchCommand(string commandName, string? payloadJson)
+    {
+        _ = InvokeAsync(() => RunDispatchCommandAsync(commandName, payloadJson));
+    }
+
+    private async Task RunDispatchCommandAsync(string commandName, string? payloadJson)
+    {
+        using var hostUiScope = HostUiRequestServices.Push(ServiceProvider);
+        var previous = AppServices.Current;
+        try
+        {
+            if (string.IsNullOrWhiteSpace(commandName))
+            {
+                AppNotificationService.ShowError("commandName 不能为空。");
+                return;
+            }
+
+            // 电路作用域与电路同寿命；命令各用一个插件作用域，数据库客户端和事务不与同时进行的其它命令共用
+            using var command = ShellScope.CreateOperationScope();
+            AppServices.Current = command.ServiceProvider;
+            var json = string.IsNullOrWhiteSpace(payloadJson) ? "{}" : payloadJson;
+            var result = await HostCommandDispatcher.Create(ServiceProvider, command.ServiceProvider)
+                .DispatchAsync(commandName.Trim(), json);
+            if (!result.SuccessStatus)
+            {
+                AppNotificationService.ShowError(result.Message ?? "命令执行失败");
+                return;
+            }
+
+            if (IsCancelled(result))
+            {
+                return;
+            }
+
+            if (!string.IsNullOrWhiteSpace(result.Message))
+            {
+                var severity = result.Severity?.ToLowerInvariant();
+                if (severity is "error" or "warning")
+                {
+                    AppNotificationService.ShowWarning(result.Message);
+                }
+                else
+                {
+                    AppNotificationService.ShowSuccess(result.Message);
+                }
+            }
+
+            if (result.RefreshTable)
+            {
+                try
+                {
+                    await JSRuntime.InvokeVoidAsync("HostUI.refreshEntityTable");
+                }
+                catch (JSException)
+                {
+                    // 刷新失败不影响命令已成功的事实
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            AppNotificationService.ShowError(ex.Message);
+        }
+        finally
+        {
+            AppServices.Current = previous;
+        }
+    }
+
+    private static bool IsCancelled(CommandResult result) => CommandDispatchUi.IsCancelled(result);
+
+    public void Dispose()
+    {
+        _objRef?.Dispose();
+    }
+}

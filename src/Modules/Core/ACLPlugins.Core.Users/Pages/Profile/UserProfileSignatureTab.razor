@@ -1,0 +1,279 @@
+@using System.Text.Json
+@using ACL.SharedEntities
+@using ACLPlugins.Core.Framework
+@using ACLPlugins.Core.Users.Pages.Profile
+@using ACLPlugins.UI.Definition.Services
+@using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.FluentUI.AspNetCore.Components
+@using SqlSugar
+@inject ISqlSugarClient Db
+@inject IAppNotificationService AppNotificationService
+@inject IJSRuntime JSRuntime
+
+<div class="profile-card main-panel space-y-5">
+    <div class="panel-header">
+        <h3 class="panel-title">个人签名</h3>
+    </div>
+
+    <div class="signature-canvas-section">
+        <div class="canvas-header">
+            <span class="canvas-title">
+                <FluentIcon Value="@(new Microsoft.FluentUI.AspNetCore.Components.Icons.Regular.Size16.Edit())" />
+                在线手写签名板 (可用鼠标或触控笔绘制)
+            </span>
+            <div class="canvas-actions">
+                <button type="button" class="btn-subtle" @onclick="ClearCanvasAsync">清空重写</button>
+                <button type="button" class="btn-subtle primary" @onclick="CaptureCanvasAsync">采集当前笔迹</button>
+            </div>
+        </div>
+
+        <div class="canvas-box">
+            <canvas id="aclUserSigCanvas" width="600" height="180" class="sig-canvas"></canvas>
+            <span id="aclUserSigPlaceholder" class="canvas-placeholder" style="@(_canvasEmpty ? "" : "display:none;")">按住鼠标左键或触控笔在此绘制手写签名</span>
+        </div>
+
+        <div class="canvas-footer">
+            <span class="hint-text">支持手写绘制或上传透明背景签名图片</span>
+            <label class="upload-trigger">
+                <FluentIcon Value="@(new Microsoft.FluentUI.AspNetCore.Components.Icons.Regular.Size16.ArrowUpload())" />
+                <span>从本地上传签名图片</span>
+                <InputFile OnChange="HandleFileUploadAsync" accept="image/*" class="file-input-hidden" />
+            </label>
+        </div>
+    </div>
+
+    <div class="sign-password-section">
+        <div class="section-title-row">
+            <div class="info-group">
+                <h4 class="sec-subtitle">电子签名二次授权密匙</h4>
+                <p class="sec-desc">启用后，在需要电子签名的环节需输入此独立密码进行二次确认</p>
+            </div>
+            <FluentSwitch @bind-Value="Signature.EnableSignature" Label="@(Signature.EnableSignature ? "已启用" : "已停用")" />
+        </div>
+
+        @if (Signature.EnableSignature)
+        {
+            <div class="password-fields-grid">
+                <div class="form-item">
+                    <label class="form-label">设置签名密匙</label>
+                    <FluentTextInput @bind-Value="_newSignPwd" Type="TextFieldType.Password" Placeholder="请输入6-16位签名密匙" Class="control-full" />
+                </div>
+                <div class="form-item">
+                    <label class="form-label">确认签名密匙</label>
+                    <FluentTextInput @bind-Value="_confirmSignPwd" Type="TextFieldType.Password" Placeholder="请再次输入签名密匙" Class="control-full" />
+                </div>
+            </div>
+        }
+    </div>
+
+    <div class="panel-footer">
+        <FluentButton Appearance="ButtonAppearance.Primary" Disabled="@_savingSig" OnClick="SaveSignatureAsync">
+            @(_savingSig ? "保存中..." : "保存签名设置")
+        </FluentButton>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public long UserId { get; set; }
+    [Parameter, EditorRequired] public UserSignatureConfig Signature { get; set; } = new();
+    [Parameter] public EventCallback OnSaved { get; set; }
+
+    private bool _canvasEmpty = true;
+    private bool _savingSig;
+    private string _newSignPwd = string.Empty;
+    private string _confirmSignPwd = string.Empty;
+
+    protected override void OnParametersSet()
+    {
+        _canvasEmpty = string.IsNullOrWhiteSpace(Signature.SignatureData);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        await InitCanvasScriptAsync();
+    }
+
+    private async Task InitCanvasScriptAsync()
+    {
+        try
+        {
+            await JSRuntime.InvokeVoidAsync("eval", @"
+                window.initAclUserSigCanvas = function() {
+                    var canvas = document.getElementById('aclUserSigCanvas');
+                    if (!canvas || canvas._inited) return;
+                    canvas._inited = true;
+                    var ctx = canvas.getContext('2d');
+                    ctx.lineWidth = 3;
+                    ctx.lineCap = 'round';
+                    ctx.lineJoin = 'round';
+                    ctx.strokeStyle = '#003366';
+                    var isDrawing = false;
+
+                    function start(e) {
+                        isDrawing = true;
+                        var ph = document.getElementById('aclUserSigPlaceholder');
+                        if (ph) ph.style.display = 'none';
+                        var rect = canvas.getBoundingClientRect();
+                        var clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                        var clientY = e.touches ? e.touches[0].clientY : e.clientY;
+                        var scaleX = canvas.width / rect.width;
+                        var scaleY = canvas.height / rect.height;
+                        ctx.beginPath();
+                        ctx.moveTo((clientX - rect.left) * scaleX, (clientY - rect.top) * scaleY);
+                    }
+                    function move(e) {
+                        if (!isDrawing) return;
+                        var rect = canvas.getBoundingClientRect();
+                        var clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                        var clientY = e.touches ? e.touches[0].clientY : e.clientY;
+                        var scaleX = canvas.width / rect.width;
+                        var scaleY = canvas.height / rect.height;
+                        ctx.lineTo((clientX - rect.left) * scaleX, (clientY - rect.top) * scaleY);
+                        ctx.stroke();
+                    }
+                    function stop() { isDrawing = false; }
+
+                    canvas.onmousedown = start;
+                    canvas.onmousemove = move;
+                    window.addEventListener('mouseup', stop);
+
+                    canvas.ontouchstart = start;
+                    canvas.ontouchmove = move;
+                    window.addEventListener('touchend', stop);
+                };
+                window.clearAclUserSigCanvas = function() {
+                    var canvas = document.getElementById('aclUserSigCanvas');
+                    if (!canvas) return;
+                    var ctx = canvas.getContext('2d');
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    var ph = document.getElementById('aclUserSigPlaceholder');
+                    if (ph) ph.style.display = '';
+                };
+                window.getAclUserSigCanvasData = function() {
+                    var canvas = document.getElementById('aclUserSigCanvas');
+                    return canvas ? canvas.toDataURL('image/png') : '';
+                };
+                window.initAclUserSigCanvas();
+            ");
+        }
+        catch { }
+    }
+
+    private async Task ClearCanvasAsync()
+    {
+        _canvasEmpty = true;
+        Signature.SignatureData = string.Empty;
+        await JSRuntime.InvokeVoidAsync("eval", "window.clearAclUserSigCanvas && window.clearAclUserSigCanvas();");
+        await OnSaved.InvokeAsync();
+    }
+
+    private async Task CaptureCanvasAsync()
+    {
+        var data = await JSRuntime.InvokeAsync<string>("eval", "window.getAclUserSigCanvasData ? window.getAclUserSigCanvasData() : ''");
+        if (!string.IsNullOrWhiteSpace(data) && data.Length > 100)
+        {
+            Signature.SignatureData = data;
+            _canvasEmpty = false;
+            AppNotificationService.ShowInfo("已采集当前手绘签名笔迹");
+            await OnSaved.InvokeAsync();
+        }
+        else
+        {
+            AppNotificationService.ShowWarning("请先在签名板上书写签名");
+        }
+    }
+
+    private async Task HandleFileUploadAsync(InputFileChangeEventArgs e)
+    {
+        var file = e.File;
+        if (file == null) return;
+        if (file.Size > 2 * 1024 * 1024)
+        {
+            AppNotificationService.ShowWarning("签名图片大小不能超过 2MB");
+            return;
+        }
+
+        try
+        {
+            using var stream = file.OpenReadStream(2 * 1024 * 1024);
+            using var ms = new System.IO.MemoryStream();
+            await stream.CopyToAsync(ms);
+            var base64 = Convert.ToBase64String(ms.ToArray());
+            Signature.SignatureData = $"data:{file.ContentType};base64,{base64}";
+            _canvasEmpty = false;
+            AppNotificationService.ShowSuccess("签名图片已读取，请点击下方保存");
+            await OnSaved.InvokeAsync();
+        }
+        catch (Exception ex)
+        {
+            AppNotificationService.ShowWarning("图片读取失败：" + ex.Message);
+        }
+    }
+
+    private async Task SaveSignatureAsync()
+    {
+        if (UserId <= 0 || _savingSig) return;
+
+        if (!string.IsNullOrWhiteSpace(_newSignPwd))
+        {
+            if (_newSignPwd != _confirmSignPwd)
+            {
+                AppNotificationService.ShowWarning("两次输入的签名密匙不一致");
+                return;
+            }
+            if (_newSignPwd.Length < 6)
+            {
+                AppNotificationService.ShowWarning("签名密匙长度不能小于6位");
+                return;
+            }
+            Signature.HasSignPassword = true;
+        }
+
+        _savingSig = true;
+        try
+        {
+            if (string.IsNullOrWhiteSpace(Signature.SignatureData))
+            {
+                var canvasData = await JSRuntime.InvokeAsync<string>("eval", "window.getAclUserSigCanvasData ? window.getAclUserSigCanvasData() : ''");
+                if (!string.IsNullOrWhiteSpace(canvasData) && canvasData.Length > 100)
+                    Signature.SignatureData = canvasData;
+            }
+
+            Signature.UpdatedAt = DateTime.UtcNow;
+            var json = JsonSerializer.Serialize(Signature);
+
+            var existing = await Db.Queryable<SysUserTableConfig>()
+                .Where(c => c.UserId == UserId.ToString() && c.TableId == "SYS_USER_SIGNATURE")
+                .FirstAsync();
+
+            if (existing != null)
+            {
+                existing.ConfigJson = json;
+                await Db.Updateable(existing).ExecuteCommandAsync();
+            }
+            else
+            {
+                await Db.Insertable(new SysUserTableConfig
+                {
+                    Id = EntityRuntime.NextLongId(),
+                    UserId = UserId.ToString(),
+                    TableId = "SYS_USER_SIGNATURE",
+                    ConfigJson = json
+                }).ExecuteCommandAsync();
+            }
+
+            _newSignPwd = string.Empty;
+            _confirmSignPwd = string.Empty;
+            AppNotificationService.ShowSuccess("个人签名设置已保存");
+            await OnSaved.InvokeAsync();
+        }
+        catch (Exception ex)
+        {
+            await AppNotificationService.ShowMessageBoxAsync(ex.Message, "保存签名失败", "error");
+        }
+        finally
+        {
+            _savingSig = false;
+        }
+    }
+}

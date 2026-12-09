@@ -1,0 +1,137 @@
+/* ================================================================
+   NotFound (404) Modular Page Styling
+   ================================================================ */
+.not-found-container {
+    flex: 1 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 32px 20px !important;
+    box-sizing: border-box !important;
+    background-color: var(--acl-color-bg-page, #f8fafc) !important;
+    overflow-y: auto !important;
+    height: 100% !important;
+}
+
+.not-found-card {
+    background-color: var(--acl-color-bg-card, #ffffff) !important;
+    border: 1px solid var(--acl-color-border-light, #e2e8f0) !important;
+    border-radius: 12px !important;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04) !important;
+    padding: 40px 36px !important;
+    max-width: 560px !important;
+    width: 100% !important;
+    text-align: center !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+}
+
+.not-found-graphic {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 16px !important;
+    margin-bottom: 20px !important;
+}
+
+.not-found-icon-bubble {
+    width: 56px !important;
+    height: 56px !important;
+    border-radius: 14px !important;
+    background-color: var(--acl-color-bg-hover, #f1f5f9) !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    border: 1px solid var(--acl-color-border-light, #e2e8f0) !important;
+}
+
+.not-found-status-code {
+    font-size: 48px !important;
+    font-weight: 800 !important;
+    line-height: 1 !important;
+    color: var(--acl-color-primary, #0078d4) !important;
+    letter-spacing: -1.5px !important;
+}
+
+.not-found-title {
+    font-size: 18px !important;
+    font-weight: 600 !important;
+    color: var(--acl-color-text-primary, #0f172a) !important;
+    margin: 0 0 10px 0 !important;
+}
+
+.not-found-desc {
+    font-size: 13px !important;
+    line-height: 1.6 !important;
+    color: var(--acl-color-text-secondary, #64748b) !important;
+    margin: 0 0 20px 0 !important;
+    max-width: 440px !important;
+}
+
+.not-found-path-box {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    background-color: var(--acl-color-bg-hover, #f8fafc) !important;
+    border: 1px solid var(--acl-color-border-light, #e2e8f0) !important;
+    padding: 6px 14px !important;
+    border-radius: 6px !important;
+    margin-bottom: 24px !important;
+    font-size: 12px !important;
+}
+
+.not-found-path-box .path-label {
+    color: var(--acl-color-text-muted, #94a3b8) !important;
+}
+
+.not-found-path-box .path-value {
+    color: var(--acl-color-primary, #0284c7) !important;
+    font-family: 'Cascadia Code', Consolas, monospace !important;
+    font-weight: 600 !important;
+}
+
+.not-found-actions {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 10px !important;
+    justify-content: center !important;
+    margin-bottom: 28px !important;
+}
+
+.not-found-tips-card {
+    width: 100% !important;
+    background-color: var(--acl-color-bg-hover, #f8fafc) !important;
+    border: 1px dashed var(--acl-color-border, #cbd5e1) !important;
+    border-radius: 8px !important;
+    padding: 16px 20px !important;
+    text-align: left !important;
+    box-sizing: border-box !important;
+}
+
+.not-found-tips-card .tips-header {
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    color: var(--acl-color-text-primary, #1e293b) !important;
+    margin-bottom: 8px !important;
+}
+
+.not-found-tips-card .tips-list {
+    margin: 0 !important;
+    padding-left: 18px !important;
+    font-size: 12px !important;
+    color: var(--acl-color-text-secondary, #475569) !important;
+    line-height: 1.8 !important;
+}
+
+.not-found-tips-card .tips-list code {
+    background-color: var(--acl-color-bg-card, #ffffff) !important;
+    padding: 2px 5px !important;
+    border: 1px solid var(--acl-color-border-light, #e2e8f0) !important;
+    border-radius: 4px !important;
+    font-size: 11px !important;
+    color: var(--acl-color-primary, #0078d4) !important;
+}

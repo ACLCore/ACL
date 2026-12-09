@@ -1,0 +1,207 @@
+@namespace ACLPlugins.Core.Menus.Components
+@if (IsOpen)
+{
+    <div class="icon-picker-backdrop" @onclick="Close">
+        <div class="icon-picker-dialog" @onclick:stopPropagation="true">
+            <!-- Header -->
+            <div class="picker-header">
+                <div class="header-title-group">
+                    <FluentIcon Value="@(new Microsoft.FluentUI.AspNetCore.Components.Icons.Regular.Size20.Apps())" Color="Color.Primary" />
+                    <span class="picker-title">@UiText.T("可视化图标选择器")</span>
+                </div>
+                <span class="picker-close" @onclick="Close" title="@UiText.T("关闭")">
+                    <FluentIcon Value="@(new Microsoft.FluentUI.AspNetCore.Components.Icons.Regular.Size16.Dismiss())" />
+                </span>
+            </div>
+
+            <!-- Search Bar & Category Filter -->
+            <div class="picker-filter-bar">
+                <div class="picker-search-box">
+                    <span class="search-icon">
+                        <FluentIcon Value="@(new Microsoft.FluentUI.AspNetCore.Components.Icons.Regular.Size16.Search())" />
+                    </span>
+                    <input type="text"
+                           class="picker-search-input"
+                           placeholder="@UiText.T("搜索图标名称或关键字 (如: user, folder, cart)...")"
+                           value="@searchQuery"
+                           @oninput="OnSearchInput" />
+                    @if (!string.IsNullOrEmpty(searchQuery))
+                    {
+                        <span class="search-clear" @onclick="ClearSearch">
+                            <FluentIcon Value="@(new Microsoft.FluentUI.AspNetCore.Components.Icons.Regular.Size12.Dismiss())" />
+                        </span>
+                    }
+                </div>
+
+                <!-- Category Tabs -->
+                <div class="category-tabs">
+                    <span class="tab-item @(activeCategory == "All" ? "active" : "")" @onclick='() => activeCategory = "All"'>@UiText.T("全部 ({0})", AllIcons.Count)</span>
+                    <span class="tab-item @(activeCategory == "General" ? "active" : "")" @onclick='() => activeCategory = "General"'>@UiText.T("通用系统")</span>
+                    <span class="tab-item @(activeCategory == "Business" ? "active" : "")" @onclick='() => activeCategory = "Business"'>@UiText.T("业务数据")</span>
+                    <span class="tab-item @(activeCategory == "Security" ? "active" : "")" @onclick='() => activeCategory = "Security"'>@UiText.T("安全配置")</span>
+                    <span class="tab-item @(activeCategory == "Dev" ? "active" : "")" @onclick='() => activeCategory = "Dev"'>@UiText.T("开发工具")</span>
+                </div>
+            </div>
+
+            <!-- Icons Grid Scroll -->
+            <div class="picker-grid-scroll">
+                @if (!FilteredIcons.Any())
+                {
+                    <div class="picker-empty-state">
+                        <FluentIcon Value="@(new Microsoft.FluentUI.AspNetCore.Components.Icons.Regular.Size24.Dismiss())" />
+                        <span>@UiText.T("未找到与 \"{0}\" 匹配的图标", searchQuery)</span>
+                    </div>
+                }
+                else
+                {
+                    <div class="icons-grid">
+                        @foreach (var icon in FilteredIcons)
+                        {
+                            var isCurrentSelected = string.Equals(SelectedIcon, icon.Class, StringComparison.OrdinalIgnoreCase);
+                            var iconDisplayName = UiText.T(icon.Name);
+                            <div class="icon-item-card @(isCurrentSelected ? "selected" : "")"
+                                 @onclick="() => SelectIcon(icon.Class)"
+                                 title="@($"{iconDisplayName} ({icon.Class})")">
+                                <div class="icon-preview">
+                                    <iconify-icon icon="@icon.Class"></iconify-icon>
+                                </div>
+                                <span class="icon-name">@iconDisplayName</span>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+
+            <!-- Footer Custom Input Fallback -->
+            <div class="picker-footer">
+                <span class="footer-label">@UiText.T("自定义图标代码:")</span>
+                <input type="text" class="custom-icon-input" value="@SelectedIcon" @onchange="OnCustomInputChanged" placeholder="@UiText.T("如: fluent:star-24-regular 或 bi bi-box")" />
+                <FluentButton Appearance="ButtonAppearance.Primary" Size="ButtonSize.Small" @onclick="ConfirmCustom">@UiText.T("确定选择")</FluentButton>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public bool IsOpen { get; set; }
+    [Parameter] public EventCallback<bool> IsOpenChanged { get; set; }
+
+    [Parameter] public string SelectedIcon { get; set; } = string.Empty;
+    [Parameter] public EventCallback<string> OnSelectIcon { get; set; }
+
+    private string searchQuery = string.Empty;
+    private string activeCategory = "All";
+
+    public class IconItem
+    {
+        public string Class { get; set; } = string.Empty;
+        public string Name { get; set; } = string.Empty;
+        public string Category { get; set; } = "General";
+    }
+
+    private static readonly List<IconItem> AllIcons = new()
+    {
+        // 1. General 通用系统
+        new IconItem { Class = "fluent:home-24-regular", Name = "首页/仪表盘", Category = "General" },
+        new IconItem { Class = "fluent:folder-24-regular", Name = "目录/文件夹", Category = "General" },
+        new IconItem { Class = "fluent:apps-24-regular", Name = "应用中心", Category = "General" },
+        new IconItem { Class = "fluent:box-24-regular", Name = "基础模块", Category = "General" },
+        new IconItem { Class = "fluent:settings-24-regular", Name = "系统设置", Category = "General" },
+        new IconItem { Class = "fluent:document-24-regular", Name = "文档页面", Category = "General" },
+        new IconItem { Class = "fluent:star-24-regular", Name = "收藏/星标", Category = "General" },
+        new IconItem { Class = "fluent:grid-24-regular", Name = "网格视图", Category = "General" },
+        new IconItem { Class = "fluent:bookmark-24-regular", Name = "书签/标记", Category = "General" },
+        new IconItem { Class = "fluent:navigation-24-regular", Name = "导航/路线", Category = "General" },
+        new IconItem { Class = "bi bi-folder-fill", Name = "原生目录", Category = "General" },
+
+        // 2. Business 业务数据
+        new IconItem { Class = "fluent:building-24-regular", Name = "供应商/看板", Category = "Business" },
+        new IconItem { Class = "fluent:cube-24-regular", Name = "物料/库存", Category = "Business" },
+        new IconItem { Class = "fluent:cart-24-regular", Name = "订单/采购", Category = "Business" },
+        new IconItem { Class = "fluent:person-24-regular", Name = "用户管理", Category = "Business" },
+        new IconItem { Class = "fluent:people-24-regular", Name = "客户看板", Category = "Business" },
+        new IconItem { Class = "fluent:database-24-regular", Name = "库存控制", Category = "Business" },
+        new IconItem { Class = "fluent:data-bar-vertical-24-regular", Name = "报表分析", Category = "Business" },
+        new IconItem { Class = "fluent:calendar-ltr-24-regular", Name = "生产计划", Category = "Business" },
+        new IconItem { Class = "fluent:checkmark-circle-24-regular", Name = "质量控制", Category = "Business" },
+        new IconItem { Class = "fluent:money-24-regular", Name = "财务结算", Category = "Business" },
+        new IconItem { Class = "fluent:tag-24-regular", Name = "分类标签", Category = "Business" },
+        new IconItem { Class = "bi bi-puzzle-fill", Name = "业务插件", Category = "Business" },
+
+        // 3. Security 安全配置
+        new IconItem { Class = "fluent:shield-keyhole-24-regular", Name = "角色权限", Category = "Security" },
+        new IconItem { Class = "fluent:document-checkmark-24-regular", Name = "日志审计", Category = "Security" },
+        new IconItem { Class = "fluent:wrench-24-regular", Name = "系统参数", Category = "Security" },
+        new IconItem { Class = "fluent:ribbon-24-regular", Name = "授权许可", Category = "Security" },
+        new IconItem { Class = "fluent:book-globe-24-regular", Name = "字典管理", Category = "Security" },
+        new IconItem { Class = "fluent:key-24-regular", Name = "密钥通行证", Category = "Security" },
+        new IconItem { Class = "fluent:lock-closed-24-regular", Name = "安全锁", Category = "Security" },
+        new IconItem { Class = "fluent:eye-24-regular", Name = "访问监控", Category = "Security" },
+
+        // 4. Dev 开发工具
+        new IconItem { Class = "fluent:code-24-regular", Name = "API 探索", Category = "Dev" },
+        new IconItem { Class = "fluent:play-24-regular", Name = "插件沙盒", Category = "Dev" },
+        new IconItem { Class = "fluent:pulse-24-regular", Name = "事件总线", Category = "Dev" },
+        new IconItem { Class = "fluent:terminal-24-regular", Name = "控制台", Category = "Dev" },
+        new IconItem { Class = "fluent:cpu-24-regular", Name = "系统内核", Category = "Dev" },
+        new IconItem { Class = "fluent:cloud-24-regular", Name = "云端同步", Category = "Dev" },
+        new IconItem { Class = "fluent:bug-24-regular", Name = "故障调试", Category = "Dev" },
+        new IconItem { Class = "fluent:globe-24-regular", Name = "Web 服务", Category = "Dev" }
+    };
+
+    private IEnumerable<IconItem> FilteredIcons
+    {
+        get
+        {
+            var list = AllIcons.AsEnumerable();
+
+            if (activeCategory != "All")
+            {
+                list = list.Where(i => i.Category == activeCategory);
+            }
+
+            var q = searchQuery.Trim();
+            if (!string.IsNullOrEmpty(q))
+            {
+                list = list.Where(i => i.Name.Contains(q, StringComparison.OrdinalIgnoreCase) ||
+                                       i.Class.Contains(q, StringComparison.OrdinalIgnoreCase));
+            }
+
+            return list;
+        }
+    }
+
+    private void OnSearchInput(ChangeEventArgs e)
+    {
+        searchQuery = e.Value?.ToString() ?? string.Empty;
+    }
+
+    private void ClearSearch()
+    {
+        searchQuery = string.Empty;
+    }
+
+    private async Task SelectIcon(string iconClass)
+    {
+        SelectedIcon = iconClass;
+        await OnSelectIcon.InvokeAsync(iconClass);
+        await Close();
+    }
+
+    private async Task OnCustomInputChanged(ChangeEventArgs e)
+    {
+        SelectedIcon = e.Value?.ToString() ?? string.Empty;
+    }
+
+    private async Task ConfirmCustom()
+    {
+        await OnSelectIcon.InvokeAsync(SelectedIcon);
+        await Close();
+    }
+
+    private async Task Close()
+    {
+        IsOpen = false;
+        await IsOpenChanged.InvokeAsync(false);
+    }
+}

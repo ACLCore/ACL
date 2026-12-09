@@ -1,0 +1,51 @@
+<Project>
+  <!-- Global Post-Build event for all plugin projects (projects containing a config.json) -->
+  <Target Name="GlobalPluginPostBuild" AfterTargets="PostBuildEvent" Condition="Exists('$(ProjectDir)config.json')">
+    <PropertyGroup>
+      <PluginShortName>$(MSBuildProjectName.Replace('ACLPlugins.', ''))</PluginShortName>
+    </PropertyGroup>
+    <MakeDir Directories="$(HostPluginsDir)$(PluginShortName)" />
+    <Copy SourceFiles="$(TargetDir)$(AssemblyName).dll" DestinationFolder="$(HostPluginsDir)$(PluginShortName)" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="$(ProjectDir)config.json" DestinationFolder="$(HostPluginsDir)$(PluginShortName)" Condition="!Exists('$(HostPluginsDir)$(PluginShortName)\config.json')" />
+    <Copy SourceFiles="$(ProjectDir)SKILL.md" DestinationFolder="$(HostPluginsDir)$(PluginShortName)" Condition="Exists('$(HostPluginsDir)$(PluginShortName)\SKILL.md')" />
+  </Target>
+
+  <Target Name="CopyPluginLocalizationPo" AfterTargets="Build"
+          Condition="Exists('$(ProjectDir)Localization') and $(MSBuildProjectDirectory.Contains('Modules'))">
+    <PropertyGroup>
+      <PluginShortName>$(MSBuildProjectName.Replace('ACLPlugins.', ''))</PluginShortName>
+    </PropertyGroup>
+    <ItemGroup>
+      <_PluginPoFiles Include="$(ProjectDir)Localization\**\*.po" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_PluginPoFiles)"
+          DestinationFolder="$(HostPluginsDir)$(PluginShortName)\Localization\%(RecursiveDir)"
+          SkipUnchangedFiles="true" />
+  </Target>
+
+  <!-- 编译 ACLPlugins.Host 时，自动将所有模块的 Localization/*.po 同步到 plugins/{模块}/Localization/ -->
+  <Target Name="SyncAllModulePoFilesToHostPlugins" AfterTargets="Build"
+          Condition="'$(MSBuildProjectName)' == 'ACLPlugins.Host'">
+    <ItemGroup>
+      <_ModulePoFiles Include="$(RootFolderPath)Modules\**\Localization\*.po" />
+    </ItemGroup>
+    <ItemGroup>
+      <_ModulePoFiles>
+        <PluginShortName>$([System.Text.RegularExpressions.Regex]::Match('%(Identity)', 'ACLPlugins\.([^\\/]+)[\\/]Localization').Groups[1].Value)</PluginShortName>
+      </_ModulePoFiles>
+    </ItemGroup>
+    <Copy SourceFiles="@(_ModulePoFiles)"
+          DestinationFiles="@(_ModulePoFiles->'$(HostPluginsDir)%(PluginShortName)\Localization\%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" />
+  </Target>
+
+  <!-- Linux/macOS: replace Windows copy/xcopy Exec CopyPlugin with MSBuild Copy -->
+  <Import Project="$(MSBuildThisFileDirectory)build\CopyPlugin.Unix.targets"
+          Condition="'$(OS)' != 'Windows_NT' and Exists('$(MSBuildThisFileDirectory)build\CopyPlugin.Unix.targets')" />
+
+  <!-- 测试项目共用的切库帮助类（ACL_TEST_DB），见 Tests/Shared/AclTestDb.cs -->
+  <ItemGroup Condition="$(MSBuildProjectName.EndsWith('.Tests'))">
+    <Compile Include="$(MSBuildThisFileDirectory)Tests/Shared/AclTestDb.cs" Link="Shared/AclTestDb.cs" />
+    <PackageReference Include="Xunit.SkippableFact" Version="1.5.23" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,68 @@
+@using System.Globalization
+@using ACLPlugins.Abstractions.Localization
+@inject NavigationManager NavigationManager
+
+<div class="primary-strip">
+    <!-- Logo -->
+    <div class="primary-logo" title="ACL Framework">
+        Q
+    </div>
+
+    <!-- Primary Navigation List -->
+    <div class="primary-nav-list">
+        @if (Categories != null)
+        {
+            @foreach (var cat in Categories)
+            {
+                <PrimaryIconButton Title="@cat.Title"
+                                   Icon="@cat.Icon"
+                                   IconClass="@cat.IconClass"
+                                   Badge="@cat.Badge"
+                                   IsActive="@(ActiveCategoryId == cat.Id)"
+                                   OnClick="@(() => OnCategorySelect.InvokeAsync(cat.Id))" />
+            }
+        }
+    </div>
+
+    <!-- Bottom Utility Actions -->
+    <div class="primary-bottom-actions">
+        <PrimaryIconButton Title="@UiText.T("切换语言")"
+                           CustomText="@(IsEnglish ? "EN" : "文")"
+                           OnClick="ToggleLanguage" />
+        <PrimaryIconButton Title="Theme Mode"
+                           Icon="@iconTheme" />
+        <PrimaryIconButton Title="@UiText.T("系统设置")"
+                           Icon="@iconSettings" />
+        <SidebarUser Compact="true" />
+    </div>
+</div>
+
+@code {
+    public class CategoryModel
+    {
+        public string Id { get; set; } = string.Empty;
+        public string Title { get; set; } = string.Empty;
+        public Icon? Icon { get; set; }
+        /// <summary>优先于 Fluent Icon：菜单配置里的 iconify 标识。</summary>
+        public string? IconClass { get; set; }
+        public string? Badge { get; set; }
+    }
+
+    [Parameter] public List<CategoryModel> Categories { get; set; } = new();
+    [Parameter] public string ActiveCategoryId { get; set; } = string.Empty;
+    [Parameter] public EventCallback<string> OnCategorySelect { get; set; }
+
+    private static readonly Icon iconTheme = new Microsoft.FluentUI.AspNetCore.Components.Icons.Regular.Size24.Desktop();
+    private static readonly Icon iconSettings = new Microsoft.FluentUI.AspNetCore.Components.Icons.Regular.Size24.Settings();
+
+    private static bool IsEnglish =>
+        CultureInfo.CurrentUICulture.Name.StartsWith("en", StringComparison.OrdinalIgnoreCase);
+
+    private void ToggleLanguage()
+    {
+        var nextCulture = IsEnglish ? "zh-CN" : "en-US";
+        var relative = "/" + NavigationManager.ToBaseRelativePath(NavigationManager.Uri).TrimStart('/');
+        var url = $"/culture/set?culture={Uri.EscapeDataString(nextCulture)}&redirectUri={Uri.EscapeDataString(relative)}";
+        NavigationManager.NavigateTo(url, forceLoad: true);
+    }
+}

@@ -1,0 +1,97 @@
+@inherits LayoutComponentBase
+@using Microsoft.AspNetCore.Components.Authorization
+@using ACLPlugins.Core.Components
+@using ACLPlugins.Host.Services
+@implements IDisposable
+@inject NavigationManager NavigationManager
+@inject IAclDrawerService Drawer
+@inject PendingChangesGuard PendingChanges
+
+@if (IsAuthPage)
+{
+    <div class="auth-layout">
+        @Body
+    </div>
+}
+else
+{
+    <div class="app-layout">
+        <DoubleNavMenu />
+
+        <div class="main-container">
+            <header class="top-header">
+                <ACLPlugins.Host.Components.Layout.TagsView />
+            </header>
+
+            <main class="page-body">
+                <div class="content-wrapper">
+                    @Body
+                </div>
+            </main>
+            <AclDrawer Open="@Drawer.IsOpen" Title="@Drawer.Title" Position="@Drawer.Position" OnClose="Drawer.Close">
+                @Drawer.Body
+            </AclDrawer>
+        </div>
+    </div>
+    @* 命令桥与离开确认只在登录后的应用布局里挂载；登录页不暴露 DispatchCommand，也不触发未保存检查。 *@
+    <ACLPlugins.Host.Components.Shared.HostUIBridge />
+    <NavigationLock OnBeforeInternalNavigation="BeforeNavigate" />
+}
+
+<FluentProviders />
+
+<div id="blazor-error-ui" data-nosnippet>
+    An unhandled error has occurred.
+    <a href="." class="reload">Reload</a>
+    <span class="dismiss">🗙</span>
+</div>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthState { get; set; }
+
+    private bool IsAuthPage
+    {
+        get
+        {
+            var relative = NavigationManager.ToBaseRelativePath(NavigationManager.Uri);
+            return relative.StartsWith("login", StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
+    protected override void OnInitialized()
+    {
+        Drawer.Changed += OnDrawerChanged;
+    }
+
+    private void OnDrawerChanged()
+    {
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    private async Task BeforeNavigate(Microsoft.AspNetCore.Components.Routing.LocationChangingContext context)
+    {
+        if (!await PendingChanges.ConfirmLeaveAsync(context.CancellationToken))
+            context.PreventNavigation();
+    }
+
+    public void Dispose()
+    {
+        Drawer.Changed -= OnDrawerChanged;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || IsAuthPage || AuthState == null)
+        {
+            return;
+        }
+
+        // 身份来自登录时写入的 HttpOnly Cookie，电路建立时已解析完毕
+        var state = await AuthState;
+        if (state.User.Identity?.IsAuthenticated != true)
+        {
+            NavigationManager.NavigateTo("/login");
+        }
+    }
+}

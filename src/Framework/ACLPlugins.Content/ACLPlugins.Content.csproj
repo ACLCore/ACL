@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="SqlSugarCore" Version="5.1.4.216" />
+    <PackageReference Include="Microsoft.Extensions.Caching.Memory" Version="10.0.12" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ACLPlugins.Abstractions\ACLPlugins.Abstractions.csproj" />
+    <ProjectReference Include="..\ACLPlugins.Core\ACLPlugins.Core.csproj" />
+    <ProjectReference Include="..\ACLPlugins.Data\ACLPlugins.Data.csproj" />
+  </ItemGroup>
+
+</Project>

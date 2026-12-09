@@ -1,0 +1,158 @@
+/* 插件切换记录列表：PluginManagerPage（最近一条）与 PluginSwitchLogPage（全部）共用 */
+.switch-empty {
+    font-size: var(--acl-font-size-sm, 11px);
+    color: var(--acl-color-text-muted, #999999);
+    padding: 0.75rem 1rem;
+    margin-bottom: 1.5rem;
+    background: var(--acl-color-bg-card, #ffffff);
+    border: 1px dashed var(--acl-color-border-light, #e2e8f0);
+    border-radius: var(--acl-btn-border-radius, 4px);
+}
+
+.switch-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 1.5rem;
+}
+
+.switch-item {
+    background: var(--acl-color-bg-card, #ffffff);
+    border: 1px solid var(--acl-color-border-light, #e2e8f0);
+    border-left: 3px solid var(--acl-color-border, #cbd5e1);
+    border-radius: var(--acl-btn-border-radius, 4px);
+    padding: 8px 12px;
+}
+
+.switch-item.is-active {
+    border-left-color: var(--acl-color-success, #107c10);
+}
+
+.switch-item.is-failed {
+    border-left-color: var(--acl-color-danger, #d13438);
+}
+
+.switch-item-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: var(--acl-font-size-sm, 11px);
+    color: var(--acl-color-text-secondary, #555555);
+    flex-wrap: wrap;
+}
+
+.switch-time {
+    font-variant-numeric: tabular-nums;
+    color: var(--acl-color-text-muted, #999999);
+}
+
+.switch-trigger {
+    color: var(--acl-color-text-primary, #333333);
+    font-weight: var(--acl-font-weight-medium, 500);
+}
+
+.switch-duration {
+    color: var(--acl-color-text-muted, #999999);
+}
+
+.switch-retire {
+    margin-left: auto;
+    padding: 1px 6px;
+    border-radius: var(--acl-btn-border-radius, 3px);
+    border: 1px solid var(--acl-color-border-light, #e2e8f0);
+    background: var(--acl-color-bg-hover, #f1f5f9);
+    color: var(--acl-color-text-secondary, #555555);
+    white-space: nowrap;
+}
+
+.switch-retire.active {
+    background: var(--acl-color-success-bg, #f1faf1);
+    color: var(--acl-color-success-text, #0e6b0e);
+    border-color: var(--acl-color-success-bg-hover, #dff6dd);
+}
+
+.switch-retire.retiring {
+    background: var(--acl-color-warning-bg, #fff8e1);
+    color: var(--acl-color-warning-text, #856404);
+    border-color: var(--acl-color-warning-bg-hover, #fff0b3);
+}
+
+.switch-retire.failed {
+    background: var(--acl-color-danger-bg, #fdf3f4);
+    color: var(--acl-color-danger-text, #a4262c);
+    border-color: var(--acl-color-danger-bg-hover, #fde7e9);
+}
+
+.switch-error {
+    margin-top: 6px;
+    padding: 4px 8px;
+    font-size: var(--acl-font-size-sm, 11px);
+    background: var(--acl-color-danger-bg, #fdf3f4);
+    color: var(--acl-color-danger-text, #a4262c);
+    border: 1px solid var(--acl-color-danger-bg-hover, #fde7e9);
+    border-radius: var(--acl-btn-border-radius, 3px);
+    word-break: break-all;
+}
+
+.switch-changes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 6px;
+}
+
+.change-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: var(--acl-font-size-sm, 11px);
+    padding: 2px 8px;
+    border-radius: var(--acl-btn-border-radius, 3px);
+    border: 1px solid var(--acl-color-border-light, #e2e8f0);
+    background: var(--acl-color-bg-hover, #f1f5f9);
+    color: var(--acl-color-text-secondary, #555555);
+}
+
+.change-chip code {
+    font-family: var(--bs-font-monospace, Consolas, monospace);
+    font-size: var(--acl-font-size-sm, 11px);
+    color: inherit;
+    opacity: 0.85;
+}
+
+.change-chip em {
+    font-style: normal;
+    color: var(--acl-color-warning-text, #856404);
+}
+
+.change-chip.added {
+    background: var(--acl-color-success-bg, #f1faf1);
+    color: var(--acl-color-success-text, #0e6b0e);
+    border-color: var(--acl-color-success-bg-hover, #dff6dd);
+}
+
+.change-chip.updated {
+    background: var(--acl-color-info-bg, #f0f6ff);
+    color: var(--acl-color-info-text, #004f8c);
+    border-color: var(--acl-color-info-bg-hover, #ddeeff);
+}
+
+.change-chip.removed {
+    background: var(--acl-color-warning-bg, #fff8e1);
+    color: var(--acl-color-warning-text, #856404);
+    border-color: var(--acl-color-warning-bg-hover, #fff0b3);
+}
+
+.change-chip.disabled {
+    background: var(--acl-color-bg-hover, #f1f5f9);
+    color: var(--acl-color-text-muted, #999999);
+    border-color: var(--acl-color-border-light, #e2e8f0);
+    text-decoration: line-through;
+}
+
+.change-chip.failed {
+    background: var(--acl-color-danger-bg, #fdf3f4);
+    color: var(--acl-color-danger-text, #a4262c);
+    border-color: var(--acl-color-danger-bg-hover, #fde7e9);
+}
+

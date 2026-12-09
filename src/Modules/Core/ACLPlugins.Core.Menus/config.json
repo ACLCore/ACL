@@ -1,0 +1,13 @@
+{
+  "PluginId": "Core.Menus",
+  "Name": "菜单导航",
+  "Enabled": true,
+  "Order": 5,
+  "startup": {
+    "initTables": true,
+    "syncCatalog": false
+  },
+  "menu": {
+    "autoRegisterMenus": true
+  }
+}

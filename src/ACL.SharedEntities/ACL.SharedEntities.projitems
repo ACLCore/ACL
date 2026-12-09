@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <MSBuildAllProjects>$(MSBuildAllProjects);$(MSBuildThisFileFullPath)</MSBuildAllProjects>
+    <HasSharedItems>true</HasSharedItems>
+    <SharedGUID>{4A1C5F22-A951-409D-8422-BB4C5F741C0F}</SharedGUID>
+  </PropertyGroup>
+  <PropertyGroup Label="Configuration">
+    <Import_RootNamespace>ACL.SharedEntities</Import_RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)CodeRule\CodeRule.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)CodeRule\CodeRuleDetail.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)CodeRule\SequenceCounter.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Content\ContentCatalogRecord.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Content\ContentFieldRecord.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Content\ContentGroupRecord.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Content\ContentItemRecord.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Content\ContentPartRecord.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Content\ContentTypePartRecord.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Content\ContentTypeRecord.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Content\ContentValueRecord.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Content\Taxonomy.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Content\TaxonomyTerm.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Foundation\AppDocument.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Foundation\MeasureUnit.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Foundation\SysAttachment.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Foundation\SysUserTableConfig.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Material\MItem.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Material\MItemCategory.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Material\MItemPropertyDefinition.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Material\MItemPropertyValue.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Material\MItemRules.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Material\MItemSourceType.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Menus\SysMenu.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)PageConfig\PageConfig.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Permission\OrganizationScopeNodes.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Permission\OrganizationVisibility.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Permission\SysLoginLog.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Permission\SysModule.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Permission\SysModuleAiTool.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Permission\SysModuleApi.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Permission\SysOrg.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Permission\SysPageView.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Permission\SysPermGrant.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Permission\SysRbacAuditLog.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Permission\SysRole.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Permission\SysUser.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Permission\SysUserGroup.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Permission\SysUserGroupMember.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Permission\SysUserGroupRole.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Permission\SysUserLogin.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Permission\SysUserOrg.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Permission\SysUserPasswordHistory.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Permission\SysUserToken.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Permission\SysViewCommand.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Permission\UserGroupMemberType.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Supplier\Supplier.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Supplier\SupplierAddress.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Supplier\SupplierMaterial.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Workflows\WorkflowDefinition.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Workflows\WorkflowHostState.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Workflows\WorkflowInstance.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Workflows\WorkflowVariable.cs" />
+  </ItemGroup>
+</Project>

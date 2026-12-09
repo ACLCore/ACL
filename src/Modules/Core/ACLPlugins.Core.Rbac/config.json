@@ -1,0 +1,13 @@
+{
+  "RbacSettings": {
+    "PasswordIterationCount": 10000,
+    "TokenExpiryMinutes": 1440,
+    "EnableCache": true
+  },
+  "menu": {
+    "autoRegisterMenus": true
+  },
+  "startup": {
+    "initTables": true
+  }
+}

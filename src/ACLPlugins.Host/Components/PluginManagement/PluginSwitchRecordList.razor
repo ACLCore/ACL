@@ -1,0 +1,143 @@
+@using ACLPlugins.Runtime.Services.Shell
+
+@if (Records.Count == 0)
+{
+    <div class="switch-empty">@UiText.T("尚无切换记录。")</div>
+}
+else
+{
+    <div class="switch-list">
+        @foreach (var r in Limit is { } n ? Records.Take(n) : Records)
+        {
+            var visibleChanges = r.Changes.Where(c => c.Kind != PluginChangeKind.Unchanged).ToList();
+            var unchanged = r.Changes.Count - visibleChanges.Count;
+            <div class="switch-item @(r.IsActive ? "is-active" : "") @(r.Error != null ? "is-failed" : "")">
+                <div class="switch-item-head">
+                    <span class="switch-time" title="@UiText.T("开始 {0}", r.StartedAt.ToString("yyyy-MM-dd HH:mm:ss"))">
+                        @((r.ActivatedAt ?? r.StartedAt).ToString("MM-dd HH:mm:ss"))
+                    </span>
+                    <span class="switch-trigger" title="@UiText.T("触发原因")">@UiText.T(r.Trigger)</span>
+                    @if (r.BuildDuration is { } d)
+                    {
+                        <span class="switch-duration">@UiText.T("耗时 {0}s", d.TotalSeconds.ToString("F1"))</span>
+                    }
+                    <span class="switch-retire @RetireCss(r)">@DescribeRetire(r)</span>
+                </div>
+
+                @if (r.Error != null)
+                {
+                    <div class="switch-error">@r.Error</div>
+                }
+
+                <div class="switch-changes">
+                    @if (!visibleChanges.Any() && r.Error == null)
+                    {
+                        <span class="change-chip unchanged" title="@UiText.T("没有任何插件的文件 Hash 发生变化")">
+                            @(r.PreviousGeneration == null ? UiText.T("首次载入 {0} 个插件", r.Changes.Count) : UiText.T("无插件变化"))
+                        </span>
+                    }
+                    @foreach (var c in visibleChanges)
+                    {
+                        <span class="change-chip @KindCss(c.Kind)" title="@DescribeChangeDetail(c)">
+                            @DescribeKind(c.Kind) @UiText.T(c.Name)
+                            @if (c.Kind == PluginChangeKind.Updated)
+                            {
+                                <code>@c.OldVersion → @c.NewVersion</code>
+                                @if (c.SameVersionDifferentFile)
+                                {
+                                    <em>@UiText.T("版本号未变，文件已换")</em>
+                                }
+                            }
+                            else if (c.Kind is PluginChangeKind.Added or PluginChangeKind.Enabled or PluginChangeKind.Disabled)
+                            {
+                                <code>@c.NewVersion</code>
+                            }
+                            else if (c.Kind == PluginChangeKind.Removed)
+                            {
+                                <code>@c.OldVersion</code>
+                            }
+                        </span>
+                    }
+                    @if (unchanged > 0 && visibleChanges.Any())
+                    {
+                        <span class="change-chip unchanged">@UiText.T("其余 {0} 个未变", unchanged)</span>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    /// <summary>最新在前。</summary>
+    [Parameter] public IReadOnlyList<ShellSwitchRecord> Records { get; set; } = Array.Empty<ShellSwitchRecord>();
+
+    /// <summary>只显示前 N 条；null 表示全部。</summary>
+    [Parameter] public int? Limit { get; set; }
+
+    /// <summary>一次切换的一句话摘要，给消息条、首页摘要行用。</summary>
+    public static string Summarize(ShellSwitchRecord? latest)
+    {
+        if (latest == null) return string.Empty;
+        if (latest.Error != null) return $"但重载失败，仍在运行旧插件：{latest.Error}";
+
+        var changed = latest.Changes
+            .Where(c => c.Kind != PluginChangeKind.Unchanged)
+            .Select(c => $"{DescribeKind(c.Kind)} {c.Name}" + (c.Kind == PluginChangeKind.Updated ? $"（{c.OldVersion} → {c.NewVersion}）" : $"（{c.NewVersion ?? c.OldVersion}）"))
+            .ToList();
+
+        return changed.Count == 0
+            ? "已重载，但没有插件的 DLL 发生变化：请确认上传的文件与原来不同。"
+            : $"已重载：{string.Join("，", changed)}。";
+    }
+
+    public static string DescribeKind(PluginChangeKind kind) => kind switch
+    {
+        PluginChangeKind.Added => UiText.T("新增"),
+        PluginChangeKind.Updated => UiText.T("更新"),
+        PluginChangeKind.Removed => UiText.T("移除"),
+        PluginChangeKind.Failed => UiText.T("失败"),
+        PluginChangeKind.Disabled => UiText.T("停用"),
+        PluginChangeKind.Enabled => UiText.T("启用"),
+        _ => UiText.T("未变")
+    };
+
+    private static string KindCss(PluginChangeKind kind) => kind switch
+    {
+        PluginChangeKind.Added => "added",
+        PluginChangeKind.Updated => "updated",
+        PluginChangeKind.Removed => "removed",
+        PluginChangeKind.Failed => "failed",
+        PluginChangeKind.Disabled => "disabled",
+        PluginChangeKind.Enabled => "added",
+        _ => "unchanged"
+    };
+
+    private static string DescribeChangeDetail(PluginChange c) => c.Kind switch
+    {
+        PluginChangeKind.Updated => $"{c.OldVersion} ({c.ShortOldHash}) → {c.NewVersion} ({c.ShortNewHash})",
+        PluginChangeKind.Added or PluginChangeKind.Enabled => $"{c.NewVersion} ({c.ShortNewHash})",
+        PluginChangeKind.Removed => $"{c.OldVersion} ({c.ShortOldHash})",
+        PluginChangeKind.Disabled => UiText.T("已停用：程序集未加载，服务、接口、后台任务、菜单均不可用；重启后仍停用"),
+        PluginChangeKind.Failed => c.Error ?? UiText.T("加载失败"),
+        _ => string.Empty
+    };
+
+    public static string DescribeRetire(ShellSwitchRecord r)
+    {
+        if (r.Error != null && r.ActivatedAt == null) return UiText.T("加载失败，继续使用原来的插件");
+        if (r.RetiredAt == null && r.RetireStartedAt == null) return r.IsActive ? UiText.T("正在使用") : UiText.T("等待下线");
+        if (r.RetiredAt == null) return UiText.T("正在下线，还有 {0} 个请求在处理", r.InflightAtRetire);
+        // 等待超时只是说明有长请求没在期限内做完；后台任务照停，这些请求用旧插件继续做完，对用户没有影响，不按故障渲染。
+        if (r.RetireTimedOut) return UiText.T("{0} 已下线（有请求超过等待时间，让它们用旧插件继续做完）", $"{r.RetiredAt:HH:mm:ss}");
+        return UiText.T("{0} 已下线", $"{r.RetiredAt:HH:mm:ss}");
+    }
+
+    private static string RetireCss(ShellSwitchRecord r)
+    {
+        if (r.Error != null) return "failed";
+        if (r.IsActive) return "active";
+        if (r.RetiredAt == null) return "retiring";
+        return "released";
+    }
+}

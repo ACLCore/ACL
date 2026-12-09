@@ -1,0 +1,94 @@
+@page "/not-found"
+@using ACLPlugins.Host.Services
+@inject NavigationManager NavigationManager
+@inject TagsViewService TagsViewService
+@inject IJSRuntime JSRuntime
+
+<PageTitle>404 - 页面未找到</PageTitle>
+
+<div class="not-found-container">
+    <div class="not-found-card">
+        <!-- 404 Visual Icon & Code -->
+        <div class="not-found-graphic">
+            <div class="not-found-icon-bubble">
+                <FluentIcon Value="@(new Microsoft.FluentUI.AspNetCore.Components.Icons.Regular.Size32.QuestionCircle())" Color="Color.Primary" />
+            </div>
+            <div class="not-found-status-code">404</div>
+        </div>
+
+        <!-- Title & Description -->
+        <h2 class="not-found-title">页面未找到 (Page Not Found)</h2>
+        <p class="not-found-desc">
+            抱歉，系统无法找到您请求的页面。该页面可能已被移动、删除，或者对应的业务插件尚未启用。
+        </p>
+
+        <!-- Current Path Pill -->
+        <div class="not-found-path-box">
+            <span class="path-label">请求路径:</span>
+            <code class="path-value">/@CurrentRelativePath</code>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="not-found-actions">
+            <FluentButton Appearance="ButtonAppearance.Primary" @onclick="GoDashboard">
+                <FluentIcon Value="@(new Microsoft.FluentUI.AspNetCore.Components.Icons.Regular.Size16.Home())" Slot="start" />
+                返回仪表盘 (Dashboard)
+            </FluentButton>
+
+            <FluentButton Appearance="ButtonAppearance.Outline" @onclick="GoBack">
+                <FluentIcon Value="@(new Microsoft.FluentUI.AspNetCore.Components.Icons.Regular.Size16.ArrowLeft())" Slot="start" />
+                返回上一页 (Go Back)
+            </FluentButton>
+
+            <FluentButton Appearance="ButtonAppearance.Default" @onclick="CloseCurrentTab">
+                <FluentIcon Value="@(new Microsoft.FluentUI.AspNetCore.Components.Icons.Regular.Size16.Dismiss())" Slot="start" />
+                关闭此页签 (Close Tab)
+            </FluentButton>
+
+            <FluentButton Appearance="ButtonAppearance.Default" @onclick='() => NavigationManager.NavigateTo("plugin-manager")'>
+                <FluentIcon Value="@(new Microsoft.FluentUI.AspNetCore.Components.Icons.Regular.Size16.Box())" Slot="start" />
+                插件管理器
+            </FluentButton>
+        </div>
+
+        <!-- Helpful Troubleshooting Tips -->
+        <div class="not-found-tips-card">
+            <div class="tips-header">
+                <FluentIcon Value="@(new Microsoft.FluentUI.AspNetCore.Components.Icons.Regular.Size16.Info())" Color="Color.Primary" />
+                <span>常见问题与排查建议</span>
+            </div>
+            <ul class="tips-list">
+                <li><strong>检查链接地址：</strong>请确认 URL 拼写是否正确，大小写是否存在差异。</li>
+                <li><strong>插件启用状态：</strong>如果这是插件提供的页面，请在 <a href="plugin-manager">插件管理中心</a> 检查该插件是否已安装并激活。</li>
+                <li><strong>路由注解配置：</strong>对于开发者，请确认 Blazor 组件已声明 <code>@@page "/your-route"</code> 路由注解。</li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+@code {
+    private string CurrentRelativePath => NavigationManager.ToBaseRelativePath(NavigationManager.Uri);
+
+    private void GoDashboard()
+    {
+        NavigationManager.NavigateTo("/");
+    }
+
+    private async Task GoBack()
+    {
+        try
+        {
+            await JSRuntime.InvokeVoidAsync("history.back");
+        }
+        catch
+        {
+            NavigationManager.NavigateTo("/");
+        }
+    }
+
+    private void CloseCurrentTab()
+    {
+        var relativeUrl = NavigationManager.ToBaseRelativePath(NavigationManager.Uri);
+        TagsViewService.CloseTag(relativeUrl, NavigationManager);
+    }
+}

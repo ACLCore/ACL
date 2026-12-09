@@ -1,0 +1,191 @@
+@using System.Collections.Concurrent
+@using ACLPlugins.Core
+@inject NavigationManager NavigationManager
+@inject IServiceProvider Services
+@inject ACLPlugins.Notifications.Abstractions.InAppUnreadSignal UnreadSignal
+@implements IDisposable
+
+<div class="submenu-panel">
+    @if (!string.IsNullOrWhiteSpace(Title))
+    {
+        <div class="submenu-header">
+            @(string.IsNullOrWhiteSpace(searchQuery) ? Title : ACLPlugins.Abstractions.Localization.UiText.T("搜索结果"))
+        </div>
+    }
+
+    <MenuSearch @bind-Query="searchQuery" />
+
+    <div class="submenu-content">
+        <FluentNav Style="width: 100%; background-color: transparent; font-size: var(--acl-font-size-base, 12px);">
+            @{
+                var q = searchQuery.Trim();
+                var hasSearch = !string.IsNullOrEmpty(q);
+                var source = hasSearch && AllMenus.Count > 0 ? AllMenus : CustomMenu;
+                bool anyMatch = false;
+            }
+
+            @if (source != null && source.Any())
+            {
+                @foreach (var node in source)
+                {
+                    if (!hasSearch || MenuNodeSearch.Matches(node, q))
+                    {
+                        anyMatch = true;
+                        @RenderNode(node)
+                    }
+                }
+            }
+            else if (!hasSearch)
+            {
+                <div style="padding: 1.5rem 1rem; text-align: center; color: var(--neutral-foreground-hint); font-size: 12px;">
+                    @ACLPlugins.Abstractions.Localization.UiText.T("暂无菜单项，请到「系统菜单」中配置")
+                </div>
+            }
+
+            @if (hasSearch && !anyMatch)
+            {
+                <div class="submenu-empty-state">
+                    <div class="empty-icon">
+                        <FluentIcon Value="@(new Microsoft.FluentUI.AspNetCore.Components.Icons.Regular.Size16.Dismiss())" />
+                    </div>
+                    <span>@ACLPlugins.Abstractions.Localization.UiText.T("未找到与 \"{0}\" 匹配的菜单", searchQuery)</span>
+                </div>
+            }
+        </FluentNav>
+    </div>
+</div>
+
+@code {
+    [Parameter] public string Title { get; set; } = "导航";
+    [Parameter] public string ActiveCategoryId { get; set; } = "app";
+    [Parameter] public List<MenuNode> CustomMenu { get; set; } = new();
+    [Parameter] public List<MenuNode> AllMenus { get; set; } = new();
+
+    private string searchQuery = string.Empty;
+    private int? _inboxUnread;
+
+    private static readonly Icon iconFolder = new Microsoft.FluentUI.AspNetCore.Components.Icons.Regular.Size16.Folder();
+    private static readonly Icon iconMenu = new Microsoft.FluentUI.AspNetCore.Components.Icons.Regular.Size16.DocumentEdit();
+    private static readonly ConcurrentDictionary<string, Icon> _iconCache = new();
+
+    private static Icon GetNodeIcon(string? iconClass, bool isFolder)
+    {
+        if (string.IsNullOrWhiteSpace(iconClass))
+        {
+            return isFolder ? iconFolder : iconMenu;
+        }
+
+        return _iconCache.GetOrAdd(iconClass, cls =>
+        {
+            var trimmed = cls.Trim();
+            if (trimmed.StartsWith("<svg", StringComparison.OrdinalIgnoreCase))
+            {
+                return new Icon("custom", IconVariant.Regular, IconSize.Custom, trimmed);
+            }
+
+            return new Icon("iconify", IconVariant.Regular, IconSize.Custom,
+                $"<iconify-icon icon=\"{trimmed}\" width=\"16\" height=\"16\" style=\"display:flex;align-items:center;justify-content:center;\"></iconify-icon>");
+        });
+    }
+
+    private bool Matches(string title, string href)
+    {
+        var q = searchQuery.Trim();
+        if (string.IsNullOrEmpty(q)) return true;
+        var probe = new MenuNode { Title = title, Path = href ?? "" };
+        return MenuNodeSearch.Matches(probe, q);
+    }
+
+    private bool MatchesCustomNode(MenuNode node) => MenuNodeSearch.Matches(node, searchQuery);
+
+    private RenderFragment RenderNode(MenuNode node) => __builder =>
+    {
+        var q = searchQuery.Trim();
+        var hasSearch = !string.IsNullOrEmpty(q);
+
+        if (string.IsNullOrEmpty(node.Path))
+        {
+            if (!hasSearch || MatchesCustomNode(node))
+            {
+                <FluentNavCategory Title="@node.ResolvedTitle" Expanded="@(hasSearch || node.Expanded)" ExpandedChanged="@((bool e) => { node.Expanded = e; })" IconRest="@GetNodeIcon(node.IconClass, isFolder: true)">
+                    @if (node.Children.Any())
+                    {
+                        @foreach (var child in node.Children)
+                        {
+                            if (!hasSearch || MatchesCustomNode(child))
+                            {
+                                @RenderNode(child)
+                            }
+                        }
+                    }
+                </FluentNavCategory>
+            }
+        }
+        else
+        {
+            if (!hasSearch || Matches(node.ResolvedTitle, node.Path) || Matches(node.Title, node.Path) || Matches(node.DisplayName, node.Path))
+            {
+                <FluentNavItem Href="@node.Path" Tooltip="@node.Description">
+                    <span class="fluent-nav-icon">
+                        @if (!string.IsNullOrWhiteSpace(node.IconClass))
+                        {
+                            var cls = node.IconClass.Trim();
+                            if (cls.StartsWith("<svg", StringComparison.OrdinalIgnoreCase))
+                            {
+                                @((MarkupString)cls)
+                            }
+                            else
+                            {
+                                <iconify-icon icon="@cls" width="16" height="16"></iconify-icon>
+                            }
+                        }
+                        else
+                        {
+                            <FluentIcon Value="@iconMenu" Width="16px" Height="16px" />
+                        }
+                    </span>
+                    <span class="fluent-nav-text">@node.ResolvedTitle</span>
+                    @if (InboxNavBadge.IsInbox(node) && _inboxUnread is int unread && unread > 0)
+                    {
+                        <FluentBadge Appearance="BadgeAppearance.Filled" Style="margin-left: 6px;">@unread</FluentBadge>
+                    }
+                </FluentNavItem>
+            }
+        }
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        NavigationManager.LocationChanged += OnLocationChanged;
+        UnreadSignal.Changed += OnUnreadChanged;
+        _inboxUnread = await InboxNavBadge.TryCountAsync(Services);
+    }
+
+    private async void OnUnreadChanged()
+    {
+        try
+        {
+            _inboxUnread = await InboxNavBadge.TryCountAsync(Services);
+            await InvokeAsync(StateHasChanged);
+        }
+        catch
+        {
+            // 角标刷新失败不影响收件箱
+        }
+    }
+
+    private async void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e)
+    {
+        var clearSearch = !string.IsNullOrEmpty(searchQuery);
+        if (clearSearch)
+            searchQuery = string.Empty;
+        _inboxUnread = await InboxNavBadge.TryCountAsync(Services);
+        await InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        NavigationManager.LocationChanged -= OnLocationChanged;
+        UnreadSignal.Changed -= OnUnreadChanged;
+    }
+}

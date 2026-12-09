@@ -1,0 +1,439 @@
+@namespace ACLPlugins.Core.Menus.Components
+@using ACLPlugins.Core
+@using Microsoft.AspNetCore.Components.Web
+@using Microsoft.FluentUI.AspNetCore.Components
+
+<div class="menu-tree-panel">
+    <div class="pane-header">
+        <div class="pane-title-group">
+            <FluentIcon Value="@(new Microsoft.FluentUI.AspNetCore.Components.Icons.Regular.Size20.Folder())" Color="Color.Primary" />
+            <span class="pane-title">@UiText.T("目录树")</span>
+        </div>
+
+        <div class="tree-actions-toolbar">
+            <FluentTextInput TextInputType="TextInputType.Search"
+                             Value="@_searchQuery"
+                             @oninput="OnSearchInput"
+                             @onkeydown="OnSearchKeyDown"
+                             Placeholder="@UiText.T("搜索菜单名称、路径、编码...")"
+                             Style="width: 220px;" />
+
+            <FluentButton Appearance="ButtonAppearance.Subtle"
+                          Size="ButtonSize.Small"
+                          Title="@UiText.T("新建文件夹（双击名称可改名）")"
+                          @onclick="() => OnAddFolder.InvokeAsync(SelectedNode)"
+                          IconStart="@(new Microsoft.FluentUI.AspNetCore.Components.Icons.Regular.Size16.FolderAdd())">
+                @UiText.T("新建")
+            </FluentButton>
+
+            <FluentButton Appearance="ButtonAppearance.Subtle"
+                          Size="ButtonSize.Small"
+                          @onclick="OnDeleteSelected"
+                          Disabled="@(!CustomMenuCatalog.CanDelete(SelectedNode))"
+                          IconStart="@(new Microsoft.FluentUI.AspNetCore.Components.Icons.Regular.Size16.Delete())"
+                          Style="color: var(--acl-color-danger);">
+                @UiText.T("删除")
+            </FluentButton>
+
+            <FluentButton Appearance="ButtonAppearance.Primary"
+                          Size="ButtonSize.Small"
+                          @onclick="OnSave"
+                          IconStart="@(new Microsoft.FluentUI.AspNetCore.Components.Icons.Regular.Size16.Save())">
+                @UiText.T("保存")
+            </FluentButton>
+        </div>
+    </div>
+
+    <div class="tree-container-scroll"
+         @oncontextmenu:preventDefault="true"
+         @oncontextmenu="ShowBlankContextMenu"
+         ondragover="event.preventDefault();"
+         @ondrop="HandleBlankAreaDrop">
+        <div class="menu-tree-wrapper">
+            @{
+                var visibleRoots = MenuTree.Count == 1 && CustomMenuCatalog.IsSuperRoot(MenuTree[0])
+                    ? MenuTree[0].Children
+                    : MenuTree.Where(n => !CustomMenuCatalog.IsSuperRoot(n)).ToList();
+
+                var q = _searchQuery.Trim();
+                var hasSearch = !string.IsNullOrEmpty(q);
+                var matchedRoots = hasSearch
+                    ? visibleRoots.Where(n => MenuNodeSearch.Matches(n, q)).ToList()
+                    : visibleRoots;
+            }
+            @if (!visibleRoots.Any())
+            {
+                <div class="tree-empty-state">
+                    <span>@UiText.T("空目录 — 新建或从左侧拖入")</span>
+                </div>
+            }
+            else if (hasSearch && !matchedRoots.Any())
+            {
+                <div class="tree-empty-state">
+                    <FluentIcon Value="@(new Microsoft.FluentUI.AspNetCore.Components.Icons.Regular.Size24.Dismiss())" />
+                    <span>@UiText.T("未找到与 \"{0}\" 匹配的菜单项", _searchQuery)</span>
+                </div>
+            }
+            else
+            {
+                <ul class="tree-node-list">
+                    @foreach (var node in matchedRoots)
+                    {
+                        @RenderTree(node)
+                    }
+                </ul>
+            }
+        </div>
+    </div>
+</div>
+
+@if (_ctxVisible)
+{
+    <div class="tab-context-menu-backdrop"
+         @onclick="CloseContextMenu"
+         @oncontextmenu:preventDefault="true"
+         @oncontextmenu="CloseContextMenu"></div>
+    <div class="tab-context-menu" style="top: @(_ctxY)px; left: @(_ctxX)px;">
+        <div class="menu-item" @onclick="CtxAddFolder">@UiText.T("新建文件夹")</div>
+        @if (_ctxNode != null && CustomMenuCatalog.CanEditTitle(_ctxNode))
+        {
+            <div class="menu-item" @onclick="CtxRename">@UiText.T("重命名")</div>
+        }
+        @if (_ctxNode != null && CustomMenuCatalog.CanDelete(_ctxNode))
+        {
+            <div class="menu-item text-danger" @onclick="CtxDelete">@UiText.T("删除")</div>
+        }
+    </div>
+}
+
+@code {
+    public enum DropPlacement { Before, After, Into }
+
+    public sealed record TreeNodeDropArgs(MenuNode Source, MenuNode Target, DropPlacement Placement);
+
+    private bool _ctxVisible;
+    private double _ctxX;
+    private double _ctxY;
+    private MenuNode? _ctxNode;
+    private MenuNode? _dragSource;
+    private MenuNode? _hoverTarget;
+    private DropPlacement _hoverPlacement;
+    private string _renameBuffer = string.Empty;
+    private ElementReference _renameInput;
+    private string _searchQuery = string.Empty;
+
+    private void OnSearchInput(ChangeEventArgs e)
+    {
+        _searchQuery = e.Value?.ToString() ?? string.Empty;
+    }
+
+    private void ClearSearch()
+    {
+        _searchQuery = string.Empty;
+    }
+
+    private void OnSearchKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape")
+        {
+            ClearSearch();
+        }
+    }
+
+    [Parameter] public List<MenuNode> MenuTree { get; set; } = new();
+    [Parameter] public MenuNode? SelectedNode { get; set; }
+    [Parameter] public MenuNode? RenamingNode { get; set; }
+    [Parameter] public EventCallback<MenuNode?> OnAddFolder { get; set; }
+    [Parameter] public EventCallback OnDeleteSelected { get; set; }
+    [Parameter] public EventCallback OnSave { get; set; }
+    [Parameter] public EventCallback OnDropRoot { get; set; }
+    [Parameter] public EventCallback<MenuNode> OnDropToFolder { get; set; }
+    [Parameter] public EventCallback<MenuNode> OnSelectNode { get; set; }
+    [Parameter] public EventCallback<MenuNode> OnToggleExpand { get; set; }
+    [Parameter] public EventCallback<MenuNode> OnTreeNodeDragStart { get; set; }
+    [Parameter] public EventCallback OnTreeNodeDragEnd { get; set; }
+    [Parameter] public EventCallback<TreeNodeDropArgs> OnTreeNodeDrop { get; set; }
+    [Parameter] public EventCallback<MenuNode> OnBeginRename { get; set; }
+    [Parameter] public EventCallback OnEndRename { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (RenamingNode != null)
+        {
+            try { await _renameInput.FocusAsync(); } catch { /* ignore */ }
+        }
+    }
+
+    private void ShowBlankContextMenu(MouseEventArgs e)
+    {
+        _ctxNode = null;
+        _ctxX = e.ClientX;
+        _ctxY = e.ClientY;
+        _ctxVisible = true;
+    }
+
+    private async Task ShowNodeContextMenu(MouseEventArgs e, MenuNode node)
+    {
+        await OnSelectNode.InvokeAsync(node);
+        _ctxNode = node;
+        _ctxX = e.ClientX;
+        _ctxY = e.ClientY;
+        _ctxVisible = true;
+    }
+
+    private void CloseContextMenu() => _ctxVisible = false;
+
+    private async Task CtxAddFolder()
+    {
+        CloseContextMenu();
+        await OnAddFolder.InvokeAsync(_ctxNode);
+    }
+
+    private async Task CtxRename()
+    {
+        CloseContextMenu();
+        if (_ctxNode != null)
+            await StartRename(_ctxNode);
+    }
+
+    private async Task CtxDelete()
+    {
+        CloseContextMenu();
+        if (_ctxNode != null)
+            await OnSelectNode.InvokeAsync(_ctxNode);
+        await OnDeleteSelected.InvokeAsync();
+    }
+
+    private async Task StartRename(MenuNode node)
+    {
+        if (!CustomMenuCatalog.CanEditTitle(node)) return;
+        _renameBuffer = node.Title;
+        await OnBeginRename.InvokeAsync(node);
+    }
+
+    private async Task CommitRename()
+    {
+        if (RenamingNode != null)
+        {
+            var name = _renameBuffer.Trim();
+            if (!string.IsNullOrWhiteSpace(name))
+                RenamingNode.Title = name;
+        }
+        await OnEndRename.InvokeAsync();
+    }
+
+    private async Task CancelRename()
+    {
+        await OnEndRename.InvokeAsync();
+    }
+
+    private async Task OnRenameKey(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+            await CommitRename();
+        else if (e.Key == "Escape")
+            await CancelRename();
+    }
+
+    private async Task OnNodeDragStart(MenuNode node)
+    {
+        if (!string.IsNullOrWhiteSpace(_searchQuery)) return;
+        if (CustomMenuCatalog.IsSuperRoot(node) || ReferenceEquals(RenamingNode, node)) return;
+        _dragSource = node;
+        await OnTreeNodeDragStart.InvokeAsync(node);
+    }
+
+    private async Task OnNodeDragEnd()
+    {
+        _dragSource = null;
+        _hoverTarget = null;
+        await OnTreeNodeDragEnd.InvokeAsync();
+    }
+
+    private void OnNodeDragOver(DragEventArgs e, MenuNode target, bool isFolder)
+    {
+        if (!string.IsNullOrWhiteSpace(_searchQuery)) return;
+        if (_dragSource == null || ReferenceEquals(_dragSource, target))
+        {
+            if (_hoverTarget != null)
+            {
+                _hoverTarget = null;
+                StateHasChanged();
+            }
+            return;
+        }
+
+        var placement = ResolvePlacement(e.OffsetY, isFolder);
+        if (!ReferenceEquals(_hoverTarget, target) || _hoverPlacement != placement)
+        {
+            _hoverTarget = target;
+            _hoverPlacement = placement;
+            StateHasChanged();
+        }
+    }
+
+    private async Task OnNodeDrop(DragEventArgs e, MenuNode target, bool isFolder)
+    {
+        if (!string.IsNullOrWhiteSpace(_searchQuery)) return;
+        if (_dragSource != null)
+        {
+            var placement = ResolvePlacement(e.OffsetY, isFolder);
+            var source = _dragSource;
+            _dragSource = null;
+            _hoverTarget = null;
+            await OnTreeNodeDrop.InvokeAsync(new TreeNodeDropArgs(source, target, placement));
+            return;
+        }
+
+        if (isFolder)
+            await OnDropToFolder.InvokeAsync(target);
+        else
+        {
+            var parent = FindParent(MenuTree, target);
+            if (parent != null)
+                await OnDropToFolder.InvokeAsync(parent);
+        }
+    }
+
+    private async Task HandleBlankAreaDrop()
+    {
+        if (!string.IsNullOrWhiteSpace(_searchQuery)) return;
+        // 空白处投放 → 一级（隐式根下）
+        if (_dragSource != null)
+        {
+            var source = _dragSource;
+            _dragSource = null;
+            var appRoot = MenuTree.FirstOrDefault(CustomMenuCatalog.IsSuperRoot);
+            if (appRoot != null)
+                await OnTreeNodeDrop.InvokeAsync(new TreeNodeDropArgs(source, appRoot, DropPlacement.Into));
+            return;
+        }
+
+        await OnDropRoot.InvokeAsync();
+    }
+
+    private static DropPlacement ResolvePlacement(double offsetY, bool isFolder)
+    {
+        if (isFolder)
+        {
+            if (offsetY < 10) return DropPlacement.Before;
+            if (offsetY > 30) return DropPlacement.After;
+            return DropPlacement.Into;
+        }
+
+        return offsetY < 18 ? DropPlacement.Before : DropPlacement.After;
+    }
+
+    private static MenuNode? FindParent(List<MenuNode> list, MenuNode target)
+    {
+        foreach (var node in list)
+        {
+            if (node.Children.Contains(target)) return node;
+            var found = FindParent(node.Children, target);
+            if (found != null) return found;
+        }
+        return null;
+    }
+
+    private string DropClass(MenuNode node) =>
+        !ReferenceEquals(_hoverTarget, node) || _dragSource == null
+            ? string.Empty
+            : _hoverPlacement switch
+            {
+                DropPlacement.Before => "drop-before",
+                DropPlacement.After => "drop-after",
+                DropPlacement.Into => "drop-into",
+                _ => string.Empty
+            };
+
+    private RenderFragment RenderTree(MenuNode node, bool parentMatched = false) => __builder =>
+    {
+        var q = _searchQuery.Trim();
+        bool hasSearch = !string.IsNullOrEmpty(q);
+        bool isSelfMatch = hasSearch && MenuNodeSearch.IsSelfMatch(node, q);
+
+        if (hasSearch && !parentMatched && !isSelfMatch && !MenuNodeSearch.Matches(node, q))
+        {
+            return;
+        }
+
+        bool isFolder = string.IsNullOrEmpty(node.Path);
+        bool isSelected = node == SelectedNode;
+        bool isDirectMatch = isSelfMatch;
+        bool canDrag = !hasSearch && !CustomMenuCatalog.IsSuperRoot(node) && RenamingNode == null;
+        bool isRenaming = ReferenceEquals(RenamingNode, node);
+        bool isExpanded = isFolder && (node.Expanded || hasSearch);
+
+        <li class="tree-node-li">
+            <div class="tree-node-row @(isSelected ? "selected" : "") @(isDirectMatch ? "search-match" : "") @DropClass(node) @(canDrag && ReferenceEquals(_dragSource, node) ? "dragging" : "")"
+                 draggable="@((canDrag && !isRenaming).ToString().ToLowerInvariant())"
+                 @onclick="() => OnSelectNode.InvokeAsync(node)"
+                 @ondblclick="() => StartRename(node)"
+                 @oncontextmenu:preventDefault="true"
+                 @oncontextmenu:stopPropagation="true"
+                 @oncontextmenu="(e => ShowNodeContextMenu(e, node))"
+                 @ondragstart="() => OnNodeDragStart(node)"
+                 @ondragend="OnNodeDragEnd"
+                 @ondragover:preventDefault="true"
+                 @ondragover="(e => OnNodeDragOver(e, node, isFolder))"
+                 @ondrop:preventDefault="true"
+                 @ondrop:stopPropagation="true"
+                 @ondrop="(e => OnNodeDrop(e, node, isFolder))">
+
+                @if (isFolder)
+                {
+                    <span class="folder-toggle-icon" @onclick="() => OnToggleExpand.InvokeAsync(node)" @onclick:stopPropagation>
+                        <FluentIcon Value="@(isExpanded ? (Icon)new Microsoft.FluentUI.AspNetCore.Components.Icons.Regular.Size16.ChevronDown() : new Microsoft.FluentUI.AspNetCore.Components.Icons.Regular.Size16.ChevronRight())" />
+                    </span>
+                    <span class="node-icon folder">
+                        <FluentIcon Value="@(isExpanded ? (Icon)new Microsoft.FluentUI.AspNetCore.Components.Icons.Regular.Size16.FolderOpen() : new Microsoft.FluentUI.AspNetCore.Components.Icons.Regular.Size16.Folder())" Color="Color.Primary" />
+                    </span>
+                }
+                else
+                {
+                    <span class="folder-toggle-placeholder"></span>
+                    <span class="node-icon page">
+                        <iconify-icon icon="@node.IconClass"></iconify-icon>
+                    </span>
+                }
+
+                @if (isRenaming)
+                {
+                    <input @ref="_renameInput"
+                           class="node-rename-input"
+                           @bind="_renameBuffer"
+                           @bind:event="oninput"
+                           @onkeydown="OnRenameKey"
+                           @onblur="CommitRename"
+                           @onclick:stopPropagation="true"
+                           @ondblclick:stopPropagation="true" />
+                }
+                else
+                {
+                    <span class="node-title @(isDirectMatch ? "match-text" : "")" title="@(canDrag ? UiText.T("双击重命名") : (hasSearch ? UiText.T("搜索状态下禁止拖拽重排") : ""))">@node.ResolvedTitle</span>
+                    @if (hasSearch && !string.IsNullOrEmpty(node.Code) && node.Code.Contains(q, StringComparison.OrdinalIgnoreCase))
+                    {
+                        <span class="node-code-pill" title="@UiText.T("匹配编码")">@node.Code</span>
+                    }
+                    @if (!isFolder && !string.IsNullOrEmpty(node.Path))
+                    {
+                        <span class="node-path-pill @(hasSearch && node.Path.Contains(q, StringComparison.OrdinalIgnoreCase) ? "match-pill" : "")">@node.Path</span>
+                    }
+                }
+            </div>
+
+            @if (isFolder && isExpanded && node.Children.Any())
+            {
+                <ul class="tree-node-sublist">
+                    @foreach (var child in node.Children)
+                    {
+                        @if (!hasSearch || parentMatched || isSelfMatch || MenuNodeSearch.Matches(child, q))
+                        {
+                            @RenderTree(child, parentMatched || isSelfMatch)
+                        }
+                    }
+                </ul>
+            }
+        </li>
+    };
+}

@@ -1,0 +1,24 @@
+@using ACLPlugins.Core.Foundation.Content.Models
+
+<div class="acl-content-dialog">
+    <div class="acl-content-dialog__grid">
+        <FluentTextInput @bind-Value="Content.Name" Label="组件名" Style="width: 100%;" ReadOnly="@(!Content.IsNew || Content.IsCode)" Placeholder="如 Address" />
+        <FluentTextInput @bind-Value="Content.DisplayName" Label="显示名" Style="width: 100%;" ReadOnly="@Content.IsCode" />
+        <div class="acl-content-dialog__checks">
+            <FluentCheckbox @bind-Value="Content.Attachable" Label="可挂到模型上" Disabled="@Content.IsCode" />
+            <FluentCheckbox @bind-Value="Content.Reusable" Label="可复用（同一模型能挂多次）" Disabled="@Content.IsCode" />
+        </div>
+        <div class="acl-content-dialog__span">
+            <FluentTextArea @bind-Value="Content.Description" Label="说明" Rows="2" Style="width: 100%;" ReadOnly="@Content.IsCode" />
+        </div>
+        @if (Content.IsCode)
+        {
+            <p class="acl-content-dialog__hint acl-content-dialog__span">这个组件由代码注册，名称和设置以代码为准。仍可以给它加文档字段。</p>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter]
+    public ContentPartEditModel Content { get; set; } = new();
+}

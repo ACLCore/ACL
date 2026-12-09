@@ -1,0 +1,261 @@
+msgid ""
+msgstr ""
+"Language: en-US\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+# 角色与权限 (SysRole / SysPermGrant / SysUserRoleLink / SysRoleMember / SysRoleGroup)
+msgid "系统角色管理"
+msgstr "System Role Management"
+
+msgid "角色编码"
+msgstr "Role Code"
+
+msgid "角色名称"
+msgstr "Role Name"
+
+msgid "角色说明"
+msgstr "Role Description"
+
+msgid "角色状态"
+msgstr "Role Status"
+
+msgid "是否管理员角色"
+msgstr "Is Admin Role"
+
+msgid "适用组织"
+msgstr "Applicable Organization"
+
+msgid "所属组织"
+msgstr "Organizations"
+
+msgid "用户"
+msgstr "Users"
+
+msgid "用户组"
+msgstr "User Groups"
+
+msgid "已授予权限"
+msgstr "Granted Permissions"
+
+msgid "角色的用户"
+msgstr "Role Users"
+
+msgid "角色的用户组"
+msgstr "Role User Groups"
+
+msgid "用户账号"
+msgstr "User Account"
+
+msgid "用户姓名"
+msgstr "User Name"
+
+msgid "用户名称"
+msgstr "User Name"
+
+msgid "角色权限配置"
+msgstr "Role Permission Configuration"
+
+msgid "分配权限"
+msgstr "Grant Permissions"
+
+msgid "权限编码"
+msgstr "Permission Code"
+
+msgid "权限编码名"
+msgstr "Permission Name"
+
+msgid "类型"
+msgstr "Type"
+
+msgid "角色 ID"
+msgstr "Role ID"
+
+msgid "未登记权限"
+msgstr "Unregistered Permissions"
+
+msgid "添加角色"
+msgstr "Add Role"
+
+msgid "添加用户"
+msgstr "Add User"
+
+msgid "选择角色"
+msgstr "Select Role"
+
+msgid "选择用户组"
+msgstr "Select User Group"
+
+# 组织管理 (SysOrg / SysOrgUser)
+msgid "组织管理"
+msgstr "Organization Management"
+
+msgid "组织编码"
+msgstr "Organization Code"
+
+msgid "组织名称"
+msgstr "Organization Name"
+
+msgid "组织类型"
+msgstr "Organization Type"
+
+msgid "上级组织"
+msgstr "Parent Organization"
+
+msgid "可作为登录组织"
+msgstr "Can Sign In Under Organization"
+
+msgid "排序号"
+msgstr "Sort Order"
+
+msgid "组织的用户"
+msgstr "Organization Users"
+
+msgid "组织管理员"
+msgstr "Organization Admin"
+
+msgid "默认组织"
+msgstr "Default Organization"
+
+# 用户组管理 (SysUserGroup / SysUserGroupMember / SysUserGroupRole / SysUserGroupScope)
+msgid "用户组管理"
+msgstr "User Group Management"
+
+msgid "用户组编码"
+msgstr "Group Code"
+
+msgid "用户组名称"
+msgstr "Group Name"
+
+msgid "组编码"
+msgstr "Group Code"
+
+msgid "组名称"
+msgstr "Group Name"
+
+msgid "数据范围"
+msgstr "Data Scope"
+
+msgid "组员数"
+msgstr "Members"
+
+msgid "组长数"
+msgstr "Leaders"
+
+msgid "角色数"
+msgstr "Roles"
+
+msgid "说明"
+msgstr "Description"
+
+msgid "组员"
+msgstr "Members"
+
+msgid "组长"
+msgstr "Leader"
+
+msgid "组角色"
+msgstr "Group Roles"
+
+msgid "用户组角色"
+msgstr "User Group Roles"
+
+msgid "分配时间"
+msgstr "Assigned Time"
+
+msgid "工号/姓名"
+msgstr "Employee ID / Name"
+
+msgid "工号"
+msgstr "Employee ID"
+
+msgid "姓名"
+msgstr "Name"
+
+msgid "组员类型"
+msgstr "Member Type"
+
+msgid "加入时间"
+msgstr "Joined Time"
+
+msgid "设为组长"
+msgstr "Set as Leader"
+
+msgid "取消组长"
+msgstr "Unset Leader"
+
+msgid "添加组员"
+msgstr "Add Members"
+
+msgid "分配角色"
+msgstr "Assign Roles"
+
+msgid "指定组织节点"
+msgstr "Specified Organization Nodes"
+
+msgid "组织节点（只授权选中节点）"
+msgstr "Organization Node (Selected Node Only)"
+
+msgid "选择组织节点"
+msgstr "Select Organization Node"
+
+msgid "组织节点"
+msgstr "Organization Node"
+
+# 授权变更审计 (SysRbacAuditLog)
+msgid "授权变更审计"
+msgstr "Permission Audit"
+
+msgid "变更类型"
+msgstr "Change Type"
+
+msgid "对象"
+msgstr "Target"
+
+msgid "对象编码"
+msgstr "Target Code"
+
+msgid "变更项"
+msgstr "Subject"
+
+msgid "变更项编码"
+msgstr "Subject Code"
+
+msgid "变更项名称"
+msgstr "Subject Name"
+
+msgid "操作人"
+msgstr "Operator"
+
+msgid "操作人账号"
+msgstr "Operator Account"
+
+msgid "操作人姓名"
+msgstr "Operator Name"
+
+msgid "变更时间"
+msgstr "Changed Time"
+
+msgid "批次"
+msgstr "Batch"
+
+msgid "角色权限码"
+msgstr "Role Permission"
+
+msgid "用户组成员"
+msgstr "User Group Member"
+
+msgid "组织成员"
+msgstr "Organization Member"
+
+msgid "用户组组长"
+msgstr "User Group Leader"
+
+msgid "组织角色与数据范围"
+msgstr "Organization Role & Data Scope"
+
+msgid "用户组数据范围"
+msgstr "User Group Data Scope"
+
+msgid "移除"
+msgstr "Remove"

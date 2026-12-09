@@ -1,0 +1,33 @@
+@using ACLPlugins.Core
+@using Microsoft.AspNetCore.Components
+@using ACLPlugins.Core.Security
+@using ACLPlugins.Security
+@inject ICurrentUserService CurrentUser
+
+@if (_allowed)
+{
+    @ChildContent
+}
+else
+{
+    @NotAuthorized
+}
+
+@code {
+    [Parameter, EditorRequired] public string Module { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public AppResource Resource { get; set; } = default!;
+    [Parameter, EditorRequired] public string Action { get; set; } = string.Empty;
+    [Parameter] public IReadOnlyList<string>? GrantedActions { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public RenderFragment? NotAuthorized { get; set; }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _allowed = false;
+        if (Resource == null || string.IsNullOrWhiteSpace(Action)) return;
+        var actions = GrantedActions ?? await PageActionAccess.GrantedKeysAsync(CurrentUser, Module, Resource);
+        _allowed = actions.Contains(Action);
+    }
+
+    private bool _allowed;
+}

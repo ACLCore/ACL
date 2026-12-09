@@ -1,0 +1,80 @@
+@namespace ACLPlugins.Core.Menus.Components
+@using ACLPlugins.Core
+@using Microsoft.FluentUI.AspNetCore.Components
+
+@if (Node != null)
+{
+    <div class="node-inspector-card">
+        <div class="inspector-header">
+            <FluentIcon Value="@(new Microsoft.FluentUI.AspNetCore.Components.Icons.Regular.Size16.Info())" Color="Color.Primary" />
+            <span class="inspector-title">@UiText.T("节点属性")</span>
+            <FluentBadge Appearance="BadgeAppearance.Ghost" Style="font-size: 11px; margin-left: auto;">
+                @(string.IsNullOrEmpty(Node.Path) ? UiText.T("目录文件夹") : UiText.T("业务页面"))
+            </FluentBadge>
+        </div>
+        <div class="inspector-body">
+            <div class="form-item">
+                <FluentTextInput Label="@UiText.T("显示名")"
+                                 @bind-Value="Node.DisplayName"
+                                 @bind-Value:after="NotifyChanged"
+                                 ReadOnly="@(!CustomMenuCatalog.CanEditDisplayName(Node))"
+                                 Placeholder="@UiText.T("空则用默认名称")"
+                                 Style="width: 100%;" />
+            </div>
+            <div class="form-item">
+                @if (CustomMenuCatalog.CanEditTitle(Node))
+                {
+                    <FluentTextInput Label="@UiText.T("名称")"
+                                     @bind-Value="Node.Title"
+                                     @bind-Value:after="NotifyChanged"
+                                     Placeholder="@UiText.T("文件夹名称")"
+                                     Style="width: 100%;" />
+                }
+                else
+                {
+                    <FluentTextInput Label="@UiText.T("名称")"
+                                     Value="@UiText.T(Node.Title)"
+                                     ReadOnly="true"
+                                     Style="width: 100%;" />
+                }
+            </div>
+            <div class="form-item">
+                <FluentTextInput Label="@UiText.T("编码")"
+                                 Value="@(string.IsNullOrWhiteSpace(Node.Code) ? "—" : Node.Code)"
+                                 ReadOnly="true"
+                                 Style="width: 100%; font-family: var(--acl-font-mono, monospace);" />
+            </div>
+            <div class="form-item form-item-icon">
+                <label class="fluent-label-shim">@UiText.T("图标")</label>
+                <div class="icon-input-row">
+                    <button type="button" class="icon-pick-btn" @onclick="OnOpenIconPicker" title="@UiText.T("选择图标")">
+                        <iconify-icon icon="@(string.IsNullOrEmpty(Node.IconClass) ? "fluent:image-24-regular" : Node.IconClass)"></iconify-icon>
+                    </button>
+                    <FluentTextInput @bind-Value="Node.IconClass"
+                                     @bind-Value:after="NotifyChanged"
+                                     Placeholder="fluent:folder-24-regular"
+                                     Style="width: 100%;" />
+                </div>
+            </div>
+            <div class="form-item form-item-path">
+                <FluentTextInput Label="@UiText.T("路由路径")"
+                                 Value="@(string.IsNullOrEmpty(Node.Path) ? "—" : Node.Path)"
+                                 ReadOnly="true"
+                                 Style="width: 100%; font-family: var(--acl-font-mono, monospace);" />
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public MenuNode Node { get; set; } = default!;
+
+    [Parameter]
+    public EventCallback OnOpenIconPicker { get; set; }
+
+    [Parameter]
+    public EventCallback OnChanged { get; set; }
+
+    private Task NotifyChanged() => OnChanged.InvokeAsync();
+}

@@ -1,0 +1,179 @@
+msgid ""
+msgstr ""
+"Language: en-US\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "物料"
+msgstr "Materials"
+
+msgid "物料分类"
+msgstr "Material Categories"
+
+msgid "物料属性定义"
+msgstr "Material Property Definitions"
+
+msgid "选择物料"
+msgstr "Select Material"
+
+msgid "选择物料分类"
+msgstr "Select Material Category"
+
+msgid "选择物料属性"
+msgstr "Select Material Property"
+
+msgid "物料编码"
+msgstr "Material Code"
+
+msgid "物料名称"
+msgstr "Material Name"
+
+msgid "物料简称"
+msgstr "Short Description"
+
+msgid "规格型号"
+msgstr "Specification / Model"
+
+msgid "规格"
+msgstr "Specification"
+
+msgid "型号"
+msgstr "Model"
+
+msgid "颜色"
+msgstr "Color"
+
+msgid "形态"
+msgstr "Item Type"
+
+msgid "来源类型"
+msgstr "Source Type"
+
+msgid "单位"
+msgstr "Unit"
+
+msgid "基本单位"
+msgstr "Base Unit"
+
+msgid "单位精度"
+msgstr "Unit Precision"
+
+msgid "采购单位"
+msgstr "Purchase Unit"
+
+msgid "采购换算比"
+msgstr "Purchase Conversion Ratio"
+
+msgid "最小包装数"
+msgstr "Min Packing Qty"
+
+msgid "采购提前期(天)"
+msgstr "Purchase Lead Time (Days)"
+
+msgid "长(CM)"
+msgstr "Length (cm)"
+
+msgid "宽(CM)"
+msgstr "Width (cm)"
+
+msgid "高(CM)"
+msgstr "Height (cm)"
+
+msgid "体积"
+msgstr "Volume"
+
+msgid "重量"
+msgstr "Weight"
+
+msgid "来料检验"
+msgstr "Incoming Inspection"
+
+msgid "批次管理"
+msgstr "Lot Control"
+
+msgid "需要追溯"
+msgstr "Traceability Required"
+
+msgid "保质期(天)"
+msgstr "Shelf Life (Days)"
+
+msgid "虚拟件"
+msgstr "Virtual Part"
+
+msgid "关键件"
+msgstr "Key Material"
+
+msgid "图号"
+msgstr "Drawing No."
+
+msgid "图号版本"
+msgstr "Drawing Version"
+
+msgid "英文描述"
+msgstr "English Description"
+
+msgid "ERP编码"
+msgstr "ERP Code"
+
+msgid "商品条码"
+msgstr "Barcode"
+
+msgid "扩展属性"
+msgstr "Extended Properties"
+
+msgid "属性"
+msgstr "Property"
+
+msgid "属性值"
+msgstr "Property Value"
+
+msgid "分类树"
+msgstr "Category Tree"
+
+msgid "分类编码"
+msgstr "Category Code"
+
+msgid "分类名称"
+msgstr "Category Name"
+
+msgid "适用形态"
+msgstr "Applicable Item Type"
+
+msgid "适用类型"
+msgstr "Applicable Type"
+
+msgid "适用分类"
+msgstr "Applicable Category"
+
+msgid "层级"
+msgstr "Level"
+
+msgid "末级"
+msgstr "Leaf"
+
+msgid "父级分类"
+msgstr "Parent Category"
+
+msgid "属性编码"
+msgstr "Property Code"
+
+msgid "属性名称"
+msgstr "Property Name"
+
+msgid "值类型"
+msgstr "Value Type"
+
+msgid "基本资料"
+msgstr "General Info"
+
+msgid "审核"
+msgstr "Approve"
+
+msgid "审核通过"
+msgstr "Approve"
+
+msgid "审核单据(Tab)"
+msgstr "Audit Document (Tab)"
+
+msgid "物料审核单"
+msgstr "Material Audit Order"
