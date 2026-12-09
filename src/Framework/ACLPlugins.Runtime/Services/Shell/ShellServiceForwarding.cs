@@ -13,8 +13,7 @@ using Microsoft.Extensions.Hosting;
 namespace ACLPlugins.Runtime.Services.Shell
 {
     /// <summary>
-    /// 将 Shell（插件）已注册的抽象契约转发到 Host DI，供 Blazor 组件 @inject 使用。
-    /// 一律经 <see cref="ShellScopeHolder"/> 解析，避免请求 Ambient/Composite 回落 Host 导致递归或拿到已 Dispose 的请求级服务。
+    /// 将插件容器中的服务转发到宿主 DI，供 Blazor 组件注入使用。
     /// </summary>
     public static class ShellServiceForwarding
     {
@@ -25,10 +24,7 @@ namespace ACLPlugins.Runtime.Services.Shell
             return services;
         }
 
-        /// <summary>
-        /// 将插件实现的 <typeparamref name="TService"/> 桥接到 Host。
-        /// Host 侧不要再注册同类型的真实实现，否则会与转发冲突。
-        /// </summary>
+        /// <summary>将插件实现的 <typeparamref name="TService"/> 转发到宿主 DI。</summary>
         public static IServiceCollection ForwardShellScoped<TService>(this IServiceCollection services)
             where TService : class
         {
@@ -43,14 +39,11 @@ namespace ACLPlugins.Runtime.Services.Shell
         internal static TService CreateProxy<TService>(ShellScopeHolder holder, IServiceProvider hostServices)
             where TService : class
         {
-            // 还没有第一代、也没有加载失败：和 ShellScopeHolder 一样报尚未就绪。
-            // 有失败记录才带原因；非 Development 不把失败详情放进异常。
             if (!holder.TryGetServices(out var shellServices))
                 throw new InvalidOperationException(NotReadyOrLoadGap<TService>(hostServices));
-            // 解析时就确认当前代登记了它（缺插件时在注入处报清楚的错，而不是等第一次调用）；不创建、不缓存实例。
             if (shellServices.GetService<IServiceProviderIsService>()?.IsService(typeof(TService)) == false)
                 throw new InvalidOperationException(DescribeMissingShellService<TService>(hostServices));
-            // DispatchProxy 无法代理可回收程序集中的接口，直接从当前 Shell 解析
+            // DispatchProxy 不支持可回收程序集接口，直接从插件容器解析
             if (typeof(TService).Assembly.IsCollectible)
                 return ResolveFromShell<TService>(shellServices, hostServices);
             return ShellForwardingProxy<TService>.Create(holder, hostServices);
@@ -68,10 +61,7 @@ namespace ACLPlugins.Runtime.Services.Shell
             return ShellForwardingProxy<TService>.Create(holder, hostServices);
         }
 
-        /// <summary>
-        /// 将 Host 根容器中的单例实例桥进 Shell（同一引用，不因 Shell Dispose 而释放 Host 拥有物）。
-        /// 插件命令在 Shell 里构造时依赖这些服务；漏桥会变成构造期 Optional→Required 失败。
-        /// </summary>
+        /// <summary>将宿主单例实例共享给插件容器（不由插件容器释放）。</summary>
         public static IServiceCollection BridgeHostSingleton<TService>(
             this IServiceCollection shellServices, IServiceProvider host)
             where TService : class
@@ -80,10 +70,7 @@ namespace ACLPlugins.Runtime.Services.Shell
             return shellServices;
         }
 
-        /// <summary>
-        /// 将 Host 请求作用域内的服务桥接到 Shell DI（如 Fluent <c>IDialogService</c>）。
-        /// 插件命令处理器在 Shell 中解析时，可注入 Host Blazor UI 服务。
-        /// </summary>
+        /// <summary>将宿主请求作用域内的服务共享给插件容器（如 Fluent <c>IDialogService</c>）。</summary>
         public static IServiceCollection BridgeHostScoped<TService>(this IServiceCollection shellServices)
             where TService : class
         {
@@ -118,10 +105,6 @@ namespace ACLPlugins.Runtime.Services.Shell
             => shellServices.GetService<TService>()
                ?? throw new InvalidOperationException(DescribeMissingShellService<TService>(hostServices));
 
-        /// <summary>
-        /// 没有活动代时：加载没失败过就报尚未就绪。
-        /// 失败过则交给 <see cref="DescribeMissingShellService{TService}"/>：开发环境的异常文字里带上那次原因，其它环境只记日志并返回统一句子。
-        /// </summary>
         private static string NotReadyOrLoadGap<TService>(IServiceProvider hostServices)
         {
             var failed = hostServices.GetService<IShellSwitchLog>()?.Records.FirstOrDefault();
@@ -130,10 +113,6 @@ namespace ACLPlugins.Runtime.Services.Shell
             return DescribeMissingShellService<TService>(hostServices);
         }
 
-        /// <summary>
-        /// 开发环境把真实原因放进异常文字，异常页才能看到。
-        /// 其他环境只抛固定句子，原因写日志；页面走 /Error，接口走 <see cref="DefaultClientErrorMapper"/>。
-        /// </summary>
         private static string DescribeMissingShellService<TService>(IServiceProvider hostServices)
         {
             var detail = DescribeShellGap<TService>(hostServices);
