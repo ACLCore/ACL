@@ -57,7 +57,7 @@
     public void ShowMessageBar(string message, string intent) => AppNotificationService.ShowMessageBar(message, intent);
 
     /// <summary>
-    /// 在 Blazor 电路上异步调度命令（弹窗类）。不可从 JS 同步 await 完成，否则会阻塞电路导致 Fluent 弹窗无法渲染。
+    /// 在 Blazor 连接上异步调度命令（弹窗类）。不可从 JS 同步 await 完成，否则会阻塞页面会话导致 Fluent 弹窗无法渲染。
     /// </summary>
     [JSInvokable]
     public void DispatchCommand(string commandName, string? payloadJson)
@@ -77,7 +77,7 @@
                 return;
             }
 
-            // 电路作用域与电路同寿命；命令各用一个插件作用域，数据库客户端和事务不与同时进行的其它命令共用
+            // 页面会话作用域与 Blazor 连接同寿命；每条命令单独开一个插件作用域，数据库客户端和事务不与并发命令共用
             using var command = ShellScope.CreateOperationScope();
             AppServices.Current = command.ServiceProvider;
             var json = string.IsNullOrWhiteSpace(payloadJson) ? "{}" : payloadJson;

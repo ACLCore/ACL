@@ -12,7 +12,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace ACLPlugins.Host.Extensions
 {
     /// <summary>
-    /// 将 Host Blazor 电路与壳层服务依赖的插件接口契约显式转发到 Host DI。
+    /// 将 Host Blazor 页面会话与壳层服务依赖的插件接口契约显式转发到 Host DI。
     /// 仅转发真正被 Host 或插件 .razor 页面 @inject 消费的接口（禁止转发具体类）。
     /// </summary>
     public static class HostShellForwardingExtensions

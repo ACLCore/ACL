@@ -127,7 +127,7 @@ namespace ACLPlugins.Runtime.Extensions
                             // 协商走 fetch，能带 Authorization。浏览器 WebSocket 带不上这个头，
                             // SignalR 只会把同一枚令牌放在 /_blazor 的 access_token 查询里。
                             // 这个回调早于处理器读取 Authorization。若先把 Cookie 写入 Token，
-                            // 协商会认 Cookie、握手认查询，两个人不一致，电路被 403 拒绝。
+                            // 协商会认 Cookie、握手认查询，两者不一致时 Blazor 连接会被 403 拒绝。
                             if (string.IsNullOrEmpty(context.Token))
                             {
                                 context.Token = ResolveRequestToken(context.Request);
@@ -163,7 +163,7 @@ namespace ACLPlugins.Runtime.Extensions
             services.AddCommandHandler<EntityCrudHandler>();
             services.AddSingleton(new JwtTokenService(jwtSecret, configuration));
             services.AddSingleton<IJwtTokenService>(sp => sp.GetRequiredService<JwtTokenService>());
-            // Blazor 宿主会再覆盖一层，把电路的认证状态接进来（见 AddBlazorPrincipalAccessor）。
+            // Blazor 宿主会再覆盖一层，把页面会话的认证状态接进来（见 AddBlazorPrincipalAccessor）。
             services.TryAddScoped<ACLPlugins.Security.ICurrentPrincipalAccessor, CurrentPrincipalAccessor>();
             services.TryAddScoped<ACLPlugins.Security.ICurrentUserService, DenyAllCurrentUserService>();
             services.TryAddSingleton<IPermissionCatalog, EmptyPermissionCatalog>();
@@ -346,7 +346,7 @@ namespace ACLPlugins.Runtime.Extensions
         }
 
         /// <summary>
-        /// 显式令牌优先于 Cookie。查询只接受电路路径，避免其它接口从 URL 取令牌。
+        /// 显式令牌优先于 Cookie。查询参数只接受 Blazor 连接路径，避免其它接口从 URL 取令牌。
         /// 返回 null 表示这张请求没有可用来源。
         /// </summary>
         private static string? ResolveRequestToken(Microsoft.AspNetCore.Http.HttpRequest request)

@@ -12,6 +12,6 @@ public enum VueMountOutcome
     /// <summary>同一容器上只更新了 props。</summary>
     PropsUpdated,
 
-    /// <summary>电路/组件生命周期结束，状态未提交，允许下次再试。</summary>
+    /// <summary>页面会话/组件生命周期结束，状态未提交，允许下次再试。</summary>
     Aborted
 }

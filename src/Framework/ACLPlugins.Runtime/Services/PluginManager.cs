@@ -36,7 +36,7 @@ namespace ACLPlugins.Runtime.Services
         /// <summary>当前活动 Shell 的代号；尚未启动时为 0。</summary>
         public int CurrentGeneration => _shellHost.ActiveShell?.Generation ?? 0;
 
-        /// <summary>切代记录，最新在前。</summary>
+        /// <summary>插件重载记录，最新在前。</summary>
         public IReadOnlyList<ShellSwitchRecord> GetSwitchHistory()
             => _switchLog?.Records ?? Array.Empty<ShellSwitchRecord>();
 

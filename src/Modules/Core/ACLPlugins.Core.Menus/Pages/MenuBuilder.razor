@@ -85,7 +85,7 @@ else if (_authorized == true)
 
     protected override async Task OnInitializedAsync()
     {
-        // Blazor 电路不带 JWT Claims；与其它页面一致，走 Bearer + /api/auth/current-user 鉴权
+        // Blazor 页面会话不带 JWT Claims；与其它页面一致，走 Bearer + /api/auth/current-user 鉴权
         _authorized = await HasMenuManageAsync();
         if (_authorized != true) return;
 

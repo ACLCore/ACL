@@ -86,7 +86,7 @@ namespace ACLPlugins.Data
             var services = _services ?? ACLPlugins.Abstractions.AppServices.Current;
             if (services == null) return query;
             // 懒加载是同步导航 getter，只能同步等行范围。行过滤器是插件代码，可能真正异步且不写 ConfigureAwait(false)：
-            // 若在调用方的同步上下文（Blazor 电路是单线程）里等，续体排回被堵住的线程就死锁。
+            // 若在调用方的同步上下文（Blazor 连接是单线程）里等，续体排回被堵住的线程就死锁。
             // 所以在“没有同步上下文”的环境里求范围：续体走线程池，堵住当前线程也不影响它们完成。
             return RunDetached(() => ACLPlugins.Data.Security.EntityRowFilters.ApplyAsync(query, services));
         }

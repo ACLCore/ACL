@@ -5,7 +5,7 @@ namespace ACLPlugins.Abstractions.Security
 {
     /// <summary>
     /// 请求级授权操作边界：同一操作内复用一份授权快照（安全戳只校验一次），嵌套调用沿用外层操作。
-    /// HTTP 请求随 DI 作用域自动界定，Blazor 电路由宿主在每次入站活动外层调用 <see cref="Begin"/>。
+    /// HTTP 请求随 DI 作用域自动界定，Blazor 连接由宿主在每次入站活动外层调用 <see cref="Begin"/>。
     /// </summary>
     public static class AuthorizationOperation
     {

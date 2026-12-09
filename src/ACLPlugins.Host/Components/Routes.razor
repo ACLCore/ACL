@@ -16,7 +16,7 @@
 </Router>
 
 @code {
-    // 页面组件和插件服务必须出自同一代：路由只认本电路绑定的那一代插件，不看当前活动代
+    // 页面组件和插件服务必须来自同一批插件加载实例：路由只认本页面会话绑定的那批插件
     private IEnumerable<System.Reflection.Assembly> pluginAssemblies =>
         (ShellScope.TryGetServices(out _) ? ShellScope.Generation?.ActivePlugins : null)?
             .Where(p => p.PluginAssembly != null).Select(p => p.PluginAssembly!).ToArray()
@@ -27,7 +27,7 @@
         PluginManager.OnPluginsChanged += OnPluginsChanged;
     }
 
-    // 电路整条用一代插件。换代和重新部署一样：整页刷新，所有页面都连到新一代
+    // 页面会话全程使用同一批插件实例；插件重载后与重新部署一致，整页刷新以切到新插件
     private void OnPluginsChanged()
     {
         if (ShellScope.IsBehindActive)

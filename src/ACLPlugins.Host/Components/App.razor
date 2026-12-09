@@ -102,7 +102,7 @@
                     OrgIds: 'acl_org_ids'
                 };
                 const token = localStorage.getItem(keys.AccessToken);
-                // 电路的协商和 WebSocket 由 Blazor.start 的 accessTokenFactory 带同一枚令牌。
+                // Blazor 连接的协商和 WebSocket 由 Blazor.start 的 accessTokenFactory 带同一枚令牌。
                 // 这里再给 /_blazor 加 Bearer，会和握手用的令牌分叉，SignalR 直接 403。
                 if (token && !isBlazorCircuit(input)) {
                     const headers = new Headers(init.headers || {});
@@ -112,8 +112,8 @@
                     init.headers = headers;
                 }
                 const response = await originalFetch(input, init);
-                // 写 Cookie 失败只说明这枚令牌没能落成 Cookie，令牌本身还要交给电路。
-                // 电路协商的 401 同样不能清掉令牌，否则握手时身份又变了。
+                // 写 Cookie 失败只说明这枚令牌没能落成 Cookie，令牌本身还要交给 Blazor 连接。
+                // Blazor 连接协商的 401 同样不能清掉令牌，否则握手时身份又变了。
                 if (response.status === 401 && !isBlazorCircuit(input) && !isSessionCookie(input)) {
                     localStorage.removeItem(keys.AccessToken);
                     localStorage.removeItem(keys.UserName);
@@ -216,14 +216,14 @@
     <script src="@Assets["_framework/blazor.web.js"]" autostart="false"></script>
     <script>
         // 协商用 Authorization，浏览器 WebSocket 用同一枚令牌的 access_token 查询。
-        // Cookie 只是其它请求的副本，不能单独代表电路身份。
+        // Cookie 只是其它请求的副本，不能单独代表页面会话身份。
         (async function () {
             const tokenKey = (window.AclStorageKeys && window.AclStorageKeys.AccessToken) || 'acl_access_token';
             const token = localStorage.getItem(tokenKey);
             if (token && window.AclSession && typeof window.AclSession.setAccessTokenCookie === 'function') {
                 try {
                     await window.AclSession.setAccessTokenCookie(token);
-                } catch (e) { /* 写 Cookie 失败也要启动电路，否则整页空白 */ }
+                } catch (e) { /* 写 Cookie 失败也要启动 Blazor 连接，否则整页空白 */ }
             }
             await Blazor.start({
                 circuit: {

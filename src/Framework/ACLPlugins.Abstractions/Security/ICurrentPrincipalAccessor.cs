@@ -3,7 +3,7 @@ using System.Security.Claims;
 namespace ACLPlugins.Security
 {
     /// <summary>
-    /// 当前已认证主体访问器，屏蔽 HTTP 与 Blazor 电路差异，统一提供 <see cref="ClaimsPrincipal"/>。
+    /// 当前已认证主体访问器，屏蔽 HTTP 与 Blazor 页面会话差异，统一提供 <see cref="ClaimsPrincipal"/>。
     /// </summary>
     public interface ICurrentPrincipalAccessor
     {

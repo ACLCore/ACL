@@ -1,7 +1,7 @@
 namespace ACLPlugins.Abstractions.Services
 {
     /// <summary>
-    /// 在 Host Blazor 电路中按需从当前代插件 Shell 解析接口代理，
+    /// 在 Host Blazor 页面会话中按需从当前插件 Shell 解析接口代理，
     /// 使插件组件无需在 Host 侧逐条登记转发即可安全调用本插件或其他插件的服务。
     /// </summary>
     public interface IShellServiceResolver

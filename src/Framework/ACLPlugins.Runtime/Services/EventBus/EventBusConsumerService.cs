@@ -26,7 +26,7 @@ namespace ACLPlugins.Runtime.Services.EventBus
         private readonly Dictionary<string, Type> _eventTypeRegistry;
 
         // 按 Shell 代际弱表缓存事件分发委托：(publisher, shell, event, token) -> Task
-        // 换代后旧 Shell 释放即自动回收，避免在 PluginTypeCaches.ResetAll() 竞态中回写钉死旧插件 ALC。
+        // 插件重载后旧 Shell 释放即自动回收，避免在 PluginTypeCaches.ResetAll() 竞态中回写导致旧插件 ALC 无法回收。
         private static readonly ConditionalWeakTable<ShellContext, ConcurrentDictionary<Type, Func<DynamicEventPublisher, ShellContext, IEvent, CancellationToken, Task>>> _eventPublishInvokers = new();
 
         public EventBusConsumerService(
@@ -61,7 +61,7 @@ namespace ACLPlugins.Runtime.Services.EventBus
         {
             using var traceScope = ACLPlugins.Abstractions.Routing.AclTrace.StartOperation("ACL.EventBusMessage"); // 后台任务入口：每条消息一个追踪号
 
-            // 在同一代 Shell 租约内完成类型解析、反序列化与 Handler 派发，消除切代竞态导致的跨 ALC 匹配失败
+            // 在同一代 Shell 租约内完成类型解析、反序列化与 Handler 派发，消除插件重载竞态导致的跨 ALC 匹配失败
             var (shell, lease) = _inProcessPublisher.AcquireShellForRemoteDispatch(eventTypeName);
             using var _ = lease;
 

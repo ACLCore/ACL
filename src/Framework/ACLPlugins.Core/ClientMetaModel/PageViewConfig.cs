@@ -362,7 +362,7 @@ namespace ACLPlugins.UI.Definition.ClientMetaModel
         public string? Description { get; set; }
 
         /// <summary>
-        /// 须在 Blazor 电路上执行（HostUI.dispatchCommand）。无自定义 JS 时前端按此派发。
+        /// 须在 Blazor 页面会话上执行（HostUI.dispatchCommand）。无自定义 JS 时前端按此派发。
         /// </summary>
         public bool RequiresBlazorCircuit { get; set; }
 

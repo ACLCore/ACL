@@ -60,7 +60,7 @@ public class BookPageView : PageView<Book>
 
 ### 方式一：自定义 Blazor 弹窗（跨栈通用，推荐）
 
-Blazor 弹窗跑在宿主电路里，能直接注入后端服务。它能在 Blazor 页打开，也能从实体页工具栏、Vue 页或 React 页用命令名唤起。
+Blazor 弹窗跑在宿主页面会话里，能直接注入后端服务。它能在 Blazor 页打开，也能从实体页工具栏、Vue 页或 React 页用命令名唤起。
 
 **第一步：写弹窗组件（`BookLoanDialog.razor`）**
 
@@ -118,7 +118,7 @@ public sealed class OpenBookLoanHandler : ViewCommandHandler<BookLoanDialogModel
 **第三步：从任意前端栈唤起**
 
 - **在 Blazor 页面内**：直接 `@inject IDialogService DialogService` 调 `ShowDialogAsync<BookLoanDialog>`，或 `@inject ICommandDispatcher` 调 `DispatchAsync("OpenBookLoan", json)`。
-- **在实体页 JS 命令中**：`await window.HostUI.dispatchCommand('OpenBookLoan', { bookId, bookName })`。打开 Blazor 弹窗必须用 `dispatchCommand` 走电路桥，不能用 `executeCommand` HTTP。
+- **在实体页 JS 命令中**：`await window.HostUI.dispatchCommand('OpenBookLoan', { bookId, bookName })`。打开 Blazor 弹窗必须用 `dispatchCommand` 走前端命令通道，不能用 `executeCommand` HTTP。
 - **在自定义 Vue 页面中**：`await this.$dispatchCommand('OpenBookLoan', { bookId, bookName })`。
 - **在自定义 React 页面中**：`await $dispatchCommand('OpenBookLoan', { bookId, bookName })`。
 

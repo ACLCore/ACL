@@ -953,7 +953,7 @@ window.AclLoginCrypto = {
                   ?? Services.GetService<Microsoft.Extensions.Hosting.IHostEnvironment>();
         _showDemoAccounts = env != null && Microsoft.Extensions.Hosting.HostEnvironmentEnvExtensions.IsDevelopment(env);
 
-        // 登录日志用：客户端 IP 与 UA。Blazor Server 下取电路建立时的那次请求。
+        // 登录日志用：客户端 IP 与 UA。Blazor Server 下取连接建立时的那次请求。
         var http = Services.GetService<Microsoft.AspNetCore.Http.IHttpContextAccessor>()?.HttpContext;
         if (http != null)
         {
@@ -977,7 +977,7 @@ window.AclLoginCrypto = {
             }
             catch (JSDisconnectedException)
             {
-                // 浏览器离开或电路断开后，不再向失效的页面发送初始化请求。
+                // 浏览器离开或 Blazor 连接断开后，不再向失效的页面发送初始化请求。
                 Logger.LogDebug("登录页初始化期间浏览器连接已断开。");
             }
             catch (OperationCanceledException) when (_disposed)

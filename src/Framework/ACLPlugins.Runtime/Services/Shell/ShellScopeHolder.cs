@@ -7,8 +7,8 @@ using Microsoft.Extensions.DependencyInjection;
 namespace ACLPlugins.Runtime.Services.Shell
 {
     /// <summary>
-    /// 宿主作用域（HTTP 请求或 Blazor 电路）内的插件作用域持有器，绑定后固定在同一代直至宿主作用域释放。
-    /// HTTP 请求在租约下通过 <see cref="Bind"/> 绑定；Blazor 电路首次解析时绑定活动代，异步操作通过 <see cref="CreateOperationScope"/> 独立建作用域。
+    /// 宿主作用域（HTTP 请求或 Blazor 页面会话）内的插件作用域持有器，绑定后固定在同一代直至宿主作用域释放。
+    /// HTTP 请求在租约下通过 <see cref="Bind"/> 绑定；Blazor 页面会话首次解析时绑定活动代，异步操作通过 <see cref="CreateOperationScope"/> 独立建作用域。
     /// </summary>
     public sealed class ShellScopeHolder : IDisposable
     {
@@ -33,7 +33,7 @@ namespace ACLPlugins.Runtime.Services.Shell
             get { lock (_gate) return _shell; }
         }
 
-        /// <summary>插件已经换代，本作用域还在旧代上。电路据此整页刷新。</summary>
+        /// <summary>插件已经重载，本作用域还在旧代上。页面会话据此整页刷新。</summary>
         public bool IsBehindActive => Generation is { } shell && !ReferenceEquals(shell, _shellHost.ActiveShell);
 
         /// <summary>HTTP 请求的作用域（经 <see cref="Bind"/> 绑定且共用请求作用域）：整个请求就是一次操作。</summary>
@@ -69,8 +69,8 @@ namespace ACLPlugins.Runtime.Services.Shell
         }
 
         /// <summary>
-        /// 一次操作（命令、组件对插件服务的一次异步调用）自己的插件作用域：和电路同一代、同一身份，但数据库客户端、工作单元等作用域服务
-        /// 不与电路里同时进行的其它操作共用。调用方在操作结束时释放。
+        /// 一次操作（命令、组件对插件服务的一次异步调用）自己的插件作用域：和页面会话同一代、同一身份，但数据库客户端、工作单元等作用域服务
+        /// 不与页面会话里同时进行的其它操作共用。调用方在操作结束时释放。
         /// </summary>
         public IServiceScope CreateOperationScope()
         {
@@ -109,7 +109,7 @@ namespace ACLPlugins.Runtime.Services.Shell
 
         /// <summary>
         /// Host 作用域与 Shell 作用域唯一的对接点，身份也在这里过去：
-        /// 否则插件里的 ICurrentUserService 在 Blazor 电路中永远认不出登录用户。
+        /// 否则插件里的 ICurrentUserService 在 Blazor 页面会话中永远认不出登录用户。
         /// </summary>
         private IServiceScope OpenScope(ShellContext shell)
         {

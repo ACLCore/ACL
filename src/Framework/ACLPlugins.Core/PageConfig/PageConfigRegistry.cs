@@ -8,8 +8,8 @@ namespace ACLPlugins.Core.PageConfig
     /// <summary>
     /// 全局页面业务配置元数据注册中心，汇总各插件 PageView 声明的配置项。
     /// 维护实体类型 → PageCode 映射，供发号与 PageCodeResolver 使用。
-    /// 热重载切代时，新一代已经在接请求而 PageView 还没预热完：这段时间先查新一代已建出的声明，
-    /// 没有再退回上一代的声明，预热完成后上一代整份丢弃。
+    /// 热更新重载插件时，新插件实例已经在接请求而 PageView 还没预热完：这段时间先查新快照已建出的声明，
+    /// 没有再退回旧快照的声明，预热完成后旧快照整份丢弃。
     /// </summary>
     public static class PageConfigRegistry
     {

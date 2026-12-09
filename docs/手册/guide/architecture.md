@@ -59,13 +59,13 @@ flowchart TB
 
 ## 多前端容器拓扑
 
-宿主用 Blazor 做统一外壳。同一已认证电路里，按资源类型挂三类前端页面：
+宿主用 Blazor 做统一外壳。同一已认证页面会话里，按资源类型挂三类前端页面：
 
 ```mermaid
 flowchart TB
   Browser["浏览器"] --> ShellUi["Blazor 外壳<br/>登录 · 侧栏 · 路由"]
 
-  subgraph Pages["同一电路内的页面"]
+  subgraph Pages["同一页面会话内的页面"]
     direction LR
     Meta["元数据页 /view<br/>AclPageRenderer"]
     ExtVue["Vue /ext"]

@@ -80,7 +80,7 @@ namespace ACLPlugins.TestSupport
         /// <summary>
         /// 启动：走宿主同一条路径 <see cref="AclRuntimeExtensions.UseAclRuntimeAsync"/>（建插件目录、ShellHost.InitializeAsync 起第一代 Shell、
         /// 认证/授权、ShellMiddleware、插件路由中间件），不另写启动逻辑。宿主的 Configure 里调用；测试自己的身份中间件放在它前面。
-        /// 测试专用端点要登记到当前 Shell 的路由表（请求钉代后用的是它），传 <paramref name="registerRoutes"/>。
+        /// 测试专用端点要登记到当前 Shell 的路由表（请求绑定当前插件版本后用的是它），传 <paramref name="registerRoutes"/>。
         /// </summary>
         public static async Task UseAclRuntimeForTestsAsync(this IApplicationBuilder app, Action<IServiceRouter>? registerRoutes = null)
         {

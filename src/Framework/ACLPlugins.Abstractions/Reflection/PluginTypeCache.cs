@@ -6,8 +6,8 @@ namespace ACLPlugins.Abstractions.Reflection;
 
 /// <summary>
 /// 以插件类型（Type、成员、委托、枚举值等）为键或值的进程级静态缓存。
-/// 跟着 Shell 代际走：<see cref="PluginAssemblyCatalog.ReplaceActiveContexts"/> 换代时全部清空，
-/// 不再持有旧插件 ALC 的类型，旧插件卸载后可以被回收；新一代按需重新填充。
+/// 随插件重载生命周期重置：<see cref="PluginAssemblyCatalog.ReplaceActiveContexts"/> 重载插件时全部清空，
+/// 不再持有旧插件 ALC 的类型，旧插件卸载后可以被回收；新加载的插件按需重新填充。
 /// 框架里所有这类静态缓存都用它，而不是裸的 <see cref="ConcurrentDictionary{TKey, TValue}"/>。
 /// </summary>
 public sealed class PluginTypeCache<TKey, TValue> : ConcurrentDictionary<TKey, TValue>, PluginTypeCaches.IResettable
@@ -40,7 +40,7 @@ public static class PluginTypeCaches
         }
     }
 
-    /// <summary>Shell 换代：清空全部插件类型缓存。</summary>
+    /// <summary>插件重载时清空全部插件类型缓存。</summary>
     public static void ResetAll()
     {
         IResettable[] live;

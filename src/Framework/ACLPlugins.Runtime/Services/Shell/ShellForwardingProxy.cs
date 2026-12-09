@@ -9,8 +9,8 @@ namespace ACLPlugins.Runtime.Services.Shell
 {
     /// <summary>
     /// <see cref="ShellServiceForwarding.ForwardShellScoped{TService}"/> 的转发代理，不持有插件实例。
-    /// 电路里组件的异步调用会在 await 处交错，所以返回 Task 的调用各开一个操作作用域，调用期间兼作 <see cref="AppServices.Current"/>；
-    /// HTTP 请求和同步成员用请求或电路的作用域。见设计决定 0006。
+    /// 页面会话里组件的异步调用会在 await 处交错，所以返回 Task 的调用各开一个操作作用域，调用期间兼作 <see cref="AppServices.Current"/>；
+    /// HTTP 请求和同步成员用请求或页面会话的作用域。见设计决定 0006。
     /// </summary>
     public class ShellForwardingProxy<TService> : DispatchProxy where TService : class
     {

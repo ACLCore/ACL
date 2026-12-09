@@ -6,8 +6,8 @@ using Microsoft.AspNetCore.Components.Server.Circuits;
 namespace ACLPlugins.Host.Services;
 
 /// <summary>
-/// 为 Blazor 电路的每次入站活动开启 <see cref="AuthorizationOperation"/> 边界并绑定 <see cref="AppServices.Current"/> 到电路插件作用域。
-/// 授权快照按入站活动隔离，插件服务则复用整条电路的 <see cref="ShellScopeHolder"/>。
+/// 为 Blazor 连接的每次入站活动开启 <see cref="AuthorizationOperation"/> 边界并绑定 <see cref="AppServices.Current"/> 到页面会话的插件作用域。
+/// 授权快照按入站活动隔离，插件服务则复用整个页面会话的 <see cref="ShellScopeHolder"/>。
 /// </summary>
 public sealed class AuthorizationOperationCircuitHandler(
     ShellScopeHolder shellScope,

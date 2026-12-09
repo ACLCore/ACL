@@ -83,7 +83,7 @@ app.MapRazorComponents<App>()
     .AddAdditionalAssemblies(activePluginAssemblies);
 
 // 启动时的路由表只含当时已加载的插件。之后热加载的插件页面要能路由，
-// 得在每次切代后按当前插件重建，见 RazorComponentEndpointRefresher。
+// 得在每次插件重载后按当前插件重建，见 RazorComponentEndpointRefresher。
 app.Services.GetRequiredService<RazorComponentEndpointRefresher>().Attach(app.Services.GetRequiredService<IEnumerable<EndpointDataSource>>(), app.Logger);
 
 app.MapControllers();

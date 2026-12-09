@@ -17,7 +17,7 @@ namespace ACLPlugins.Runtime.Services.Shell
     /// 一代 Shell：插件程序集、DI 容器、路由表、后台服务整体成组，构建完成后不再变化。
     /// 请求通过 <see cref="TryAcquireLease"/> 把自己钉在某一代上，容器与路由表因此必然同代；
     /// 退役走 <see cref="RetireAsync"/>：先拒绝新租约，等在途请求放手后只停后台服务；
-    /// 容器与程序集留给还开着的 Blazor 电路用，真正释放只在 <see cref="Dispose"/>（宿主关闭）。
+    /// 容器与程序集留给还开着的 Blazor 页面会话用，真正释放只在 <see cref="Dispose"/>（宿主关闭）。
     /// </summary>
     public class ShellContext : IDisposable
     {
@@ -110,7 +110,7 @@ namespace ACLPlugins.Runtime.Services.Shell
 
         /// <summary>
         /// 退役本代 Shell：拒绝新租约、等待在途租约归零或超时后，仅停止本代后台服务。
-        /// 容器与程序集不主动释放，避免仍存活的旧 Blazor 电路触发 ObjectDisposedException。
+        /// 容器与程序集不主动释放，避免仍存活的旧 Blazor 页面会话触发 ObjectDisposedException。
         /// </summary>
         /// <returns>true 表示在途请求全部放手；false 表示等到超时仍有请求在途。</returns>
         public async Task<bool> RetireAsync(TimeSpan drainTimeout, CancellationToken cancellationToken = default)
@@ -263,7 +263,7 @@ namespace ACLPlugins.Runtime.Services.Shell
         ShellContext ActiveShell { get; }
         Task ReloadShellContextAsync();
 
-        /// <summary>带触发原因的重载，原因进切代记录（插件管理页可见）。</summary>
+        /// <summary>带触发原因的重载，原因记入插件重载历史（插件管理页可见）。</summary>
         Task ReloadShellContextAsync(string reason) => ReloadShellContextAsync();
 
         /// <summary>

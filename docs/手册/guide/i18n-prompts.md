@@ -141,7 +141,7 @@ msgstr "Book {0} is currently on loan and cannot be archived."
 
 ### 5.2 词典合并优先级与缓存
 
-Shell 构建或换代时，`PoCatalogRegistry` 扫描宿主与所有启用插件的 `Localization/{culture}.po`，按以下优先级预合并为不可变的 `FrozenDictionary<string, string>`：
+Shell 构建或插件重载时，`PoCatalogRegistry` 扫描宿主与所有启用插件的 `Localization/{culture}.po`，按以下优先级预合并为不可变的 `FrozenDictionary<string, string>`：
 
 `CurrentPlugin -> GlobalCatalog (Host + ActivePlugins) -> zh-CN Fallback`
 

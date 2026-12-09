@@ -5,9 +5,9 @@ using ACLPlugins.Abstractions.Services;
 namespace ACLPlugins.Runtime.Services.Shell
 {
     /// <summary>
-    /// <see cref="IShellServiceResolver"/> 的运行时实现：经当前电路的 <see cref="ShellScopeHolder"/>
-    /// 返回 <see cref="ShellForwardingProxy{TService}"/> 代理，确保异步调用隔离操作作用域、切代不串代。
-    /// 代理实例在当前电路（Scoped）内按接口类型复用，电路销毁时随容器一起释放。
+    /// <see cref="IShellServiceResolver"/> 的运行时实现：经当前页面会话的 <see cref="ShellScopeHolder"/>
+    /// 返回 <see cref="ShellForwardingProxy{TService}"/> 代理，确保异步调用隔离操作作用域、插件重载时不串代。
+    /// 代理实例在当前页面会话（Scoped）内按接口类型复用，会话销毁时随容器一起释放。
     /// </summary>
     internal sealed class ShellServiceResolver : IShellServiceResolver
     {

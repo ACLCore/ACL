@@ -58,7 +58,7 @@ namespace ACLPlugins.Runtime.Services.Shell
             services.AddSingleton<ACLPlugins.UI.Definition.ClientMetaModel.ModulePageDefinitions>();
             services.AddSingleton<ACLPlugins.Security.IPermissionDependencyProvider, ACLPlugins.UI.Definition.DataSources.DataSourcePermissionProvider>();
             services.AddSingleton<ACLPlugins.Security.IPermissionImplications, ACLPlugins.Security.PermissionImplications>();
-            // Shell 有自己的容器，Blazor 电路的身份进不来，由 ShellScopeHolder 接上 Host 侧同名服务。
+            // Shell 有自己的容器，Blazor 页面会话的身份进不来，由 ShellScopeHolder 接上 Host 侧同名服务。
             services.AddScoped<ACLPlugins.Security.ICurrentPrincipalAccessor, ACLPlugins.Runtime.Security.CurrentPrincipalAccessor>();
 
             // 本代路由表：请求容器里解析 IServiceRouter 拿到的就是与本容器同代的表

@@ -101,7 +101,7 @@ namespace ACLPlugins.Core.Time
         }
     }
 
-    /// <summary>同一作用域（请求、电路）内只解析一次时区。</summary>
+    /// <summary>同一作用域（请求、页面会话）内只解析一次时区。</summary>
     public sealed class LocalClock : ILocalClock
     {
         private readonly IClock _clock;

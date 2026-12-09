@@ -21,7 +21,7 @@ namespace ACLPlugins.Runtime.Options
 
         /// <summary>
         /// 插件热重载后，旧一代 Shell 等在途请求放手的最长秒数，默认 30 秒。
-        /// 到点不再等，直接停旧代后台服务；容器与程序集保留给旧 Blazor 电路，不会被释放。
+        /// 到点不再等，直接停旧代后台服务；容器与程序集保留给旧的 Blazor 页面会话，不会被释放。
         /// </summary>
         public int ShellDrainTimeoutSeconds { get; set; } = 30;
 

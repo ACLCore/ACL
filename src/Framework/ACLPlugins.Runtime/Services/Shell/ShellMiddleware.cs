@@ -40,8 +40,8 @@ namespace ACLPlugins.Runtime.Services.Shell
 
             var shell = generation.Shell;
 
-            // 长连接（Blazor 电路的 WebSocket）一开几个小时，不持租约，否则旧代无法退役。
-            // 电路自己的插件作用域见 ShellScopeHolder。
+            // 长连接（Blazor 连接的 WebSocket）一开几个小时，不持租约，否则旧代无法退役。
+            // 页面会话自己的插件作用域见 ShellScopeHolder。
             if (context.WebSockets.IsWebSocketRequest)
             {
                 lease.Dispose();

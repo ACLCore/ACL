@@ -1,7 +1,7 @@
 namespace ACLPlugins.Core.Hosting;
 
 /// <summary>
-/// 浏览器端 Vue 挂载契约。实现必须把电路断开 / 取消映射为 <see cref="VueMountJsResult.Aborted"/>，
+/// 浏览器端 Vue 挂载契约。实现必须把 Blazor 连接断开 / 取消映射为 <see cref="VueMountJsResult.Aborted"/>，
 /// 而不是抛给页面。
 /// </summary>
 public interface IVueMountJs

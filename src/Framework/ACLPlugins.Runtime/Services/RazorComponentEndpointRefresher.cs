@@ -12,7 +12,7 @@ namespace ACLPlugins.Runtime.Services
     /// <summary>
     /// Blazor 的组件路由表在启动时按当时已加载的插件程序集建一次：
     /// 之后热加载进来的插件页面匹配不到路由，直接 404。
-    /// 这里在每次切代后按当前活动插件程序集重建这张表，和 MVC 控制器走
+    /// 这里在每次插件重载后按当前活动插件程序集重建这张表，和 MVC 控制器走
     /// <see cref="MyActionDescriptorChangeProvider"/> 是同一件事。
     /// </summary>
     public sealed class RazorComponentEndpointRefresher : IDisposable
@@ -78,13 +78,13 @@ namespace ACLPlugins.Runtime.Services
                 _updateMethod = updateMethod;
                 _dataSource = source;
             }
-            logger?.LogInformation("已接上组件路由表，之后切代会重建插件页面路由");
+            logger?.LogInformation("已接上组件路由表，插件重载时会自动重建页面路由");
         }
 
         private static IEnumerable<EndpointDataSource> Enumerate(object collection) =>
             ((System.Collections.IEnumerable)collection).Cast<EndpointDataSource>();
 
-        /// <summary>用当前活动插件的程序集重建组件路由表。切代提交后调用。</summary>
+        /// <summary>用当前活动插件的程序集重建组件路由表。插件重载提交后调用。</summary>
         public void Refresh(IEnumerable<Assembly> pluginAssemblies, ILogger? logger = null)
         {
             if (_dataSource == null || _actionsField == null || _updateMethod == null) return;

@@ -17,7 +17,7 @@ namespace ACLPlugins.Runtime.Services.Shell
         Enabled
     }
 
-    /// <summary>一次切代中单个插件的前后对比。</summary>
+    /// <summary>一次插件重载中单个插件的前后对比。</summary>
     public sealed class PluginChange
     {
         public string PluginId { get; init; } = string.Empty;
@@ -72,7 +72,7 @@ namespace ACLPlugins.Runtime.Services.Shell
         public int FailedCount => Changes.Count(c => c.Kind == PluginChangeKind.Failed);
     }
 
-    /// <summary>供插件管理页读取切代历史。</summary>
+    /// <summary>供插件管理页读取插件重载历史。</summary>
     public interface IShellSwitchLog
     {
         /// <summary>最新在前。</summary>

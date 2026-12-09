@@ -8,7 +8,7 @@ using ACLPlugins.Security;
 namespace ACLPlugins.Core.Rbac.Tests.Review
 {
     /// <summary>
-    /// 验证 Blazor 电路按操作边界（<c>AuthorizationOperation.Begin()</c>）构建授权快照：每次操作开始校验一次安全戳，操作内复用快照。
+    /// 验证 Blazor 页面会话按操作边界（<c>AuthorizationOperation.Begin()</c>）构建授权快照：每次操作开始校验一次安全戳，操作内复用快照。
     /// 跨节点安全戳变更直接写库验证，不依赖本进程失效通知。
     /// </summary>
     public class BlazorOperationSnapshotTests : RbacTestBase
@@ -45,7 +45,7 @@ namespace ACLPlugins.Core.Rbac.Tests.Review
                 new Claim("SecurityStamp", "stamp-1"),
                 new Claim(JwtAuthDefaults.OrgIdClaim, "TEST"),
             }, authenticationType: "Test");
-            // 一个实例 = 一个电路作用域，跨多次操作存活
+            // 一个实例 = 一个页面会话作用域，跨多次操作存活
             return new CurrentUserService(Db, new FixedPrincipal(new ClaimsPrincipal(identity)));
         }
 
@@ -77,7 +77,7 @@ namespace ACLPlugins.Core.Rbac.Tests.Review
         {
             var circuit = await CircuitForNewUserAsync("blz_reuse");
 
-            // 先跑一次操作，让缓存等预热状态和真实电路一致
+            // 先跑一次操作，让缓存等预热状态和真实页面会话一致
             using (BeginOperation())
                 Assert.True(await circuit.HasPermissionAsync(ViewA));
 

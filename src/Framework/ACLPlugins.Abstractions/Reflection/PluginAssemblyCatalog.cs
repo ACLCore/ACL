@@ -54,7 +54,7 @@ public static class PluginAssemblyCatalog
             _types = null;
         }
 
-        // 换代：以插件类型为键/值的静态缓存全部作废，旧插件 ALC 不再被框架缓存钉住
+        // 插件重载：以插件类型为键/值的静态缓存全部作废，避免旧插件 ALC 被框架缓存持有
         PluginTypeCaches.ResetAll();
     }
 

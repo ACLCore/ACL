@@ -137,7 +137,7 @@ namespace ACLPlugins.Core.Rbac.Services
         /// </summary>
         public static void InvalidateCache(string? userId = null)
         {
-            AuthorizationChanges.Notify(); // 进程内所有请求级快照作废（含 Blazor 电路这类长作用域）
+            AuthorizationChanges.Notify(); // 进程内所有请求级快照作废（含 Blazor 页面会话这类长作用域）
             var guardUntil = DateTime.UtcNow.Add(InvalidationGuardWindow);
             if (string.IsNullOrEmpty(userId))
             {
@@ -198,9 +198,9 @@ namespace ACLPlugins.Core.Rbac.Services
         // 快照以“一次操作”为单位：用户行、有效角色（含管理员/数据范围属性）、权限集在一次操作内只取一次，
         // 安全戳校验、是否不受限、数据范围、权限判断都基于同一份快照：后续判断 0 SQL，且同一操作内结论一致。
         // - HTTP 请求：没有显式操作，一个请求作用域一份快照。
-        // - Blazor 电路：作用域跨很多次操作，宿主在每次入站活动外层 AuthorizationOperation.Begin()，
+        // - Blazor 页面会话：作用域跨很多次操作，宿主在每次入站活动外层 AuthorizationOperation.Begin()，
         //   每次操作开始时重取并校验安全戳，跨节点改密/强制下线在下一次操作立即生效，没有时间窗口。
-        //   电路里出现过显式操作后，操作之外的判断（如后台回调）一律不复用快照，避免长作用域持有身份缓存。
+        //   页面会话里出现过显式操作后，操作之外的判断（如后台回调）一律不复用快照，避免长作用域持有身份缓存。
 
         private sealed class Snapshot
         {

@@ -106,7 +106,7 @@ public sealed class VueMountSession : IAsyncDisposable
             }
             catch (Exception)
             {
-                // 卸载是尽力而为：电路已断或旧脚本缺函数时，Dispose 不能再抛。
+                // 卸载是尽力而为：Blazor 连接已断或旧脚本缺函数时，Dispose 不能再抛。
             }
         }
 

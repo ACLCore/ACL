@@ -45,7 +45,7 @@ internal static class InboxNavBadge
         }
         catch (ObjectDisposedException)
         {
-            // Blazor 电路正在释放时，壳作用域已销毁，直接放弃本次徽章刷新。
+            // Blazor 连接正在释放时，作用域已销毁，直接放弃本次徽章刷新。
             return null;
         }
         catch (OperationCanceledException)

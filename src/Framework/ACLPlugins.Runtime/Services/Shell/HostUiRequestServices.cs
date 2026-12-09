@@ -5,7 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace ACLPlugins.Runtime.Services.Shell
 {
     /// <summary>
-    /// Blazor 电路命令执行期间，将 Host 请求作用域暴露给 Shell 内的 BridgeHostScoped 服务（如 IDialogService）。
+    /// Blazor 页面会话命令执行期间，将 Host 请求作用域暴露给 Shell 内的 BridgeHostScoped 服务（如 IDialogService）。
     /// 使用栈以支持嵌套 / 重叠调度时的作用域恢复。
     /// </summary>
     public static class HostUiRequestServices

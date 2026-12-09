@@ -87,7 +87,7 @@ else
             return;
         }
 
-        // 身份来自登录时写入的 HttpOnly Cookie，电路建立时已解析完毕
+        // 身份来自登录时写入的 HttpOnly Cookie，页面会话建立时已解析完毕
         var state = await AuthState;
         if (state.User.Identity?.IsAuthenticated != true)
         {

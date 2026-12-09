@@ -34,7 +34,7 @@ public class CommandAttribute : Attribute
     public bool AllowAnonymous { get; set; }
 
     /// <summary>
-    /// 是否必须在 Blazor 电路（HostUI.dispatchCommand）上执行。禁止经 HTTP /api/command/execute 调用。
+    /// 是否必须在 Blazor 页面会话（HostUI.dispatchCommand）上执行。禁止经 HTTP /api/command/execute 调用。
     /// </summary>
     public bool RequiresBlazorCircuit { get; set; }
 

@@ -55,7 +55,7 @@ public sealed class JsRuntimeVueMountJs : IVueMountJs
         }
     }
 
-    /// <summary>Blazor Server 电路已断或调用已被取消——这是生命周期信号，不是页面错误。</summary>
+    /// <summary>Blazor Server 连接已断或调用已被取消——这是生命周期信号，不是页面错误。</summary>
     public static bool IsCircuitGone(Exception exception)
     {
         if (exception is JSDisconnectedException or OperationCanceledException)

@@ -9,6 +9,6 @@ public enum VueMountJsResult
     /// <summary>目标容器上没有可更新的 Vue 实例（应回退为重新加载）。</summary>
     Missing,
 
-    /// <summary>电路断开、组件已卸或调用被取消；本次未生效。</summary>
+    /// <summary>Blazor 连接断开、组件已卸或调用被取消；本次未生效。</summary>
     Aborted
 }
