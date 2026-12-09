@@ -27,6 +27,46 @@
                 resources: [window.location.origin + '/api/icons']
             }
         };
+        (function () {
+            var KEY = 'acl-theme-mode';
+            var mq = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)');
+            function resolve(mode) {
+                if (mode === 'dark' || mode === 'light') return mode;
+                return mq && mq.matches ? 'dark' : 'light';
+            }
+            function apply(mode) {
+                var resolved = resolve(mode);
+                document.documentElement.setAttribute('data-theme', resolved);
+                document.documentElement.style.colorScheme = resolved;
+            }
+            function getMode() {
+                try {
+                    var v = localStorage.getItem(KEY);
+                    return (v === 'light' || v === 'dark' || v === 'system') ? v : 'system';
+                } catch (e) { return 'system'; }
+            }
+            function setMode(mode) {
+                var m = (mode === 'light' || mode === 'dark' || mode === 'system') ? mode : 'system';
+                try { localStorage.setItem(KEY, m); } catch (e) { }
+                apply(m);
+                return m;
+            }
+            window.AclTheme = {
+                getMode: getMode,
+                setMode: setMode,
+                cycle: function () {
+                    var cur = getMode();
+                    var next = cur === 'system' ? 'light' : (cur === 'light' ? 'dark' : 'system');
+                    return setMode(next);
+                }
+            };
+            apply(getMode());
+            if (mq && mq.addEventListener) {
+                mq.addEventListener('change', function () {
+                    if (getMode() === 'system') apply('system');
+                });
+            }
+        })();
     </script>
     <script src="lib/iconify-icon/dist/iconify-icon.min.js"></script>
     <link rel="icon" type="image/png" href="favicon.png" />

@@ -1,6 +1,7 @@
 @using System.Globalization
 @using ACLPlugins.Abstractions.Localization
 @inject NavigationManager NavigationManager
+@inject IJSRuntime JS
 
 <div class="primary-strip">
     <!-- Logo -->
@@ -29,10 +30,12 @@
         <PrimaryIconButton Title="@UiText.T("切换语言")"
                            CustomText="@(IsEnglish ? "EN" : "文")"
                            OnClick="ToggleLanguage" />
-        <PrimaryIconButton Title="Theme Mode"
-                           Icon="@iconTheme" />
+        <PrimaryIconButton Title="@ThemeTitle"
+                           Icon="@CurrentThemeIcon"
+                           OnClick="ToggleThemeAsync" />
         <PrimaryIconButton Title="@UiText.T("系统设置")"
-                           Icon="@iconSettings" />
+                           Icon="@iconSettings"
+                           OnClick="OpenSystemSettings" />
         <SidebarUser Compact="true" />
     </div>
 </div>
@@ -52,8 +55,55 @@
     [Parameter] public string ActiveCategoryId { get; set; } = string.Empty;
     [Parameter] public EventCallback<string> OnCategorySelect { get; set; }
 
-    private static readonly Icon iconTheme = new Microsoft.FluentUI.AspNetCore.Components.Icons.Regular.Size24.Desktop();
+    private static readonly Icon iconThemeSystem = new Microsoft.FluentUI.AspNetCore.Components.Icons.Regular.Size24.Desktop();
+    private static readonly Icon iconThemeLight = new Microsoft.FluentUI.AspNetCore.Components.Icons.Regular.Size24.WeatherSunny();
+    private static readonly Icon iconThemeDark = new Microsoft.FluentUI.AspNetCore.Components.Icons.Regular.Size24.WeatherMoon();
     private static readonly Icon iconSettings = new Microsoft.FluentUI.AspNetCore.Components.Icons.Regular.Size24.Settings();
+
+    private string _themeMode = "system";
+
+    private Icon CurrentThemeIcon => _themeMode switch
+    {
+        "light" => iconThemeLight,
+        "dark" => iconThemeDark,
+        _ => iconThemeSystem
+    };
+
+    private string ThemeTitle => _themeMode switch
+    {
+        "light" => UiText.T("主题：浅色模式（点击切换）"),
+        "dark" => UiText.T("主题：深色模式（点击切换）"),
+        _ => UiText.T("主题：跟随系统（点击切换）")
+    };
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        try
+        {
+            var mode = await JS.InvokeAsync<string>("AclTheme.getMode");
+            if (!string.IsNullOrWhiteSpace(mode) && mode != _themeMode)
+            {
+                _themeMode = mode;
+                StateHasChanged();
+            }
+        }
+        catch { }
+    }
+
+    private async Task ToggleThemeAsync()
+    {
+        try
+        {
+            _themeMode = await JS.InvokeAsync<string>("AclTheme.cycle");
+        }
+        catch { }
+    }
+
+    private void OpenSystemSettings()
+    {
+        NavigationManager.NavigateTo("/system/settings");
+    }
 
     private static bool IsEnglish =>
         CultureInfo.CurrentUICulture.Name.StartsWith("en", StringComparison.OrdinalIgnoreCase);

@@ -1735,3 +1735,12 @@ msgstr "Plugins did not load successfully. The latest failure ({0}): {1}"
 msgid "插件还没有加载完成。"
 msgstr "Plugins have not finished loading."
 
+
+msgid "主题：浅色模式（点击切换）"
+msgstr "Theme: Light (click to switch)"
+
+msgid "主题：深色模式（点击切换）"
+msgstr "Theme: Dark (click to switch)"
+
+msgid "主题：跟随系统（点击切换）"
+msgstr "Theme: System (click to switch)"

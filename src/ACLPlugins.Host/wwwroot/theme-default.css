@@ -2258,3 +2258,91 @@ fluent-dialog::part(dialog)::backdrop {
 @media (forced-colors: active) {
   fluent-dropdown { --colorStrokeFocus2: Highlight; --colorStrokeFocus1: Canvas; }
 }
+
+/* ================================================================
+   Fluent UI 2 Dark Theme (:root[data-theme="dark"])
+   ================================================================ */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --acl-color-text-primary: #f3f3f3;
+  --acl-color-text-secondary: #c8c8c8;
+  --acl-color-text-muted: #8a8a8a;
+  --acl-color-text-inverse: #ffffff;
+
+  --acl-color-bg-page: #1f1f1f;
+  --acl-color-bg-card: #292929;
+  --acl-color-bg-header: #292929;
+  --acl-color-bg-hover: #383838;
+  --acl-color-bg-selected: #1b3a57;
+  --acl-color-bg-editor: #1f1f1f;
+
+  --acl-color-border: #484848;
+  --acl-color-border-light: #383838;
+
+  --acl-color-primary: #479ef5;
+  --acl-color-link: #62abf5;
+
+  --acl-color-success: #54b054;
+  --acl-color-success-bg: #162b16;
+  --acl-color-success-bg-hover: #1f3d1f;
+  --acl-color-success-text: #9fd89f;
+
+  --acl-color-warning: #f7b731;
+  --acl-color-warning-bg: #33270d;
+  --acl-color-warning-bg-hover: #473612;
+  --acl-color-warning-text: #fde3a7;
+
+  --acl-color-danger: #dc626d;
+  --acl-color-danger-bg: #3b171b;
+  --acl-color-danger-bg-hover: #4f1f24;
+  --acl-color-danger-text: #f1a7ae;
+
+  --acl-color-info: #479ef5;
+  --acl-color-info-bg: #152b42;
+  --acl-color-info-bg-hover: #1d3b59;
+  --acl-color-info-text: #9ecbff;
+
+  --acl-color-inactive: #666666;
+
+  --acl-table-row-stripe-bg: #242424;
+  --acl-table-border-color: #333333;
+  --acl-table-row-border-bottom: #333333;
+
+  --acl-double-sidebar-logo-bg: #479ef5;
+  --acl-card-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+
+  --neutral-foreground-rest: var(--acl-color-text-primary);
+  --neutral-foreground-hint: var(--acl-color-text-muted);
+  --neutral-fill-rest: var(--acl-color-bg-card);
+  --neutral-stroke-rest: var(--acl-color-border);
+
+  /* Fluent UI Web Components v3 Dark Tokens */
+  --colorNeutralForeground1: #ffffff;
+  --colorNeutralForeground2: #d6d6d6;
+  --colorNeutralForeground3: #adadad;
+  --colorNeutralForeground4: #8a8a8a;
+  --colorNeutralForegroundDisabled: #5c5c5c;
+  --colorNeutralBackground1: #292929;
+  --colorNeutralBackground1Hover: #383838;
+  --colorNeutralBackground1Pressed: #1f1f1f;
+  --colorNeutralBackground2: #1f1f1f;
+  --colorNeutralBackground3: #141414;
+  --colorNeutralBackground4: #333333;
+  --colorNeutralBackground5: #3d3d3d;
+  --colorNeutralBackground6: #333333;
+  --colorNeutralBackgroundDisabled: #141414;
+  --colorSubtleBackground: transparent;
+  --colorSubtleBackgroundHover: #383838;
+  --colorSubtleBackgroundPressed: #2e2e2e;
+  --colorNeutralStroke1: #666666;
+  --colorNeutralStroke1Hover: #757575;
+  --colorNeutralStroke2: #484848;
+  --colorNeutralStrokeAccessible: #adadad;
+  --colorBrandBackground: #115ea3;
+  --colorBrandBackgroundHover: #0f6cbd;
+  --colorBrandBackgroundPressed: #0c3b5e;
+  --colorBrandForeground1: #479ef5;
+  --colorBrandForeground2: #62abf5;
+  --colorCompoundBrandStroke: #479ef5;
+}
