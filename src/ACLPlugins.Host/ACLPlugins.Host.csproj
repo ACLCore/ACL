@@ -17,7 +17,6 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.FluentUI.AspNetCore.Components" Version="5.0.1" />
     <PackageReference Include="Microsoft.FluentUI.AspNetCore.Components.Icons" Version="5.0.1" />
-    <!-- 显式锁定 Npgsql 10.x，覆盖 SqlSugarCore 传递拉入的旧版 Npgsql 5.0.18，同时不引入 EF Core -->
     <PackageReference Include="Npgsql" Version="10.0.3" />
     <PackageReference Include="RabbitMQ.Client" Version="7.1.2" />
     <PackageReference Include="Serilog.AspNetCore" Version="8.0.3" />
@@ -28,7 +27,6 @@
 
   <ItemGroup>
     <Folder Include="logs\" />
-    <!-- 运行时插件目录：仅部署 DLL + 静态资源，禁止编入 Host（避免与 AddAdditionalAssemblies 路由冲突） -->
     <Content Remove="plugins\**" />
     <Compile Remove="plugins\**" />
     <RazorComponent Remove="plugins\**" />
@@ -42,11 +40,9 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>
-    <!-- Debug 默认注入热重载脚本，页面连接后会探测 hot-reload-settings.json；关闭以避免无 watch 时的 404 -->
     <EnableHotReloadInRuntimeConfigDevFile>false</EnableHotReloadInRuntimeConfigDevFile>
   </PropertyGroup>
 
-  <!-- 直接按 F5 或单独运行 ACLPlugins.Host 时，自动并行编译内置插件到 plugins/，无需先手动生成整个解决方案 -->
   <Target Name="BuildBuiltinPlugins"
           AfterTargets="Build"
           Condition="'$(SkipBuiltinPlugins)' != 'true' and '$(DesignTimeBuild)' != 'true' and '$(BuildingSolutionFile)' != 'true'">
