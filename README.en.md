@@ -1,5 +1,9 @@
 # ACLPlugins
 
+[![CI](https://github.com/ACLCore/ACL/actions/workflows/ci.yml/badge.svg)](https://github.com/ACLCore/ACL/actions/workflows/ci.yml)
+![.NET](https://img.shields.io/badge/.NET-10%2B-512BD4)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
+
 [简体中文](./README.md) | English
 
 A modular, hot-pluggable enterprise application platform built on **.NET 10+**, designed for rapidly building multi-organization manufacturing and enterprise systems such as **MES, MOM, WMS, QMS, ERP, and APS**.
@@ -175,6 +179,11 @@ docs/手册/                          # Developer & user manuals (VitePress)
 - Developer & user manuals: `docs/手册/`
 - Architecture design decisions: `docs/设计决定/`
 - AI coding specifications: `.agents/skills/acl-*`
+
+## Community & Commercial Support
+
+- **Questions & Contributions**: Open a [GitHub Issue](https://github.com/ACLCore/ACL/issues) or join [Discussions](https://github.com/ACLCore/ACL/discussions).
+- **Commercial Plugins & Enterprise Support**: The Community Edition platform is permanently open-source under MIT. For commercial industry plugins (QMS, WMS, Plant Modeling, Visual Workflows, Print Engine, AI Copilot, etc.) or enterprise support/delivery, contact **Foshan Shengcai Technology (佛山生菜科技)** at `acl@zliu.cn`.
 
 ## License
 

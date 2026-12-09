@@ -1,5 +1,9 @@
 # ACLPlugins
 
+[![CI](https://github.com/ACLCore/ACL/actions/workflows/ci.yml/badge.svg)](https://github.com/ACLCore/ACL/actions/workflows/ci.yml)
+![.NET](https://img.shields.io/badge/.NET-10%2B-512BD4)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
+
 简体中文 | [English](./README.en.md)
 
 一个基于 **.NET 10+** 的模块化、可热插拔企业应用开发平台，用于快速构建 **MES、MOM、WMS、QMS、ERP、APS** 等多组织制造与企业业务系统。
@@ -175,6 +179,11 @@ docs/手册/                          # 开发者与用户使用手册（VitePre
 - 开发者手册与用户手册位于 `docs/手册/`
 - 架构设计决定位于 `docs/设计决定/`
 - AI 编程规范位于 `.agents/skills/acl-*`
+
+## 交流与商业支持
+
+- **问题反馈与交流**：欢迎通过 [GitHub Issues](https://github.com/ACLCore/ACL/issues) 与 [Discussions](https://github.com/ACLCore/ACL/discussions) 提问、提建议或提交 PR。
+- **商业插件与企业支持**：社区版底座永久采用 MIT 开源。如需制造与企业级商业插件（QMS 质量管理、WMS 仓储、工厂建模、可视化工作流、打印引擎、AI 业务助手等）或企业级技术支持与定制交付，请联系 **佛山生菜科技**：`acl@zliu.cn`。
 
 ## 许可证
 
