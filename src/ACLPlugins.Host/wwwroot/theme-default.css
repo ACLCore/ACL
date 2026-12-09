@@ -2345,4 +2345,12 @@ fluent-dialog::part(dialog)::backdrop {
   --colorBrandForeground1: #479ef5;
   --colorBrandForeground2: #62abf5;
   --colorCompoundBrandStroke: #479ef5;
+
+  /* VXE-Table / VXE-PC-UI Dark Tokens */
+  --vxe-ui-layout-background-color: var(--acl-color-bg-card);
+  --vxe-ui-base-popup-bg-color: var(--acl-color-bg-card);
+  --vxe-ui-input-bg-color: var(--acl-color-bg-editor);
+  --vxe-ui-input-border-color: var(--acl-color-border);
+  --vxe-ui-table-body-background-color: var(--acl-color-bg-card);
+  --vxe-table-background-color: var(--acl-color-bg-card);
 }
