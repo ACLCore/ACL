@@ -24,13 +24,16 @@
 
 ## 界面预览（内置多语言一键切换）
 
-### 简体中文
-
-![ACLPlugins 中文界面](./docs/images/preview-zh.png)
-
-### English
-
-![ACLPlugins English UI](./docs/images/preview-en.png)
+| 简体中文 | English |
+| --- | --- |
+| ![插件生态治理中心（中文）](./docs/images/plugins-zh.png) | ![Plugin Ecosystem Center (EN)](./docs/images/plugins-en.png) |
+| **插件热插拔治理中心（中文）** | **Plugin Ecosystem Center (English)** |
+| ![用户管理（中文）](./docs/images/users-zh.png) | ![Users (EN)](./docs/images/users-en.png) |
+| **用户管理与安全设置（中文）** | **Users & Security Settings (English)** |
+| ![角色权限管理（中文）](./docs/images/roles-zh.png) | ![Roles (EN)](./docs/images/roles-en.png) |
+| **角色与多组织权限管理（中文）** | **Roles & Multi-Org RBAC (English)** |
+| ![供应商主数据（中文）](./docs/images/preview-zh.png) | ![Suppliers (EN)](./docs/images/preview-en.png) |
+| **零前端代码 CRUD 业务页（中文）** | **Zero-Frontend CRUD Page (English)** |
 
 ## 写一个业务模块有多简单？
 

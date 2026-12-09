@@ -24,13 +24,16 @@ A modular, hot-pluggable enterprise application platform built on **.NET 10+**, 
 
 ## Screenshots (Built-in Runtime i18n)
 
-### English
-
-![ACLPlugins English UI](./docs/images/preview-en.png)
-
-### 简体中文
-
-![ACLPlugins Chinese UI](./docs/images/preview-zh.png)
+| English | 简体中文 |
+| --- | --- |
+| ![Plugin Ecosystem Center (EN)](./docs/images/plugins-en.png) | ![插件生态治理中心（中文）](./docs/images/plugins-zh.png) |
+| **Plugin Ecosystem Center (English)** | **插件热插拔治理中心（中文）** |
+| ![Users (EN)](./docs/images/users-en.png) | ![用户管理（中文）](./docs/images/users-zh.png) |
+| **Users & Security Settings (English)** | **用户管理与安全设置（中文）** |
+| ![Roles (EN)](./docs/images/roles-en.png) | ![角色权限管理（中文）](./docs/images/roles-zh.png) |
+| **Roles & Multi-Org RBAC (English)** | **角色与多组织权限管理（中文）** |
+| ![Suppliers (EN)](./docs/images/preview-en.png) | ![供应商主数据（中文）](./docs/images/preview-zh.png) |
+| **Zero-Frontend CRUD Page (English)** | **零前端代码 CRUD 业务页（中文）** |
 
 ## How Simple Is a Business Module?
 
