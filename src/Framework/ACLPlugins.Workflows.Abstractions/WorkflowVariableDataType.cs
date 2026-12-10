@@ -6,7 +6,7 @@ using ACLPlugins.Abstractions.Localization;
 namespace ACLPlugins.Workflows.Abstractions;
 
 /// <summary>
-/// 流程变量落库仍是字符串，类型只约束怎么解析。
+/// 流程变量在数据库里统一存字符串，此枚举决定读取时如何解析。
 /// Byte / Float 不单独开：一个给不了业务语义，一个精度不够。
 /// </summary>
 public enum WorkflowVariableDataType

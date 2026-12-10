@@ -1054,7 +1054,7 @@ html, body {
     background-color: var(--acl-color-bg-selected, #e6f7ff) !important;
 }
 
-/* Active Browser Tab - 固定高度与底边，杜绝切换时引起上下抖动 */
+/* Active Browser Tab - 固定高度与底边，避免切换时上下抖动 */
 .browser-tab.active {
     height: var(--acl-tab-height, 28px) !important;
     background-color: var(--acl-tab-active-bg, var(--acl-color-bg-card)) !important;
@@ -1621,7 +1621,7 @@ html, body {
     z-index: 1 !important;
 }
 
-/* 1. 升序状态：在列头文字右侧流式呈现精致 10px Fluent UI 向上单箭头 */
+/* 升序箭头：列头文字右侧 10px 向上箭头 */
 .vxe-table--render-default .vxe-cell--sort.sort--asc,
 .vxe-table--render-default .vxe-cell--sort:has(.vxe-sort--asc-btn.sort--active) {
     display: inline-flex !important;
@@ -1748,7 +1748,7 @@ html, body {
     padding: 32px 0 !important;
 }
 
-/* ── TreeGrid（Host 镜像，与 AclTable.vue 自闭环样式对齐；vxe 现行 class 为 .vxe-cell--tree-btn） ── */
+/* TreeGrid 展开按钮（与 AclTable.vue 保持一致；vxe class 为 .vxe-cell--tree-btn） */
 .vxe-table--render-default .vxe-cell--tree-btn,
 .vxe-table--render-default .vxe-tree--node-btn {
     display: inline-flex !important;
@@ -2225,7 +2225,7 @@ div[id^="react-app-"] > * {
     will-change: opacity;
 }
 
-/* 页面底色占位保护，杜绝异步加载期间出现白屏断层 */
+/* 页面底色占位，避免异步加载时闪烁白屏 */
 .page-body,
 .content-wrapper,
 div[id^="vue-app-"],

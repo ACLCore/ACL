@@ -12,7 +12,7 @@ using SqlSugar;
 namespace ACLPlugins.Core.Content
 {
     /// <summary>
-    /// 内容项生命周期：New 焊部件、Get 补部件、Create/Update 先校验再落库、Remove。
+    /// 内容项操作流程：New 挂载部件、Get 补齐缺失部件、Create/Update 先校验再保存、Remove 删除。
     /// 所有钩子按 IContentHandler 注册顺序依次调用；部件级分发由 <see cref="Handlers.ContentPartHandlerCoordinator"/> 完成。
     /// </summary>
     public sealed class DefaultContentManager : IContentManager

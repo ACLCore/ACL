@@ -22,7 +22,7 @@ public static class WorkflowInstanceRuntime
     };
 
     /// <summary>
-    /// 落库与展示共用：不把中文编成 \uXXXX，字符串里的引号用 \" 而不是 \u0022。
+    /// 存库与展示共用：中文直接输出不转义为 \uXXXX，引号用 \" 而不是 \u0022。
     /// </summary>
     public static JsonSerializerOptions WriteOptions { get; } = new()
     {
@@ -90,7 +90,7 @@ public static class WorkflowInstanceRuntime
         return WorkflowStepLog.FormatDuration((long)(end - start).TotalMilliseconds) ?? string.Empty;
     }
 
-    /// <summary>只给界面看：写不出就当没有，不能拿来落库。</summary>
+    /// <summary>仅用于界面展示：序列化失败时返回 null，不用于存库。</summary>
     public static string? WritePretty(IDictionary<string, object?>? bag)
     {
         if (bag == null || bag.Count == 0) return null;

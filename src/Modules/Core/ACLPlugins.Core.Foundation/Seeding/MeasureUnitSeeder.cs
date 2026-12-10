@@ -19,7 +19,7 @@ namespace ACLPlugins.Core.Foundation.Seeding
             var sp = scope.ServiceProvider;
             var logger = sp.GetService<ILoggerFactory>()?.CreateLogger("Foundation.MeasureUnitSeeder");
 
-            // 判空只取一行（AnyAsync）。种子看的是所有组织，用显式系统会话，不用 ClearFilter 绕过组织过滤（I17 护栏）
+            // 判空只需查一行（AnyAsync）；种子数据需跨组织检查，使用显式系统会话，不用 ClearFilter 绕过过滤
             var db = sp.GetRequiredService<ISqlSugarClient>();
             bool any;
             using (ACLPlugins.Security.DataAuthContext.LoadAll("启动种子：判断计量单位表是否为空，要看所有组织"))

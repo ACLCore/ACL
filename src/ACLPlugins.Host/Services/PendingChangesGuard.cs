@@ -8,7 +8,7 @@ namespace ACLPlugins.Host.Services;
 /// <summary>
 /// 页面会话级离开确认守卫：按需懒加载 <c>pendingChanges.js</c> 并在整个页面会话周期内复用模块引用。
 /// 避免在 <c>MainLayout.OnAfterRenderAsync</c> 首屏/登录页/重定向期间提前发 JSInterop 引发
-/// <see cref="TaskCanceledException"/>，同时统一收口导航、关页签、切换组织/账号三处重复调用。
+/// <see cref="TaskCanceledException"/>，把导航、关页签、切换组织/账号三处的未保存提示合到一处处理。
 /// </summary>
 public sealed class PendingChangesGuard : IAsyncDisposable
 {

@@ -48,7 +48,7 @@ namespace ACLPlugins.Core
         }
 
         /// <summary>
-        /// 兜底初始化逻辑
+        /// 默认初始化逻辑
         /// </summary>
         public virtual void Initialize(IServiceProvider serviceProvider) { }
 

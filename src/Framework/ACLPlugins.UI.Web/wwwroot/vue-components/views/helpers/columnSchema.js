@@ -2,10 +2,10 @@ import { pickField } from './viewPageMode.js';
 import { normalizeMeta } from './normalizeMeta.js';
 
 // ==========================================================
-// 表格尺寸规范常量（集中统一管理，杜绝模板硬编码魔法数字）
+// 表格列宽与尺寸常量
 // ==========================================================
 export const TABLE_COLUMN_DEFAULTS = Object.freeze({
-  /** 全局兜底默认最小列宽 (px)，确保 4~5 个汉字及星号完整展示不截断 */
+  /** 默认最小列宽 (px)，保证 4~5 个汉字和必填星号不被截断 */
   DEFAULT_MIN_WIDTH: 75,
 
   /** 各列类型对应的最小列宽字典 (px) */
@@ -89,7 +89,7 @@ export function resolveColumnWidth(rawCol) {
   return TABLE_COLUMN_DEFAULTS.DEFAULT_WIDTH_MAP[key] ?? null;
 }
 
-/** 大小写兼容取值（底层复用 viewPageMode.pickField，返回值兜底为 null） */
+/** 兼容大小写读取字段（复用 viewPageMode.pickField，缺失时返回 null） */
 export function getRowValue(row, propName) {
   if (!row || !propName) return null;
   const val = pickField(row, propName);

@@ -12,7 +12,7 @@ namespace ACLPlugins.Core.Framework
     public static class P<TEntity> where TEntity : ManagedEntity
     {
         /// <summary>
-        /// 注册本表落库属性。
+        /// 注册本表的数据库列属性。
         /// </summary>
         public static Property<TProperty> Register<TProperty>(
             Expression<Func<TEntity, TProperty>> propertyExp,

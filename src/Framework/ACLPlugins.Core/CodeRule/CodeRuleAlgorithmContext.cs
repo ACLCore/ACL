@@ -22,7 +22,7 @@ namespace ACLPlugins.Core.CodeRule
         public string Parameters { get; set; } = "";
 
         /// <summary>
-        /// 冷路径预解析后的强类型参数；热路径优先使用，避免反复 JSON Parse。
+        /// 预先解析好的强类型参数；生成编码时优先使用，避免每次重复解析 JSON。
         /// </summary>
         public object? ParsedOptions { get; set; }
 

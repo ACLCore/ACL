@@ -148,7 +148,7 @@ namespace ACLPlugins.Core.Framework
 
         /// <summary>
         /// 重新统计指定父节点的剩余子节点数并刷新其 IsLeaf 状态。
-        /// OnSaving/OnDelete 在落库前执行时传入 <paramref name="excludeId"/> 排除即将移走或删除的子节点。
+        /// OnSaving/OnDelete 在保存前执行时传入 <paramref name="excludeId"/>，排除即将移走或删除的子节点。
         /// </summary>
         public static async Task RefreshLeafAsync<T>(
             long parentId,

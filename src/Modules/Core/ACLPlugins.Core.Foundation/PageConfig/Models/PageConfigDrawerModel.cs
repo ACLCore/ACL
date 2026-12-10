@@ -18,7 +18,7 @@ namespace ACLPlugins.Core.Foundation.PageConfig.Models
     }
 
     /// <summary>
-    /// 可选编码规则项 DTO（雪花ID严格以字符串形式承载，杜绝前端精度丢失）
+    /// 可选编码规则项 DTO（雪花 ID 用字符串传递，避免前端 JS 精度丢失）
     /// </summary>
     public class CodeRuleOptionDto
     {

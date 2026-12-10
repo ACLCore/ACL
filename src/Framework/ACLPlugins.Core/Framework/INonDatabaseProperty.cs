@@ -23,7 +23,7 @@ namespace ACLPlugins.Core.Framework
         Virtual,
 
         /// <summary>
-        /// 路径投影：引用导航链上的落库列，读管道 LEFT JOIN（设计决定 0003）
+        /// 跨表路径字段：指向关联表上的数据库列，查询时通过 LEFT JOIN 读取（设计决定 0003）
         /// </summary>
         Path
     }

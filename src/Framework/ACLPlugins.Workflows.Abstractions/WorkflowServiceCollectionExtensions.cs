@@ -6,7 +6,7 @@ namespace ACLPlugins.Workflows.Abstractions;
 public static class WorkflowServiceCollectionExtensions
 {
     /// <summary>
-    /// 为容器注入兜底的工作流服务（当 Workflows 插件未加载时，确保业务代码不抛 DI 异常，静默降级）
+    /// 注册空实现工作流服务：Workflows 插件未加载时，业务代码仍可正常解析依赖而不报错。
     /// </summary>
     public static IServiceCollection AddWorkflowFallbackServices(this IServiceCollection services)
     {

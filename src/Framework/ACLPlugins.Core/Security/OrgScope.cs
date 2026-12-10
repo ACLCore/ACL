@@ -179,7 +179,7 @@ namespace ACLPlugins.Security
 
         /// <summary>
         /// 同一规则的 SQL 条件版（推到数据库里执行）：会话有组织 => 与 <see cref="SharedFilter{T}"/> 相同；
-        /// 会话没有组织 => 只要组织为 * 的行，企业为 * 或本企业。系统会话里按发起人挑共享行时用它，再在内存里用 <see cref="IsSharedRowVisibleTo(string?, string?, string?, string?)"/> 兜底。
+        /// 会话没有组织 => 只要组织为 * 的行，企业为 * 或本企业。系统会话里按发起人筛选共享行时用它，再在内存里用 <see cref="IsSharedRowVisibleTo(string?, string?, string?, string?)"/> 二次复核。
         /// </summary>
         public static Expression<Func<T, bool>> SharedFilterFor<T>(string? sessionOrg, string? sessionEnterprise) where T : IHasSharedOrg
         {
@@ -224,7 +224,7 @@ namespace ACLPlugins.Security
         public static bool IsSharedRowVisibleTo(ICurrentUserService? user, IHasSharedOrg row)
             => IsSharedRowVisibleTo(user?.OrgId, user?.EnterpriseId, row.OrgId, row.EnterpriseId);
 
-        /// <summary>组织/企业值落库前的规范化：空白一律是全局 *。</summary>
+        /// <summary>保存前规范化组织/企业值：空白一律视为全局 *。</summary>
         public static string OrGlobal(string? value) => Normalize(value) ?? Global;
 
         private static string? Normalize(string? value)

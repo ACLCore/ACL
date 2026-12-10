@@ -74,7 +74,7 @@
     line-height: 1.4;
 }
 
-/* 企业级业务卡片：纯白，浅细边框，轻阴影，6px 圆角 */
+/* 设置页卡片：白底、细边框、轻阴影、6px 圆角 */
 .sys-card {
     background: var(--acl-color-bg-card, #ffffff);
     border: 1px solid var(--acl-color-border-light, #e2e8f0);

@@ -296,7 +296,7 @@ export default {
         this.effectiveDetailProperties
       );
     },
-    /** 视图没单独声明表单字段时，用列表字段兜底（去掉审计字段）。 */
+    /** 视图未单独配置表单字段时，默认复用列表字段（排除审计字段）。 */
     effectiveDetailProperties() {
       const declared = this.uiConfig.detailProperties;
       if (declared && declared.length > 0) return declared;
@@ -304,7 +304,7 @@ export default {
       const source = this.uiConfig.listProperties || this.uiConfig.properties || [];
       return source.filter(p => !auditNames.has((p.propertyName || '').toLowerCase()));
     },
-    /** 给表单弹窗的配置：带上兜底后的表单字段，不改动上游的 uiConfig。 */
+    /** 传给表单弹窗的配置：补上默认表单字段，不修改原 uiConfig。 */
     formUiConfig() {
       return { ...this.uiConfig, detailProperties: this.effectiveDetailProperties };
     },
@@ -1370,7 +1370,7 @@ export default {
       const addedRemoved = [];
       await this.changeMaster(async () => {
         // 未保存的新行直接从 tableData 拿掉；已有行先记下来藏起来：
-        // 有工具栏「保存」按钮时由用户点保存统一提交；无「保存」按钮（弹窗模式页）时立刻走同一保存管道落库。
+        // 有工具栏「保存」按钮时由用户点击提交；弹窗模式页没有保存按钮，这里直接保存。
         for (const row of targets) {
           if (!row) continue;
           if (row.isNew || row._isNew) {

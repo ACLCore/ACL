@@ -9,8 +9,7 @@ using ACLPlugins.Security;
 namespace ACLPlugins.Data;
 
 /// <summary>
-/// 纯内存实体写入打标器（不依赖数据库 IO）：
-/// 统一负责新建/修改审计时间戳与操作人、组织/企业归属打标与长度校验、软删除标记。
+/// 写入数据库前，统一填写审计字段（创建/修改时间和操作人）、所属组织与软删除标记。
 /// </summary>
 public static class EntityWriteStamper
 {

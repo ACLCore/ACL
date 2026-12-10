@@ -7,7 +7,7 @@ namespace ACLPlugins.Content
 {
     /// <summary>
     /// 内容文档专用的 JSON 配置：保留 PascalCase 键名、写出 null（Apply 时才能把清空的值合并回去）、枚举按名字。
-    /// 与 HTTP 管道的 camelCase 配置是两回事：这里的 JSON 直接落库，键名就是部件名 / 属性名。
+    /// 与 HTTP 的 camelCase 配置不同：这里序列化后的 JSON 直接存入数据库，键名保持部件名 / 属性名。
     /// </summary>
     public static class ContentJson
     {

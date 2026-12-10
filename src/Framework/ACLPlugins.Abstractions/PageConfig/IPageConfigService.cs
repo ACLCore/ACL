@@ -11,7 +11,7 @@ namespace ACLPlugins.Abstractions.PageConfig
     public interface IPageConfigService
     {
         /// <summary>
-        /// 快速判断布尔功能开关是否开启（热路径走内存缓存）。
+        /// 快速判断布尔开关是否开启（优先读内存缓存）。
         /// </summary>
         /// <param name="pageCode">页面标识（与 UsePageConfig 声明一致）。</param>
         Task<bool> IsEnabledAsync(

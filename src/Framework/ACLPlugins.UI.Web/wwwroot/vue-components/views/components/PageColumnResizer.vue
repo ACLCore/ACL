@@ -41,7 +41,7 @@ export default {
     onDrag(e) {
       if (!this.isDragging) return;
       if (!this.parentWidth || !this.startWidth) {
-        // 降级兜底计算
+        // 回退到默认宽度计算
         const parentEl = this.$el.parentElement;
         if (!parentEl) return;
         const prevEl = this.$el.previousElementSibling;

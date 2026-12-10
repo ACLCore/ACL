@@ -658,7 +658,7 @@ export default {
   border: 1px solid var(--acl-color-info-border, #91d5ff);
 }
 
-/* 2. Step 1: Upload (紧凑雅致) */
+/* Step 1: 上传 */
 .import-step-upload {
   padding: 16px 20px;
   display: flex;

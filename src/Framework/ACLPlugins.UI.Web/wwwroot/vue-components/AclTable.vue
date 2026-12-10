@@ -1847,7 +1847,7 @@ export default {
   z-index: 1 !important;
 }
 
-/* 1. 升序状态：在列头文字右侧流式呈现精致 10px Fluent UI 向上单箭头 */
+/* 升序箭头：列头文字右侧 10px 向上箭头 */
 :deep(.vxe-cell--sort.sort--asc),
 :deep(.vxe-cell--sort:has(.vxe-sort--asc-btn.sort--active)) {
   display: inline-flex !important;
@@ -1992,7 +1992,7 @@ export default {
   vertical-align: middle !important;
 }
 
-/* 单元格已修改脏状态提示（左上角精致红色小三角，与系统 1:1 对齐） */
+/* 已修改单元格的左上角红色三角标记 */
 :deep(.vxe-body--column.col--dirty::before),
 :deep(.col--dirty::before) {
   content: "" !important;

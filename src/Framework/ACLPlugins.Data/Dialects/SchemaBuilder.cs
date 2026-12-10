@@ -87,7 +87,7 @@ namespace ACLPlugins.Data.Dialects
             => TryAddMissingColumns(db, typeof(TEntity), propertyNames);
 
         /// <summary>
-        /// 表已存在时按实体映射补齐缺的列（未指定 <paramref name="propertyNames"/> 时检查全部落库列）并返回 true；表不存在返回 false。
+        /// 表已存在时按实体定义补齐缺少的列（未指定 <paramref name="propertyNames"/> 时检查全部数据库列）并返回 true；表不存在返回 false。
         /// </summary>
         public static bool TryAddMissingColumns(ISqlSugarClient db, Type entityType, params string[] propertyNames)
         {
@@ -191,7 +191,7 @@ namespace ACLPlugins.Data.Dialects
             return SqlDialectFactory.Of(db).DefaultColumnType(clr) ?? db.Ado.DbBind.GetDbTypeName(clr.Name);
         }
 
-        /// <summary>实体一个落库列在 CodeFirst 下的列类型（含长度）。别的表要存同样的值、按同样的规则比较排序时用。</summary>
+        /// <summary>获取实体某个数据库列在建表时的列类型（含长度），供其它表存相同值时保持一致。</summary>
         public static string ColumnType(ISqlSugarClient db, Type entityType, string propertyName)
             => TypeName(db, db.EntityMaintenance.GetEntityInfo(entityType).Columns.First(c => c.PropertyName == propertyName));
 

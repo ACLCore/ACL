@@ -14,10 +14,10 @@ public sealed record EntityReadAccessDecision(
     IReadOnlyList<string> DeniedChildEntities);
 
 /// <summary>
-/// 统一裁决实体列表与导出时的关联/子表查看权限：
-/// 1. 客户端显式请求的 includes 无查看权限 → 抛出 <see cref="ForbiddenException"/>；
-/// 2. 视图自动带出的 EagerLoad 无查看权限 → 返回首段属性名供跳过加载，不拒绝主表；
-/// 3. 可达子表实体无查看权限 → 返回实体名集合供序列化阶段置空。
+/// 检查列表查询和导出时，当前用户是否有关联表与子表的查看权限：
+/// 1. 请求里显式指定的 includes 无权查看 → 抛出 <see cref="ForbiddenException"/>；
+/// 2. 视图自动加载的关联属性无权查看 → 跳过该关联，不拒绝主表；
+/// 3. 子表无权查看 → 返回子表实体名，序列化时置空。
 /// </summary>
 public sealed class EntityReadAccessPolicy
 {

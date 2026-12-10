@@ -31,7 +31,7 @@ namespace ACLPlugins.Data.Operations.Services
         /// 解析标准 DSL 或 OData 函数（contains/startswith/endswith）过滤文本并附加到 SqlSugar 查询。
         /// 无法识别的格式、属性或操作符会直接抛出 <see cref="FilterSyntaxException"/>，不静默跳过。
         /// </summary>
-        /// <param name="columns">不落库列的 SQL（列名 → 表达式，如路径投影的子查询）；其余属性按落库列翻译。</param>
+        /// <param name="columns">非数据库列的 SQL 表达式映射（如跨表引用子查询）；其余属性按普通数据库列翻译。</param>
         public static ISugarQueryable<T> ApplyFilter<T>(ISugarQueryable<T> query, string? filter,
             IReadOnlyDictionary<string, string>? columns = null) where T : class, new()
         {

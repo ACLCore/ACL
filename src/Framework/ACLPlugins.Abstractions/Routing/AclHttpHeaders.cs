@@ -1,7 +1,7 @@
 namespace ACLPlugins.Abstractions.Routing
 {
     /// <summary>
-    /// ACL 框架标准 HTTP 请求与响应头常量定义（杜绝魔法字符串）
+    /// ACL 框架使用的 HTTP 请求与响应头常量。
     /// </summary>
     public static class AclHttpHeaders
     {

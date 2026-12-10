@@ -71,7 +71,7 @@ namespace ACLPlugins.Core.Foundation.FileStorage
         {
             var profiles = new Dictionary<string, IReadOnlyDictionary<string, string?>>(StringComparer.OrdinalIgnoreCase);
 
-            // 1) 从 appsettings 读取兜底配置
+            // 1) 从 appsettings 读取默认配置
             var fallback = FileStorageValues.FromConfiguration(_configuration);
             var defaultProfile = string.IsNullOrWhiteSpace(fallback.Provider) ? "Local" : fallback.Provider;
             var maxBytes = fallback.MaxBytes;
@@ -136,7 +136,7 @@ namespace ACLPlugins.Core.Foundation.FileStorage
                 }
             }
 
-            // 保证 Local 始终有兜底档案，避免切换默认后旧本地附件读不到
+            // 保证始终存在 Local 存储配置，避免切换默认存储后旧的本地附件无法读取
             if (!profiles.ContainsKey("Local"))
             {
                 profiles["Local"] = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase)

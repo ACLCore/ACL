@@ -178,7 +178,7 @@ internal sealed class DataQueryExecutor(OperationContext ctx)
         return rows;
     }
 
-    /// <summary>当前用户能读到的行：登记的行范围加软删过滤。列表、导出和同主键表的宿主检查都用这一个口径。</summary>
+    /// <summary>当前用户可读的行（行范围过滤 + 软删除过滤）；列表、导出和同主键扩展页的宿主检查共用此规则。</summary>
     internal static Task<ISugarQueryable<T>> VisibleRowsAsync<T>(OperationContext ctx, ISqlSugarClient db) where T : ManagedEntity, new()
         => EntityRowFilters.ApplyAsync(ApplySoftDeleteFilter(db.Queryable<T>()), ctx.Services);
 

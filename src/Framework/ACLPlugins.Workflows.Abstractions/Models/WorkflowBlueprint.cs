@@ -48,7 +48,7 @@ public sealed class WorkflowBlueprint
     }
 
     /// <summary>
-    /// 起点由拓扑决定：没有入线的节点里，画布上最靠前（Y 小，其次 X 小）的那个。
+    /// 起点规则：在所有没有入线的节点里，取画布位置最靠前（Y 较小，其次 X 较小）的节点。
     /// 全是环时退化为整图最靠前的节点。
     /// </summary>
     public ActivityRecord? AssignStartFromGraph()

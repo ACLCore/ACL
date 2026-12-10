@@ -461,7 +461,7 @@ namespace ACLPlugins.UI.Definition.ClientMetaModel
     {
         /// <summary>行内编辑（原地在表格单元格直接修改，工具栏批量保存）</summary>
         Inline = 0,
-        /// <summary>弹窗编辑（弹出 Modal 表单对话框，单条确定落库）</summary>
+        /// <summary>弹窗编辑（弹出表单对话框，确认后单条保存）</summary>
         Dialog = 1,
         /// <summary>页签编辑（顶栏多标签新开 Tab，整屏单据页编辑，支持主从一体）</summary>
         Tab = 2

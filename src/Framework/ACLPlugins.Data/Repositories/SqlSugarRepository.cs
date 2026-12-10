@@ -238,7 +238,7 @@ namespace ACLPlugins.Data
                         throw OptimisticConcurrencyException.StaleData();
                     }
 
-                    // 批保存同事务内规则侧写抬高版本时，供后续 Updates 对齐，避免单用户误报并发
+                    // 同一事务里业务规则已经更新过该记录的 ETag 时，同步记录新版本号，避免后续保存误报并发冲突
                     ETagTouchScope.Note(typeof(TEntity), pkVal, newETag);
                 }
                 else

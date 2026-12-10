@@ -11,7 +11,7 @@ namespace ACLPlugins.Redis.Services;
 /// <summary>
 /// 基于 Redis Streams + 消费者组实现的分布式事件总线传输层。
 /// 语义与 RabbitMQ 一致：集群内竞争消费、单条事件仅处理一次、成功后 XACK，
-/// 异常或崩溃通过 XAUTOCLAIM 接管重投，超过重试上限的毒丸消息转入死信 Stream（:dlq）避免阻塞队列。
+/// 消费异常或进程崩溃时通过 XAUTOCLAIM 重新投递，超过重试上限的消息转入死信队列（:dlq）避免阻塞。
 /// </summary>
 public sealed class RedisEventBusTransport : IEventBusTransport
 {

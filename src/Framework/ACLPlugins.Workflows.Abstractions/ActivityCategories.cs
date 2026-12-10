@@ -24,7 +24,7 @@ public static class ActivityCategories
     /// <summary>日志、调试等辅助节点</summary>
     public const string Utility = "工具";
 
-    /// <summary>展示顺序：按流程搭建的自然顺序，未知分类兜底排末尾</summary>
+    /// <summary>展示顺序：按流程搭建的自然顺序，未知分类排在末尾</summary>
     public static readonly string[] DisplayOrder = [Trigger, Flow, Data, Human, Action, Utility];
 
     /// <summary>取分类的展示序号，未知分类返回末尾序号</summary>

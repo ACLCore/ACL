@@ -3,7 +3,7 @@ using System.ComponentModel.DataAnnotations;
 namespace ACLPlugins.Workflows.Abstractions;
 
 /// <summary>
-/// 一步执行的结果。落库仍是字符串名，文案走 <see cref="DisplayAttribute"/>。
+/// 单个步骤的执行结果。数据库按枚举名存字符串，界面文案取自 <see cref="DisplayAttribute"/>。
 /// </summary>
 public enum WorkflowStepStatus
 {

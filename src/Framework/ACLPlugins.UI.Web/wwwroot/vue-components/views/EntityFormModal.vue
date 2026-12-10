@@ -172,7 +172,7 @@ export default {
   beforeUnmount() { this.unregisterPending?.(); },
   computed: {
     computedGridColumns() {
-      // 后端约定输出 CSS；此处兜底规范化别名（* / Auto / 纯数字）
+      // 后端通常直接输出 CSS；这里兼容旧别名（* / Auto / 纯数字）
       const raw = this.uiConfig?.columnDefinitions;
       if (raw) {
         return this.normalizeGridTemplate(raw);
@@ -276,7 +276,7 @@ export default {
     }
   },
   methods: {
-    /** 兜底：别名 * / Auto / 纯数字 → CSS grid-template-columns */
+    /** 兼容将 * / Auto / 纯数字转为 CSS grid-template-columns */
     normalizeGridTemplate(raw) {
       if (!raw || typeof raw !== 'string') return raw;
       return raw.split(/\s+/).filter(Boolean).map(token => {

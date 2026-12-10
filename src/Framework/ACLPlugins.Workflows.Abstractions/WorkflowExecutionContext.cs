@@ -29,7 +29,7 @@ public sealed class WorkflowExecutionContext
     public IDictionary<string, object?> State { get; }
 
     /// <summary>
-    /// 模块变量目录的当前快照。不落库，本单 State / Input 同名时盖住它。
+    /// 模块变量目录的当前快照（不存数据库）；当前实例的 State / Input 同名时会覆盖它。
     /// </summary>
     public IReadOnlyDictionary<string, string> Globals { get; init; } =
         new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);

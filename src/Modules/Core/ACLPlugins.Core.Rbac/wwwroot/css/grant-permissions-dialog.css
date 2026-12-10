@@ -761,7 +761,7 @@
     border-color: var(--acl-color-primary-hover, #106ebe);
 }
 
-/* 半选状态 (Indeterminate)：浅蓝底蓝横杠（轻盈优雅、层级分明） */
+/* 半选状态 (Indeterminate)：浅蓝底配蓝色横杠 */
 .grant-perm-dialog-root .acl-fluent-checkbox.is-indeterminate .acl-fluent-checkbox-control {
     background-color: var(--acl-color-bg-selected, #eff6fc);
     border-color: var(--acl-color-primary, #0078d4);

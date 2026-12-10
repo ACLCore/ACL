@@ -33,7 +33,7 @@ export async function fetchTableConfig(tableId) {
     console.warn(`[tableConfigHelper] 获取服务端表格配置失败 (${tableId}):`, err);
   }
 
-  // 兜底：从本地 localStorage 读取
+  // 服务端不可用时，改读本地 localStorage
   try {
     const local = localStorage.getItem(localKey);
     if (local) {
@@ -52,7 +52,7 @@ export async function saveTableConfig(tableId, columnsConfig) {
   const localKey = LOCAL_STORAGE_PREFIX + tableId;
   const jsonStr = typeof columnsConfig === 'string' ? columnsConfig : JSON.stringify(columnsConfig);
 
-  // 1. 同步写入 localStorage（秒级响应 + 离线/未登录兜底）
+  // 1. 同步写入 localStorage，保证本地立即生效与离线可读
   try {
     localStorage.setItem(localKey, jsonStr);
   } catch (_) {}

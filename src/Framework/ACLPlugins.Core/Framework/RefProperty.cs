@@ -4,14 +4,14 @@ using System.Collections.Generic;
 namespace ACLPlugins.Core.Framework
 {
     /// <summary>
-    /// 跨表引用属性：值来自已声明的引用实体链上的落库列，由读管道按标量子查询装载（设计决定 0003）。
+    /// 跨表引用属性：值来自关联表上的数据库列，查询时通过标量子查询读取（设计决定 0003）。
     /// </summary>
     public interface IRefProperty : INonDatabaseProperty
     {
         /// <summary>从本实体出发的引用链（不含末端列）。</summary>
         IReadOnlyList<IRefEntityProperty> Path { get; }
 
-        /// <summary>末端落库列。</summary>
+        /// <summary>目标数据库列。</summary>
         IManagedProperty Leaf { get; }
     }
 

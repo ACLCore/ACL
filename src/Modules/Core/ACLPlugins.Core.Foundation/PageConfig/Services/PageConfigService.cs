@@ -15,7 +15,7 @@ using PageConfigEntity = ACL.SharedEntities.PageConfig.PageConfig;
 namespace ACLPlugins.Core.Foundation.PageConfig.Services
 {
     /// <summary>
-    /// 页面业务配置核心实现：仓储读写 + IMemoryCache 热路径 + 工厂组织覆盖回退 + CodeRule 发号联动。
+    /// 页面配置服务：支持数据库读写、内存缓存、按工厂覆盖回退以及编码规则联动。
     /// </summary>
     public sealed class PageConfigService : IPageConfigService
     {

@@ -199,7 +199,7 @@ internal sealed class ExcelImportExecutor(OperationContext ctx, DataSaveExecutor
 
     /// <summary>
     /// 页面声明了匹配列时，同一条记录在文件里出现多行，只写最后一行；前面的行算被覆盖，结果跟着最后一行。
-    /// 与文件内排重同一口径：去首尾空格、不分大小写。
+    /// 与文件内去重使用相同规则：去首尾空格、不区分大小写。
     /// </summary>
     private static (List<SheetRow<T>> Writes, List<(SheetRow<T> Row, int By)> Covered) KeepLastRowPerRecord<T>(
         PageView<T>? setting, List<SheetRow<T>> rows) where T : ManagedEntity

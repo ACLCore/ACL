@@ -28,7 +28,7 @@ namespace ACLPlugins.Content
 
         Task<ContentValidateResult> ValidateAsync(ContentItem contentItem);
 
-        /// <summary>校验、Creating、落库、Created。校验失败抛 <see cref="ContentValidationException"/>。</summary>
+        /// <summary>依次执行校验、Creating、保存、Created；校验失败抛 <see cref="ContentValidationException"/>。</summary>
         Task CreateAsync(ContentItem contentItem);
 
         /// <summary>校验、Updating、按 ETag 乐观更新、Updated。</summary>

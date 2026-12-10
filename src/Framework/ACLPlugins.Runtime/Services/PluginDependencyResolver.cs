@@ -5,8 +5,7 @@ using System.Linq;
 namespace ACLPlugins.Runtime.Services
 {
     /// <summary>
-    /// 插件依赖解析与拓扑排序器。
-    /// 负责在装载阶段校验插件依赖完整性、缺失依赖熔断保护、以及确定性拓扑初始化保序。
+    /// 插件依赖检查与加载排序：缺少必需依赖时阻止加载，并按依赖顺序稳定排序。
     /// </summary>
     public static class PluginDependencyResolver
     {

@@ -31,7 +31,7 @@ namespace ACLPlugins.Data
         /// </summary>
         protected virtual void OnContent() { }
 
-        // 默认且密封将 OnDetails 转发给 OnContent，杜绝双入口和意外覆盖绕过 OnContent
+        // 密封并转发 OnDetails 到 OnContent，防止子类绕过 OnContent
         protected sealed override void OnDetails() => OnContent();
 
         // 遵循 OCP：重写工具栏策略，ContentView 默认不自动添加列表标准增删改命令
