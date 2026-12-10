@@ -128,7 +128,7 @@ namespace ACLPlugins.Data
             using var operationScope = ACLPlugins.Data.Security.OrganizationDataOperation.Enter(typeof(TEntity), "Add");
             Attach(entity);
             EnsureClientGeneratedId(entity);
-            StampCreatedAudit(entity);
+            EntityWriteStamper.StampCreatedAudit(entity, _currentUser, DateTime.UtcNow);
             await EnsureNewRowInScopeAsync(entity);
             await InsertRowAsync(entity);
             return Attach(entity)!;
@@ -144,7 +144,7 @@ namespace ACLPlugins.Data
                 throw new InvalidOperationException("后台写入必须带上组织和企业（全局行写 *）。");
 
             EnsureClientGeneratedId(entity);
-            StampCreatedAudit(entity, keepEntityOrg: true);
+            EntityWriteStamper.StampCreatedAudit(entity, _currentUser, DateTime.UtcNow, keepEntityOrg: true);
             await _db.Insertable(entity).ExecuteCommandAsync(cancellationToken);
             return Attach(entity)!;
         }
@@ -158,7 +158,7 @@ namespace ACLPlugins.Data
             foreach (var entity in list)
             {
                 EnsureClientGeneratedId(entity);
-                StampCreatedAudit(entity);
+                EntityWriteStamper.StampCreatedAudit(entity, _currentUser, DateTime.UtcNow);
                 await EnsureNewRowInScopeAsync(entity);
             }
             await _db.Insertable(list).ExecuteCommandAsync();
@@ -186,7 +186,7 @@ namespace ACLPlugins.Data
 
                 await EnsureRowInScopeAsync(entity);
                 await EnsureNewRowInScopeAsync(entity);
-                StampUpdatedAudit(managed);
+                EntityWriteStamper.StampUpdatedAudit<TEntity>(managed, _currentUser, DateTime.UtcNow);
                 foreach (var name in managed.GetDirtyProperties().Select(p => p.Name).Where(IsMappedColumn))
                 {
                     if (!dirtyFields.Contains(name))
@@ -410,7 +410,7 @@ namespace ACLPlugins.Data
         {
             using var operationScope = ACLPlugins.Data.Security.OrganizationDataOperation.Enter(typeof(TEntity), "Delete");
             await EnsureRowInScopeAsync(entity);
-            if (TryMarkSoftDeleted(entity))
+            if (EntityWriteStamper.TryMarkSoftDeleted(entity, _currentUser, DateTime.UtcNow))
             {
                 await UpdateAsync(entity, cancellationToken);
                 return;
@@ -461,12 +461,6 @@ namespace ACLPlugins.Data
             await _db.Deleteable<TEntity>().Where(predicate).ExecuteCommandAsync();
         }
 
-        private bool TryMarkSoftDeleted(TEntity entity)
-            => EntityWriteStamper.TryMarkSoftDeleted(entity, _currentUser, DateTime.UtcNow);
-
-        private void StampCreatedAudit(TEntity entity, bool keepEntityOrg = false)
-            => EntityWriteStamper.StampCreatedAudit(entity, _currentUser, DateTime.UtcNow, keepEntityOrg);
-
         /// <inheritdoc />
         public string ReadScopeKey
         {
@@ -492,9 +486,6 @@ namespace ACLPlugins.Data
         }
 
         private ACLPlugins.Security.OrgScope Scope => ACLPlugins.Security.OrgScope.For(_currentUser);
-
-        private void StampUpdatedAudit(ManagedEntity managed)
-            => EntityWriteStamper.StampUpdatedAudit<TEntity>(managed, _currentUser, DateTime.UtcNow);
 
         public async Task<int> GetCountAsync(CancellationToken cancellationToken = default)
         {

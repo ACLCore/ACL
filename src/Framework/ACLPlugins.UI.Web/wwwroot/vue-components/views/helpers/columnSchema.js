@@ -1,6 +1,20 @@
 import { pickField } from './viewPageMode.js';
 import { normalizeMeta } from './normalizeMeta.js';
 
+export const AUDIT_FIELD_NAMES = new Set([
+  'createdby',
+  'createdat',
+  'updatedby',
+  'updatedat',
+  'isdeleted',
+  'deletedat',
+  'deletedby'
+]);
+
+export function excludeAuditProperties(props) {
+  return (props || []).filter(p => !AUDIT_FIELD_NAMES.has((p?.propertyName || '').toLowerCase()));
+}
+
 // ==========================================================
 // 表格列宽与尺寸常量
 // ==========================================================

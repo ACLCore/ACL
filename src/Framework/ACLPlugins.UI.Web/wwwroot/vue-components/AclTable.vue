@@ -656,7 +656,7 @@ import AclFluentCheckbox from '/_content/ACLPlugins.Core/vue-components/AclFluen
 import AclMultiSelect from '/_content/ACLPlugins.Core/vue-components/AclMultiSelect.vue';
 import AclColumnFilter from '/_content/ACLPlugins.Core/vue-components/AclColumnFilter.vue';
 import { registerAclTableFilter } from '/_content/ACLPlugins.Core/vue-components/views/helpers/aclTableFilter.js';
-import { resolveTreeConfig, resolveTreeParentKey, normalizeTransformRootParents } from '/_content/ACLPlugins.Core/vue-components/views/helpers/treeReorder.js';
+import { resolveTreeConfig, normalizeTransformRootParents } from '/_content/ACLPlugins.Core/vue-components/views/helpers/treeReorder.js';
 import '/_content/ACLPlugins.Core/vue-components/helpers/infoPopover.js';
 import {
   resolveColumnMinWidth,
@@ -1411,9 +1411,6 @@ export default {
       try {
         $table.setAllTreeExpand(true);
       } catch (_) { /* vxe 未就绪时忽略，下次 data/treeConfig 变更会再试 */ }
-    },
-    resolveTreeParentKey(item, parentField) {
-      return resolveTreeParentKey(item, parentField);
     },
     columnTitle(col) {
       return getColumnTitle(col);

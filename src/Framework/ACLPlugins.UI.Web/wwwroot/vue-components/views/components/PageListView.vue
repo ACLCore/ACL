@@ -137,11 +137,11 @@ import AclColumnSettingsModal from './AclColumnSettingsModal.vue';
 import { EditMode, resolveEditMode, isPresentId, persistedRowId, isUnsavedRow, entityIdEq, prepareEntityPayload, newRowPositionOf, sortOrderForInsertedRow } from '../helpers/viewPageMode.js';
 import { preloadCommandModules, isCommandDisabled, getIconClass, exportModeOf } from '../helpers/commandRunner.js';
 import { fetchTableConfig, saveTableConfig, resetTableConfig } from '../helpers/tableConfigHelper.js';
-import { getRowValue, buildRow, collectSelectionAliases, readColumnFilters } from '../helpers/columnSchema.js';
+import { getRowValue, buildRow, collectSelectionAliases, readColumnFilters, excludeAuditProperties } from '../helpers/columnSchema.js';
 import { clearDependentSelections, writeSelectionField } from '../../helpers/selectionDependencies.js';
 import { applyTreeRowDrop } from '../helpers/treeReorder.js';
-import { parseCssText, evalRowExpression, resolveRowStyle, resolveCellStyle } from '../helpers/styleRuleEvaluator.js';
-import { quoteFilterValue, hasQueryValue, appendColumnFilters, appendPageScopedFilters, appendQueryPropertyFilters } from '../helpers/filterExpression.js';
+import { resolveRowStyle, resolveCellStyle } from '../helpers/styleRuleEvaluator.js';
+import { quoteFilterValue, appendColumnFilters, appendPageScopedFilters, appendQueryPropertyFilters } from '../helpers/filterExpression.js';
 
 export default {
   name: 'PageListView',
@@ -300,9 +300,8 @@ export default {
     effectiveDetailProperties() {
       const declared = this.uiConfig.detailProperties;
       if (declared && declared.length > 0) return declared;
-      const auditNames = new Set(['createdby', 'createdat', 'updatedby', 'updatedat', 'isdeleted', 'deletedat', 'deletedby']);
       const source = this.uiConfig.listProperties || this.uiConfig.properties || [];
-      return source.filter(p => !auditNames.has((p.propertyName || '').toLowerCase()));
+      return excludeAuditProperties(source);
     },
     /** 传给表单弹窗的配置：补上默认表单字段，不修改原 uiConfig。 */
     formUiConfig() {
@@ -667,7 +666,7 @@ export default {
      * TreeGrid 拖拽：按 drop 目标结算 ParentId（子级 / 平级），同步 Pascal/camel，
      * 按同级可视顺序重写 SortOrder，并按树深度即时重算 Level（避免拖完仍显示旧层级序列）。
      * Level 只刷新展示，不标脏：保存时 BusinessRules 会 RewriteDescendantPaths / 重算 Level；
-     * 若把整棵子树 Level 标脏，批量子项会带着旧 ETag，与规则侧写撞车，误报「其他用户已修改」。
+     * 若把整棵子树 Level 标脏，批量子项会带着旧 ETag，与后端规则自动更新的版本号冲突，误报「其他用户已修改」。
      */
     applyTreeRowDragEnd({ rows, dragRow, newRow, dragPos, dragToChild }) {
       const { reloadTree } = applyTreeRowDrop({
@@ -701,12 +700,6 @@ export default {
     /** 列 StyleWhen → 单元格样式（仅命中列） */
     resolveCellStyle({ row, field }) {
       return resolveCellStyle(this.visibleColumns, row, field);
-    },
-    evalRowExpression(expression, row) {
-      return evalRowExpression(expression, row, (r, name) => this.getRowValue(r, name));
-    },
-    parseCssText(cssText) {
-      return parseCssText(cssText);
     },
     async fetchTableConfig() {
       const savedConfig = await fetchTableConfig(this.tableId);
@@ -823,14 +816,8 @@ export default {
       if (!this.sortField || !this.sortOrder) return '';
       return `${this.sortField} ${this.sortOrder}`;
     },
-    quoteFilterValue(val) {
-      return quoteFilterValue(val);
-    },
     appendColumnFilters(filterParts) {
       appendColumnFilters(filterParts, this.columnFilters);
-    },
-    hasQueryValue(val) {
-      return hasQueryValue(val);
     },
     appendPageScopedFilters(filterParts) {
       appendPageScopedFilters(filterParts, {
@@ -1068,7 +1055,7 @@ export default {
         const parentClause = entityIdEq(this.parentField, this.parentId);
         if (parentClause) filterParts.push(parentClause);
         if (this.rowFilter?.field) {
-          const quotedRowVal = this.quoteFilterValue(this.rowFilter.value);
+          const quotedRowVal = quoteFilterValue(this.rowFilter.value);
           if (quotedRowVal !== null) filterParts.push(`${this.rowFilter.field} eq ${quotedRowVal}`);
         }
         this.appendPageScopedFilters(filterParts);

@@ -64,10 +64,10 @@ export function applyTreeRowDrop({
   treeConfig = {},
   markDirty = () => {}
 }) {
-  const cfg = treeConfig || {};
+  const cfg = normalizeMeta(treeConfig || {});
   const pField = cfg.parentField || 'parentId';
   const childrenField = cfg.childrenField || 'children';
-  const rootRaw = cfg.rootParentValue ?? cfg.RootParentValue ?? '0';
+  const rootRaw = cfg.rootParentValue ?? '0';
   const rowId = (row) => (row == null ? null : (row.id ?? row.Id));
   const rowParent = (row) => (row == null ? null : (row.parentId ?? row.ParentId ?? row[pField]));
   const toParentId = (v) => {
@@ -170,24 +170,6 @@ export function applyTreeRowDrop({
     relevelFlat(rows);
     if (toChild) reloadTree = true;
   }
-
-  const flat = [];
-  const collect = (nodes) => {
-    (nodes || []).forEach((n) => {
-      if (!n) return;
-      flat.push(n);
-      const kids = n[childrenField] || n.children;
-      if (Array.isArray(kids) && kids.length) collect(kids);
-    });
-  };
-  if (hasNested) collect(rows);
-  else flat.push(...rows);
-
-  const shown = new Set(flat);
-  const hidden = tableData.filter(r => !shown.has(r));
-  hidden.forEach(r => {
-    if (!tableData.includes(r)) tableData.push(r);
-  });
 
   if (reloadTree) {
     tableData.forEach((r) => {

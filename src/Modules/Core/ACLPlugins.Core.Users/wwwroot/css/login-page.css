@@ -382,20 +382,20 @@ border-color: #0f6cbd;
 box-shadow: 0 2px 6px rgba(15, 108, 189, 0.08);
 }
 
-.demo-card-top {
+.fluent-login-viewport .demo-card-top {
 display: flex;
 align-items: center;
 justify-content: space-between;
 margin-bottom: 2px;
 }
 
-.demo-role-name {
+.fluent-login-viewport .demo-role-name {
 font-size: 12px;
 font-weight: 600;
 color: #1e293b;
 }
 
-.demo-account-text {
+.fluent-login-viewport .demo-account-text {
 font-size: 11px;
 color: #64748b;
 }

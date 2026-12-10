@@ -218,6 +218,8 @@
 <script>
 import { markSelectionCollectionEdited, clearDependentSelections, writeSelectionField } from '../helpers/selectionDependencies.js';
 import { loadEntitySelectionRows } from './helpers/entityListData.js';
+import { normalizeUiConfig } from './helpers/normalizeMeta.js';
+import { excludeAuditProperties } from './helpers/columnSchema.js';
 import FormItemRenderer from '/_content/ACLPlugins.Core/vue-components/FormItemRenderer.vue';
 
 export default {
@@ -241,25 +243,27 @@ export default {
     };
   },
   computed: {
+    normalizedConfig() {
+      return normalizeUiConfig(this.uiConfig || {});
+    },
     computedGridColumns() {
-      const raw = this.uiConfig?.columnDefinitions;
+      const raw = this.normalizedConfig?.columnDefinitions;
       if (raw) return this.normalizeGridTemplate(raw);
-      const cols = this.uiConfig.formColumns || 2;
+      const cols = this.normalizedConfig.formColumns || 2;
       return `repeat(${cols}, 1fr)`;
     },
     computedFormProps() {
-      let rawProps = this.uiConfig.detailProperties;
+      let rawProps = this.normalizedConfig.detailProperties;
       if (!rawProps || rawProps.length === 0) {
-        rawProps = this.uiConfig.listProperties || this.uiConfig.properties || [];
+        rawProps = this.normalizedConfig.listProperties || this.normalizedConfig.properties || [];
       }
-      const auditNames = new Set(['createdby', 'createdat', 'updatedby', 'updatedat', 'isdeleted', 'deletedat', 'deletedby']);
-      return rawProps.filter(p => !auditNames.has((p.propertyName || '').toLowerCase()));
+      return excludeAuditProperties(rawProps);
     },
     formGroups() {
       const props = this.computedFormProps;
-      const groupMetaList = this.uiConfig.groups || [];
-      const defaultRawStyle = this.uiConfig.defaultGroupStyle !== undefined
-        ? this.uiConfig.defaultGroupStyle
+      const groupMetaList = this.normalizedConfig.groups || [];
+      const defaultRawStyle = this.normalizedConfig.defaultGroupStyle !== undefined
+        ? this.normalizedConfig.defaultGroupStyle
         : 'Line';
 
       const normalizeStyleName = (s) => {
@@ -334,9 +338,9 @@ export default {
     fieldLabels() {
       const labels = {};
       const all = [
-        ...(this.uiConfig.detailProperties || []),
-        ...(this.uiConfig.properties || []),
-        ...(this.uiConfig.queryProperties || [])
+        ...(this.normalizedConfig.detailProperties || []),
+        ...(this.normalizedConfig.properties || []),
+        ...(this.normalizedConfig.queryProperties || [])
       ];
       all.forEach(p => {
         const name = p.propertyName;
@@ -351,7 +355,7 @@ export default {
       return { ...(this.modelValue || {}), isNew: this.isNew };
     },
     computedFields() {
-      return this.uiConfig.computedFields || [];
+      return this.normalizedConfig.computedFields || [];
     }
   },
   watch: {
@@ -365,7 +369,7 @@ export default {
   },
   methods: {
     readSelectionField(request) {
-      return loadEntitySelectionRows({...request, entity:this.entityName, viewCode:this.uiConfig.viewCode});
+      return loadEntitySelectionRows({...request, entity:this.entityName, viewCode:this.normalizedConfig.viewCode});
     },
     isGroupCollapsed(groupName) {
       if (!groupName) return false;

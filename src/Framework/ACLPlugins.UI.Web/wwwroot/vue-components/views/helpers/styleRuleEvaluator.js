@@ -38,8 +38,6 @@ export function evalRowExpression(expression, row, readValue = getRowValue) {
     }
 
     expr = expr
-      .replace(/&&/g, '&&')
-      .replace(/\|\|/g, '||')
       .replace(/\bAND\b/gi, '&&')
       .replace(/\bOR\b/gi, '||');
 

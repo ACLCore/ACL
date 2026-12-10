@@ -24,9 +24,7 @@ public static class EntityWriteStamper
         using (ManagedEntity.SuspendValidation())
         {
             SetManaged(managed, props, nameof(ISoftDelete.IsDeleted), true);
-            SetManaged(managed, props, "UpdatedAt", utcNow);
-            if (!string.IsNullOrEmpty(currentUser?.UserId))
-                SetManaged(managed, props, "UpdatedBy", currentUser.UserId);
+            SetUpdatedFields(managed, props, currentUser, utcNow);
         }
 
         return true;
@@ -53,10 +51,15 @@ public static class EntityWriteStamper
         var props = ManagedPropertyRepository.Instance.GetProperties(typeof(TEntity));
         using (ManagedEntity.SuspendValidation())
         {
-            SetManaged(managed, props, "UpdatedAt", utcNow);
-            if (!string.IsNullOrEmpty(currentUser?.UserId))
-                SetManaged(managed, props, "UpdatedBy", currentUser.UserId);
+            SetUpdatedFields(managed, props, currentUser, utcNow);
         }
+    }
+
+    private static void SetUpdatedFields(ManagedEntity managed, IReadOnlyList<IManagedProperty> props, ICurrentUserService? currentUser, DateTime utcNow)
+    {
+        SetManaged(managed, props, "UpdatedAt", utcNow);
+        if (!string.IsNullOrEmpty(currentUser?.UserId))
+            SetManaged(managed, props, "UpdatedBy", currentUser.UserId);
     }
 
     /// <summary>新行的组织/企业一律由 <see cref="OrgScope"/> 决定。</summary>
@@ -81,7 +84,7 @@ public static class EntityWriteStamper
     private static void EnsureFits(string value, string name)
     {
         if (value.Length > IHasOrg.MaxLength)
-            throw new ACLPlugins.Abstractions.Routing.InvalidRequestException($"{name} 最长 {IHasOrg.MaxLength} 位。");
+            throw new ACLPlugins.Abstractions.Routing.InvalidRequestException("{0} 最长 {1} 位。", name, IHasOrg.MaxLength);
     }
 
     private static void SetManaged(ManagedEntity entity, IReadOnlyList<IManagedProperty> props, string name, object? value)

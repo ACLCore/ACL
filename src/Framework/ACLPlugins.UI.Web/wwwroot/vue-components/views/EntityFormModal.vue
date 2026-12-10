@@ -123,7 +123,7 @@ import { registerPendingChanges, confirmLeave } from '../helpers/pendingChanges.
 import EntityFormBody from './EntityFormBody.vue';
 import AclTable from '/_content/ACLPlugins.Core/vue-components/AclTable.vue';
 import { loadEntityChildRows } from './helpers/entityListData.js';
-import { normalizeTableColumn, coerceIfSafeNumber, buildRow, collectSelectionAliases } from '/_content/ACLPlugins.Core/vue-components/views/helpers/columnSchema.js';
+import { normalizeTableColumn, coerceIfSafeNumber, buildRow, collectSelectionAliases, excludeAuditProperties } from '/_content/ACLPlugins.Core/vue-components/views/helpers/columnSchema.js';
 import { preloadCommandModules, getCommandModule, runCustomCommand, getIconClass } from '/_content/ACLPlugins.Core/vue-components/views/helpers/commandRunner.js';
 import { pickField, persistedRowId, entityIdEq, prepareEntityPayload, newRowPositionOf, sortOrderForInsertedRow } from '/_content/ACLPlugins.Core/vue-components/views/helpers/viewPageMode.js';
 import { normalizeMeta } from './helpers/normalizeMeta.js';
@@ -209,9 +209,7 @@ export default {
       return children.filter(child => !this.childAddRequiresSavedParent(child));
     },
     computedFormProps() {
-      const rawProps = this.uiConfig.detailProperties || [];
-      const auditNames = new Set(['createdby', 'createdat', 'updatedby', 'updatedat', 'isdeleted', 'deletedat', 'deletedby']);
-      return rawProps.filter(p => !auditNames.has((p.propertyName || '').toLowerCase()));
+      return excludeAuditProperties(this.uiConfig.detailProperties || []);
     },
     // 字段名 → 中文标题，供"请先选择供应商"这类联动提示使用
     fieldLabels() {
