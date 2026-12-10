@@ -129,6 +129,53 @@ namespace ACLPlugins.UI.Definition.ClientMetaModel
 
         /// <summary>便捷获取首条 Visible 条件。</summary>
         public UiConditionRule? VisibleRule => DynamicRules.Find(r => r.Behavior == UiBehaviorType.Visible)?.Condition;
+
+        /// <summary>深拷贝属性元数据，用于按视图上下文隔离 Query/List/Details/Import 配置。</summary>
+        public EntityPropertyMeta Clone() => new()
+        {
+            PropertyName = PropertyName,
+            Label = Label,
+            IsReadonly = IsReadonly,
+            IsReadonlyOnUpdate = IsReadonlyOnUpdate,
+            IsReadonlyOnInsert = IsReadonlyOnInsert,
+            IsFixedColumn = IsFixedColumn,
+            IsTreeNode = IsTreeNode,
+            EditorType = EditorType,
+            QueryOperator = QueryOperator,
+            RowSpan = RowSpan,
+            ColSpan = ColSpan,
+            Row = Row,
+            Column = Column,
+            Group = Group,
+            GroupStyle = GroupStyle,
+            IsRequired = IsRequired,
+            SearchOnEnter = SearchOnEnter,
+            IsSortable = IsSortable,
+            MergeCells = MergeCells,
+            Align = Align,
+            IsMultiSelect = IsMultiSelect,
+            AutoComplete = AutoComplete,
+            MaxWidth = MaxWidth,
+            Width = Width,
+            MinWidth = MinWidth,
+            Format = Format,
+            EnumOptions = EnumOptions == null ? null : new List<ACLPlugins.Abstractions.Extensions.EnumOption>(EnumOptions),
+            Selection = Selection?.Clone(),
+            DependsOn = DependsOn == null ? null : new List<string>(DependsOn),
+            ConfirmOnChange = ConfirmOnChange,
+            DefaultValue = DefaultValue,
+            HasDefaultValue = HasDefaultValue,
+            DynamicRules = DynamicRules.Select(r => r.Clone()).ToList(),
+            ValidationRules = ValidationRules.Select(r => r.Clone()).ToList(),
+            EditorSwitchRules = EditorSwitchRules.Select(r => r.Clone()).ToList(),
+            RuleDependencies = RuleDependencies == null ? new List<string>() : new List<string>(RuleDependencies),
+            CellComponent = CellComponent,
+            LinkUrlTemplate = LinkUrlTemplate,
+            LinkTitleTemplate = LinkTitleTemplate,
+            LinkTarget = LinkTarget,
+            Tooltip = Tooltip,
+            InfoPlacement = InfoPlacement
+        };
     }
 
     /// <summary>超链接列的打开方式</summary>

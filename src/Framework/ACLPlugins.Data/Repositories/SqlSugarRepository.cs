@@ -462,55 +462,10 @@ namespace ACLPlugins.Data
         }
 
         private bool TryMarkSoftDeleted(TEntity entity)
-        {
-            if (!EntityDeleteBehavior.UsesSoftDelete(typeof(TEntity)))
-                return false;
-            if (entity is not ISoftDelete || entity is not ManagedEntity managed)
-                return false;
-
-            var props = ManagedPropertyRepository.Instance.GetProperties(typeof(TEntity));
-            using (ManagedEntity.SuspendValidation())
-            {
-                SetManaged(managed, props, nameof(ISoftDelete.IsDeleted), true);
-                SetManaged(managed, props, "UpdatedAt", DateTime.UtcNow);
-                if (!string.IsNullOrEmpty(_currentUser?.UserId))
-                    SetManaged(managed, props, "UpdatedBy", _currentUser.UserId);
-            }
-
-            return true;
-        }
+            => EntityWriteStamper.TryMarkSoftDeleted(entity, _currentUser, DateTime.UtcNow);
 
         private void StampCreatedAudit(TEntity entity, bool keepEntityOrg = false)
-        {
-            if (entity is not ManagedEntity managed)
-                return;
-
-            var props = ManagedPropertyRepository.Instance.GetProperties(typeof(TEntity));
-            using (ManagedEntity.SuspendValidation())
-            {
-                SetManaged(managed, props, "CreatedAt", DateTime.UtcNow);
-                if (!string.IsNullOrEmpty(_currentUser?.UserId))
-                    SetManaged(managed, props, "CreatedBy", _currentUser.UserId);
-                if (!keepEntityOrg)
-                    StampOrg(managed, props);
-            }
-        }
-
-        /// <summary>新行的组织/企业一律由 <see cref="ACLPlugins.Security.OrgScope"/> 决定。</summary>
-        private void StampOrg(ManagedEntity managed, IReadOnlyList<IManagedProperty> props)
-        {
-            if (managed is not IHasOrg and not IHasSharedOrg)
-                return;
-
-            var current = managed is IHasOrg o ? (o.OrgId, o.EnterpriseId) : (((IHasSharedOrg)managed).OrgId, ((IHasSharedOrg)managed).EnterpriseId);
-            Scope.StampNew(current.Item1, current.Item2, (orgId, enterpriseId) =>
-            {
-                EnsureFits(orgId, nameof(IHasOrg.OrgId));
-                EnsureFits(enterpriseId, nameof(IHasOrg.EnterpriseId));
-                SetManaged(managed, props, nameof(IHasOrg.OrgId), orgId);
-                SetManaged(managed, props, nameof(IHasOrg.EnterpriseId), enterpriseId);
-            }, globalIsDefault: true);
-        }
+            => EntityWriteStamper.StampCreatedAudit(entity, _currentUser, DateTime.UtcNow, keepEntityOrg);
 
         /// <inheritdoc />
         public string ReadScopeKey
@@ -538,31 +493,8 @@ namespace ACLPlugins.Data
 
         private ACLPlugins.Security.OrgScope Scope => ACLPlugins.Security.OrgScope.For(_currentUser);
 
-        private static void EnsureFits(string value, string name)
-        {
-            if (value.Length > IHasOrg.MaxLength)
-            {
-                throw new ACLPlugins.Abstractions.Routing.InvalidRequestException($"{name} 最长 {IHasOrg.MaxLength} 位。");
-            }
-        }
-
         private void StampUpdatedAudit(ManagedEntity managed)
-        {
-            var props = ManagedPropertyRepository.Instance.GetProperties(typeof(TEntity));
-            using (ManagedEntity.SuspendValidation())
-            {
-                SetManaged(managed, props, "UpdatedAt", DateTime.UtcNow);
-                if (!string.IsNullOrEmpty(_currentUser?.UserId))
-                    SetManaged(managed, props, "UpdatedBy", _currentUser.UserId);
-            }
-        }
-
-        private static void SetManaged(ManagedEntity entity, IReadOnlyList<IManagedProperty> props, string name, object? value)
-        {
-            var property = props.FirstOrDefault(p => p.Name == name);
-            if (property != null)
-                entity.SetPropertyValue(property, value);
-        }
+            => EntityWriteStamper.StampUpdatedAudit<TEntity>(managed, _currentUser, DateTime.UtcNow);
 
         public async Task<int> GetCountAsync(CancellationToken cancellationToken = default)
         {

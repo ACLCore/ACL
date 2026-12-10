@@ -15,7 +15,6 @@ using ACLPlugins.Data.Operations.DTOs;
 using ACL.SharedEntities;
 using ACLPlugins.Data.Services;
 using ACLPlugins.Security;
-using ACLPlugins.Security;
 
 namespace ACLPlugins.Runtime.Endpoints
 {
@@ -34,60 +33,7 @@ namespace ACLPlugins.Runtime.Endpoints
 
         private int DefaultPageSize => ServiceProvider?.GetService<IConfiguration>()?.GetValue<int>("Pagination:DefaultPageSize", 50) ?? 50;
 
-        /// <summary>
-        /// 列表和导出会连带加载子表/关联实体（客户端 includes + 视图自动带出的），每个都要有查看权限。
-        /// 返回第一个没有查看权限的实体；都有权限时返回 null。
-        /// </summary>
-        private async Task<(string Entity, string Code)?> FindDeniedIncludeAsync(string entity, IEnumerable<string>? includes, string? viewCode)
-        {
-            // 客户端明确要的 includes 没权限就拒绝；视图自动带出的由 FindDeniedViewEagerLoadAsync 去掉，不拒绝整个列表。
-            foreach (var related in Data.GetIncludedEntityNames(entity, includes, viewCode, includeViewEagerLoad: false))
-            {
-                if (string.Equals(related, entity, StringComparison.OrdinalIgnoreCase)) continue;
-                var code = EntityPermission.For(related, "View");
-                if (!await CheckPermissionAsync(code)) return (related, code);
-            }
-            return null;
-        }
-
-        /// <summary>
-        /// 视图自动带出（EagerLoadProperties）但当前用户没有查看权限的属性。
-        /// 这些属性不加载、返回空，主表照常返回：只有 CodeRule.View 的人也能打开编码规则列表，只是看不到明细。
-        /// </summary>
-        private async Task<List<string>> FindDeniedViewEagerLoadAsync(string entity, string? viewCode)
-        {
-            var denied = new List<string>();
-            foreach (var path in Data.GetViewEagerLoadProperties(entity, viewCode))
-            {
-                foreach (var related in Data.GetIncludedEntityNames(entity, new[] { path }, viewCode, includeViewEagerLoad: false))
-                {
-                    if (string.Equals(related, entity, StringComparison.OrdinalIgnoreCase)) continue;
-                    if (!await CheckPermissionAsync(EntityPermission.For(related, "View")))
-                    {
-                        // 只去掉第一段：嵌套路径 A.B 里 B 没权限时，整个 A 不带出（A 下面的 B 会随 A 一起懒加载）。
-                        denied.Add(path.Split('.')[0].Trim());
-                        break;
-                    }
-                }
-            }
-            return denied;
-        }
-
-        /// <summary>
-        /// 结果里经子列表属性（任意层级）能带出、当前用户没有查看权限的子表实体名。
-        /// 子列表会在序列化时懒加载，所以不能只看视图声明的自动带出，所有子列表都要判断；没权限的返回空集合。
-        /// </summary>
-        private async Task<List<string>> FindDeniedChildEntitiesAsync(string entity)
-        {
-            var denied = new List<string>();
-            foreach (var related in Data.GetReachableChildEntityNames(entity))
-            {
-                if (string.Equals(related, entity, StringComparison.OrdinalIgnoreCase)) continue;
-                if (!EntityRegistry.ContainsEntity(related)) continue;
-                if (!await CheckPermissionAsync(EntityPermission.For(related, "View"))) denied.Add(related);
-            }
-            return denied;
-        }
+        private EntityReadAccessPolicy ReadAccess => EntityReadAccessPolicy.For(Data, CheckPermissionAsync);
 
         /// <summary>Read one declared aggregate selection through its authorized owner page.</summary>
         [ApiFunction(Route = "/{entity}/{id}/fields/{field}", Method = "GET", Description = "读取集合选择字段", CheckPermission = false)]
@@ -106,7 +52,7 @@ namespace ACLPlugins.Runtime.Endpoints
         /// 分页查询 (GET)。
         /// </summary>
         [ApiFunction(Route = "/{entity}/list", Method = "GET", Description = "分页查询实体列表", CheckPermission = false)]
-        public async Task<ApiResponse<PagedResult<object>>> ListGet(
+        public Task<ApiResponse<PagedResult<object>>> ListGet(
             string entity,
             string? filter = null,
             string? orderBy = null,
@@ -114,49 +60,18 @@ namespace ACLPlugins.Runtime.Endpoints
             int? pageSize = null,
             string? includes = null,
             string? viewCode = null)
-        {
-            if (!EntityRegistry.ContainsEntity(entity))
-                return Fail<PagedResult<object>>($"Entity {entity} is not registered.", KnownErrorCodes.NotFound);
-
-            if (!await CheckPermissionAsync(EntityPermission.For(entity, "View")))
-                throw ForbiddenException.NoPermission(EntityPermission.For(entity, "View"), entity);
-
-            var includeList = ParseIncludes(includes);
-            var deniedInclude = await FindDeniedIncludeAsync(entity, includeList, viewCode);
-            if (deniedInclude != null)
-                throw ForbiddenException.NoPermission(deniedInclude.Value.Code, deniedInclude.Value.Entity);
-
-            var finalFilter = filter;
-            var result = await Data.GetAllPagedAsync(
-                entity,
-                finalFilter,
-                orderBy,
-                pageIndex ?? 1,
-                pageSize ?? DefaultPageSize,
-                includeList,
-                viewCode: viewCode,
-                skipEagerLoad: await FindDeniedViewEagerLoadAsync(entity, viewCode),
-                deniedChildEntities: await FindDeniedChildEntitiesAsync(entity));
-
-            return Ok(result);
-        }
+            => ExecuteListAsync(entity, filter, orderBy, pageIndex ?? 1, pageSize ?? DefaultPageSize, ParseIncludes(includes), viewCode);
 
         /// <summary>
         /// 分页查询 (POST)。
         /// </summary>
         [ApiFunction(Route = "/{entity}/list", Method = "POST", Description = "分页查询实体列表", CheckPermission = false)]
-        public async Task<ApiResponse<PagedResult<object>>> ListPost(
+        public Task<ApiResponse<PagedResult<object>>> ListPost(
             string entity,
             JsonElement payload = default,
             string? includes = null,
             string? viewCode = null)
         {
-            if (!EntityRegistry.ContainsEntity(entity))
-                return Fail<PagedResult<object>>($"Entity {entity} is not registered.", KnownErrorCodes.NotFound);
-
-            if (!await CheckPermissionAsync(EntityPermission.For(entity, "View")))
-                throw ForbiddenException.NoPermission(EntityPermission.For(entity, "View"), entity);
-
             string? filter = null;
             string? orderBy = null;
             int pageIndex = 1;
@@ -167,16 +82,12 @@ namespace ACLPlugins.Runtime.Endpoints
             {
                 if (TryGetPropertyIgnoreCase(payload, "Filter", out var fp) && fp.ValueKind == JsonValueKind.String)
                     filter = fp.GetString();
-
                 if (TryGetPropertyIgnoreCase(payload, "OrderBy", out var op) && op.ValueKind == JsonValueKind.String)
                     orderBy = op.GetString();
-
                 if (TryGetPropertyIgnoreCase(payload, "PageIndex", out var pip) && pip.ValueKind == JsonValueKind.Number)
                     pageIndex = pip.GetInt32();
-
                 if (TryGetPropertyIgnoreCase(payload, "PageSize", out var psp) && psp.ValueKind == JsonValueKind.Number)
                     pageSize = psp.GetInt32();
-
                 if (TryGetPropertyIgnoreCase(payload, "Includes", out var incProp))
                 {
                     if (incProp.ValueKind == JsonValueKind.Array)
@@ -192,14 +103,35 @@ namespace ACLPlugins.Runtime.Endpoints
                 }
             }
 
-            var deniedInclude = await FindDeniedIncludeAsync(entity, includeList, viewCode);
-            if (deniedInclude != null)
-                throw ForbiddenException.NoPermission(deniedInclude.Value.Code, deniedInclude.Value.Entity);
+            return ExecuteListAsync(entity, filter, orderBy, pageIndex, pageSize, includeList, viewCode);
+        }
 
-            var finalFilter = filter;
-            var result = await Data.GetAllPagedAsync(entity, finalFilter, orderBy, pageIndex, pageSize, includeList, viewCode: viewCode,
-                skipEagerLoad: await FindDeniedViewEagerLoadAsync(entity, viewCode),
-                deniedChildEntities: await FindDeniedChildEntitiesAsync(entity));
+        private async Task<ApiResponse<PagedResult<object>>> ExecuteListAsync(
+            string entity,
+            string? filter,
+            string? orderBy,
+            int pageIndex,
+            int pageSize,
+            List<string> includeList,
+            string? viewCode)
+        {
+            if (!EntityRegistry.ContainsEntity(entity))
+                return Fail<PagedResult<object>>($"Entity {entity} is not registered.", KnownErrorCodes.NotFound);
+
+            if (!await CheckPermissionAsync(EntityPermission.For(entity, "View")))
+                throw ForbiddenException.NoPermission(EntityPermission.For(entity, "View"), entity);
+
+            var access = await ReadAccess.ResolveAsync(entity, includeList, viewCode);
+            var result = await Data.GetAllPagedAsync(
+                entity,
+                filter,
+                orderBy,
+                pageIndex,
+                pageSize,
+                includeList,
+                viewCode: viewCode,
+                skipEagerLoad: access.SkipEagerLoad,
+                deniedChildEntities: access.DeniedChildEntities);
             return Ok(result);
         }
 
@@ -226,21 +158,7 @@ namespace ACLPlugins.Runtime.Endpoints
             if (!await CheckPermissionAsync(requiredPerm))
                 throw ForbiddenException.NoPermission(requiredPerm, entity);
 
-            try
-            {
-                var result = await Data.SaveAsync(entity, payload, forcedAction, viewCode);
-                return Ok(result);
-            }
-            catch (Exception ex)
-            {
-                var validation = FindValidationException(ex);
-                if (validation != null)
-                {
-                    return Fail<object>(validation.Message, KnownErrorCodes.ValidationFailed, validation);
-                }
-
-                throw;
-            }
+            return await ExecuteWithValidationAsync(() => Data.SaveAsync(entity, payload, forcedAction, viewCode));
         }
 
         /// <summary>
@@ -252,16 +170,10 @@ namespace ACLPlugins.Runtime.Endpoints
             if (!EntityRegistry.ContainsEntity(entity))
                 return Fail<object>($"Entity {entity} is not registered.", KnownErrorCodes.NotFound);
 
-            if (payload.ValueKind == JsonValueKind.Object)
+            if (payload.ValueKind == JsonValueKind.Object && string.IsNullOrWhiteSpace(viewCode)
+                && TryGetPropertyIgnoreCase(payload, "viewCode", out var vc) && vc.ValueKind == JsonValueKind.String)
             {
-                // body 内 viewCode 与 query 二选一；query 优先（与 /save 对齐）
-                if (string.IsNullOrWhiteSpace(viewCode))
-                {
-                    if (payload.TryGetProperty("viewCode", out var vc) && vc.ValueKind == JsonValueKind.String)
-                        viewCode = vc.GetString();
-                    else if (payload.TryGetProperty("ViewCode", out var vc2) && vc2.ValueKind == JsonValueKind.String)
-                        viewCode = vc2.GetString();
-                }
+                viewCode = vc.GetString();
             }
 
             foreach (var action in Data.ResolveBatchSaveActions(entity, payload, viewCode).Select(EntityPermission.ActionName).Distinct())
@@ -271,17 +183,21 @@ namespace ACLPlugins.Runtime.Endpoints
                     throw ForbiddenException.NoPermission(code, entity);
             }
 
+            return await ExecuteWithValidationAsync(async () =>
+                (object)new { success = await Data.BatchSavePayloadAsync(entity, payload, viewCode) });
+        }
+
+        private async Task<ApiResponse<object>> ExecuteWithValidationAsync(Func<Task<object>> work)
+        {
             try
             {
-                var success = await Data.BatchSavePayloadAsync(entity, payload, viewCode);
-                return Ok<object>(new { success });
+                return Ok(await work());
             }
             catch (Exception ex)
             {
                 var validation = FindValidationException(ex);
                 if (validation != null)
                     return Fail<object>(validation.Message, KnownErrorCodes.ValidationFailed, validation);
-
                 throw;
             }
         }
@@ -316,35 +232,26 @@ namespace ACLPlugins.Runtime.Endpoints
             }
 
             // 导出会连带加载子表/关联实体（客户端 includes + 视图自动带出的），每个都要有查看权限。
-            var deniedExportInclude = await FindDeniedIncludeAsync(entity, dto.Includes, viewCode);
-            if (deniedExportInclude != null)
-                throw ForbiddenException.NoPermission(deniedExportInclude.Value.Code, deniedExportInclude.Value.Entity);
+            var access = await ReadAccess.ResolveAsync(entity, dto.Includes, viewCode);
 
+            if (HttpContext == null)
+                return Fail<object>("HttpContext 不可用", KnownErrorCodes.InternalServerError);
 
-            if (HttpContext != null)
+            try
             {
-                try
-                {
-                    await using var stream = await Data.ExportToExcelAsync(entity, dto, viewCode, await FindDeniedViewEagerLoadAsync(entity, viewCode),
-                        await FindDeniedChildEntitiesAsync(entity), HttpContext.RequestAborted);
-                    HttpContext.Response.ContentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
-                    HttpContext.Response.Headers["Content-Disposition"] = ExcelDownloadNames.ContentDisposition(entity, ExcelDownloadNames.Export);
-                    HttpContext.Response.ContentLength = stream.Length;
-                    await stream.CopyToAsync(HttpContext.Response.Body, HttpContext.RequestAborted);
-                    return Ok<object>(new { success = true });
-                }
-                catch (OperationCanceledException) when (HttpContext.RequestAborted.IsCancellationRequested)
-                {
-                    return Ok<object>(new { success = false });
-                }
-                catch (Exception ex)
-                {
-                    LogError(ex, "导出失败 [{Entity}]", entity);
-                    return Fail<object>("导出失败，请联系管理员查看服务端日志。", KnownErrorCodes.InternalServerError);
-                }
+                await using var stream = await Data.ExportToExcelAsync(
+                    entity, dto, viewCode, access.SkipEagerLoad, access.DeniedChildEntities, HttpContext.RequestAborted);
+                return await WriteExcelStreamAsync(stream, ExcelDownloadNames.ContentDisposition(entity, ExcelDownloadNames.Export), includeLength: true, HttpContext.RequestAborted);
             }
-
-            return Fail<object>("HttpContext 不可用", KnownErrorCodes.InternalServerError);
+            catch (OperationCanceledException) when (HttpContext.RequestAborted.IsCancellationRequested)
+            {
+                return Ok<object>(new { success = false });
+            }
+            catch (Exception ex)
+            {
+                LogError(ex, "导出失败 [{Entity}]", entity);
+                return Fail<object>("导出失败，请联系管理员查看服务端日志。", KnownErrorCodes.InternalServerError);
+            }
         }
 
         /// <summary>
@@ -357,20 +264,13 @@ namespace ACLPlugins.Runtime.Endpoints
                 return Fail<object>($"Entity {entity} is not registered.", KnownErrorCodes.NotFound);
 
             if (!await HasImportPermissionAsync(entity))
-            {
                 throw ForbiddenException.NoPermission(EntityPermission.For(entity, "Import"), entity);
-            }
 
-            if (HttpContext != null)
-            {
-                var stream = await Data.GenerateImportTemplateAsync(entity, viewCode);
-                HttpContext.Response.ContentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
-                HttpContext.Response.Headers["Content-Disposition"] = ExcelDownloadNames.ContentDisposition(entity, ExcelDownloadNames.ImportTemplate);
-                await stream.CopyToAsync(HttpContext.Response.Body);
-                return Ok<object>(new { success = true });
-            }
+            if (HttpContext == null)
+                return Fail<object>("HttpContext 不可用", KnownErrorCodes.InternalServerError);
 
-            return Fail<object>("HttpContext 不可用", KnownErrorCodes.InternalServerError);
+            await using var stream = await Data.GenerateImportTemplateAsync(entity, viewCode);
+            return await WriteExcelStreamAsync(stream, ExcelDownloadNames.ContentDisposition(entity, ExcelDownloadNames.ImportTemplate));
         }
 
         /// <summary>
@@ -478,16 +378,20 @@ namespace ACLPlugins.Runtime.Endpoints
             if (req?.FailedRows == null || req.FailedRows.Count == 0)
                 return Fail<object>("没有失败数据可供导出", KnownErrorCodes.InvalidArgument);
 
-            if (HttpContext != null)
-            {
-                await using var stream = await Data.ExportFailedRowsAsync(req.FailedRows);
-                HttpContext.Response.ContentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
-                HttpContext.Response.Headers["Content-Disposition"] = ExcelDownloadNames.ContentDisposition(entity, ExcelDownloadNames.ImportFailed);
-                await stream.CopyToAsync(HttpContext.Response.Body);
-                return Ok<object>(new { success = true });
-            }
+            if (HttpContext == null)
+                return Fail<object>("HttpContext 不可用", KnownErrorCodes.InternalServerError);
 
-            return Fail<object>("HttpContext 不可用", KnownErrorCodes.InternalServerError);
+            await using var stream = await Data.ExportFailedRowsAsync(req.FailedRows);
+            return await WriteExcelStreamAsync(stream, ExcelDownloadNames.ContentDisposition(entity, ExcelDownloadNames.ImportFailed));
+        }
+
+        private async Task<ApiResponse<object>> WriteExcelStreamAsync(Stream stream, string contentDisposition, bool includeLength = false, CancellationToken ct = default)
+        {
+            HttpContext!.Response.ContentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+            HttpContext.Response.Headers["Content-Disposition"] = contentDisposition;
+            if (includeLength) HttpContext.Response.ContentLength = stream.Length;
+            await stream.CopyToAsync(HttpContext.Response.Body, ct);
+            return Ok<object>(new { success = true });
         }
 
         private async Task<bool> HasImportPermissionAsync(string entity)

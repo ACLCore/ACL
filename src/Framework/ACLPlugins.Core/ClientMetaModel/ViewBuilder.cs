@@ -528,57 +528,6 @@ namespace ACLPlugins.UI.Definition.ClientMetaModel
             });
         }
 
-        /// <summary>
-        /// 按视图上下文隔离属性元数据，避免 Query 的 Like/DateRange 等配置污染 List/Details。
-        /// </summary>
-        private static EntityPropertyMeta ClonePropertyMeta(EntityPropertyMeta source)
-        {
-            return new EntityPropertyMeta
-            {
-                PropertyName = source.PropertyName,
-                Label = source.Label,
-                IsReadonly = source.IsReadonly,
-                IsReadonlyOnUpdate = source.IsReadonlyOnUpdate,
-                IsReadonlyOnInsert = source.IsReadonlyOnInsert,
-                IsFixedColumn = source.IsFixedColumn,
-                IsTreeNode = source.IsTreeNode,
-                EditorType = source.EditorType,
-                QueryOperator = source.QueryOperator,
-                RowSpan = source.RowSpan,
-                ColSpan = source.ColSpan,
-                Row = source.Row,
-                Column = source.Column,
-                Group = source.Group,
-                GroupStyle = source.GroupStyle,
-                IsRequired = source.IsRequired,
-                SearchOnEnter = source.SearchOnEnter,
-                IsSortable = source.IsSortable,
-                MergeCells = source.MergeCells,
-                Align = source.Align,
-                IsMultiSelect = source.IsMultiSelect,
-                AutoComplete = source.AutoComplete,
-                MaxWidth = source.MaxWidth,
-                Width = source.Width,
-                MinWidth = source.MinWidth,
-                EnumOptions = source.EnumOptions == null ? null : new List<ACLPlugins.Abstractions.Extensions.EnumOption>(source.EnumOptions),
-                Selection = source.Selection?.Clone(),
-                DependsOn = source.DependsOn == null ? null : new List<string>(source.DependsOn),
-                ConfirmOnChange = source.ConfirmOnChange,
-                DefaultValue = source.DefaultValue,
-                HasDefaultValue = source.HasDefaultValue,
-                DynamicRules = source.DynamicRules.Select(r => r.Clone()).ToList(),
-                ValidationRules = source.ValidationRules.Select(r => r.Clone()).ToList(),
-                EditorSwitchRules = source.EditorSwitchRules.Select(r => r.Clone()).ToList(),
-                RuleDependencies = source.RuleDependencies == null ? new List<string>() : new List<string>(source.RuleDependencies),
-                CellComponent = source.CellComponent,
-                LinkUrlTemplate = source.LinkUrlTemplate,
-                LinkTitleTemplate = source.LinkTitleTemplate,
-                LinkTarget = source.LinkTarget,
-                Tooltip = source.Tooltip,
-                InfoPlacement = source.InfoPlacement
-            };
-        }
-
         private EntityPropertyMeta BindPropertyInternal(string propName, Type propType)
         {
             var template = Meta.Properties.FirstOrDefault(p => p.PropertyName == propName);
@@ -623,7 +572,7 @@ namespace ACLPlugins.UI.Definition.ClientMetaModel
                 return existingInContext;
             }
 
-            var clone = ClonePropertyMeta(template);
+            var clone = template.Clone();
             if (_activeGroup != null)
             {
                 clone.Group = _activeGroup.Name;
