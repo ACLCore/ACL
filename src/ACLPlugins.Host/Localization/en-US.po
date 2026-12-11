@@ -152,6 +152,78 @@ msgstr "{0} (unavailable)"
 msgid "移除该项"
 msgstr "Remove"
 
+msgid "请选择..."
+msgstr "Please select..."
+
+msgid "请先选择上游字段"
+msgstr "Select upstream field first"
+
+msgid "请先填写上游字段: {0}"
+msgstr "Fill upstream fields first: {0}"
+
+msgid "请先选择{0}"
+msgstr "Select {0} first"
+
+msgid "正在加载已选内容…"
+msgstr "Loading selected items…"
+
+msgid "清空"
+msgstr "Clear"
+
+msgid "清空选择"
+msgstr "Clear selection"
+
+msgid "打开选择窗口"
+msgstr "Open selection dialog"
+
+msgid "展开下拉选项"
+msgstr "Expand options"
+
+msgid "页面未提供集合字段读取方法"
+msgstr "Collection field loader is not configured on this page"
+
+msgid "集合未完整加载，请重新打开选择"
+msgstr "Collection is not fully loaded; reopen the selector"
+
+msgid "数据源请求失败"
+msgstr "Data source request failed"
+
+msgid "数据源不存在。"
+msgstr "Data source not found."
+
+msgid "请先登录。"
+msgstr "Please sign in first."
+
+msgid "数据源请求参数无效，请检查参数类型、分页和选中值。"
+msgstr "Invalid data source request parameters."
+
+msgid "图片 URL"
+msgstr "Image URL"
+
+msgid "预览"
+msgstr "Preview"
+
+msgid "已启用"
+msgstr "Enabled"
+
+msgid "有效"
+msgstr "Valid"
+
+msgid "无效"
+msgstr "Invalid"
+
+msgid "显示"
+msgstr "Visible"
+
+msgid "隐藏"
+msgstr "Hidden"
+
+msgid "开启"
+msgstr "On"
+
+msgid "已设置"
+msgstr "Configured"
+
 # 通用字段
 msgid "编码"
 msgstr "Code"

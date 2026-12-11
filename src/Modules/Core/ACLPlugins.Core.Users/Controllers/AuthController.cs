@@ -226,13 +226,26 @@ namespace ACLPlugins.Core.Users.Controllers
             return Ok(true);
         }
 
-        /// <summary>登出并清权限缓存。</summary>
-        [ApiFunction(Route = "/logout", Method = "POST", Description = "登出当前会话", CheckPermission = false)]
-        public ApiResponse<bool> Logout()
+        /// <summary>登出：清理当前用户权限缓存并注销刷新令牌。</summary>
+        [ApiFunction(Route = "/logout", Method = "POST", Description = "登出当前会话", AllowAnonymous = true, CheckPermission = false)]
+        public async Task<ApiResponse<bool>> Logout()
         {
-            if (CurrentUser?.UserId != null)
+            var userCode = SessionUserCode;
+            if (!string.IsNullOrWhiteSpace(userCode))
             {
-                CurrentUser.InvalidatePermissions(CurrentUser.UserId);
+                CurrentUser?.InvalidatePermissions(userCode);
+
+                var isNumericId = long.TryParse(userCode, out var parsedUid) && parsedUid > 0;
+                using (ACLPlugins.Security.DataAuthContext.LoadAll("登出：按当前会话身份吊销本用户刷新令牌"))
+                {
+                    var user = await Db.Queryable<SysUser>()
+                        .Where(u => u.UserCode == userCode || (isNumericId && u.Id == parsedUid))
+                        .FirstAsync();
+                    if (user != null)
+                    {
+                        await RefreshSessionService.RevokeAsync(Db, user.Id);
+                    }
+                }
             }
 
             AuthCookieHelper.ClearAccessToken(HttpContext);

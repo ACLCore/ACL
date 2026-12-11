@@ -22,14 +22,14 @@ namespace ACLPlugins.UI.Definition.ClientMetaModel
         private static readonly List<ViewRouteKeyMeta> _routes = new();
         private static readonly object _indexLock = new();
         private static bool _indexed;
-        private static readonly ConcurrentDictionary<Type, string> _viewCodeTypeCache = new();
+        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Type, string> _viewCodeTypeCache = new();
 
         /// <summary>
         /// 解析指定视图类的 ViewCode（若无显式 ViewCode 则回退到实体名）。
         /// </summary>
         public static string ResolveViewCode<TView>() where TView : class, new()
         {
-            return _viewCodeTypeCache.GetOrAdd(typeof(TView), t =>
+            return _viewCodeTypeCache.GetValue(typeof(TView), t =>
             {
                 var meta = BuildMeta(new TView());
                 if (meta == null)
@@ -55,15 +55,15 @@ namespace ACLPlugins.UI.Definition.ClientMetaModel
             return resolved;
         }
 
-        private static readonly ConcurrentDictionary<Type, Func<object>> _configFactoryCache = new();
-        private static readonly ConcurrentDictionary<Type, Func<object, EntityViewMeta?>> _buildMetaInvokers = new();
+        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Type, Func<object>> _configFactoryCache = new();
+        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Type, Func<object, EntityViewMeta?>> _buildMetaInvokers = new();
 
         public static object? CreateConfig(string entityName)
         {
             var type = FindConfigType(entityName);
             if (type == null) return null;
 
-            var factory = _configFactoryCache.GetOrAdd(type, t =>
+            var factory = _configFactoryCache.GetValue(type, t =>
             {
                 var newExpr = System.Linq.Expressions.Expression.New(t);
                 return System.Linq.Expressions.Expression.Lambda<Func<object>>(newExpr).Compile();
@@ -114,7 +114,7 @@ namespace ACLPlugins.UI.Definition.ClientMetaModel
             if (pageViewConfig == null) return null;
 
             var type = pageViewConfig.GetType();
-            var invoker = _buildMetaInvokers.GetOrAdd(type, t =>
+            var invoker = _buildMetaInvokers.GetValue(type, t =>
             {
                 var build = t.GetMethod("Build", BindingFlags.Public | BindingFlags.Instance, Type.EmptyTypes)
                     ?? t.BaseType?.GetMethod("Build", BindingFlags.Public | BindingFlags.Instance, Type.EmptyTypes);

@@ -1,12 +1,12 @@
 # ACLPlugins
 
 [![CI](https://github.com/ACLCore/ACL/actions/workflows/ci.yml/badge.svg)](https://github.com/ACLCore/ACL/actions/workflows/ci.yml)
-![.NET](https://img.shields.io/badge/.NET-10%2B-512BD4)
+![.NET](https://img.shields.io/badge/.NET-11%2B-512BD4)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
 
 简体中文 | [English](./README.en.md)
 
-一个基于 **.NET 10+** 的模块化、可热插拔企业应用开发平台，**不用前后端分离，启动一个程序即可完整运行（无需分别启动前端和后端）**，用于快速构建 **MES、MOM、WMS、QMS、ERP、APS** 等多组织制造与企业业务系统。
+一个基于 **.NET 11+** 的模块化、可热插拔企业应用开发平台，**不用前后端分离，启动一个程序即可完整运行（无需分别启动前端和后端）**，用于快速构建 **MES、MOM、WMS、QMS、ERP、APS** 等多组织制造与企业业务系统。
 
 ![ACLPlugins 产品演示](./docs/images/demo.gif)
 
@@ -138,7 +138,7 @@ msgstr "Supplier Code"
 
 ## 快速启动
 
-环境要求：[.NET 10 SDK](https://dotnet.microsoft.com/download)（默认使用 SQLite，无需提前安装数据库或 Redis）。
+环境要求：[.NET 11 SDK](https://dotnet.microsoft.com/download)（默认使用 SQLite，无需提前安装数据库或 Redis）。
 
 ### 方式一：命令行一键启动
 

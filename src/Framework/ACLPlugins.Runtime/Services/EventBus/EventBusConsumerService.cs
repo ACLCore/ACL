@@ -75,7 +75,7 @@ namespace ACLPlugins.Runtime.Services.EventBus
                 }
             }
 
-            var eventObj = JsonSerializer.Deserialize(payload.Span, eventType);
+            var eventObj = JsonSerializer.Deserialize(payload.Span, eventType, ACLPlugins.Abstractions.Json.AclJsonDefaults.OptionsFor(eventType));
             if (eventObj is not IEvent @event)
             {
                 _logger.LogWarning("[EventBus] Failed to deserialize '{EventType}'.", eventTypeName);

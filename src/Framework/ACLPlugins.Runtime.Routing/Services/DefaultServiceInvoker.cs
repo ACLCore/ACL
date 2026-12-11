@@ -1,19 +1,20 @@
 using ACLPlugins.Abstractions.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using System.Collections.Concurrent;
 using System.Linq.Expressions;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 
 namespace ACLPlugins.Runtime.Routing.Services
 {
     /// <summary>
-    /// 默认服务调用器实现（基于表达式树预编译，具备近原生的高性能调用能力）
+    /// 调用插件接口方法。用弱引用表缓存编译后的委托，避免插件卸载后类型被宿主一直抓着不放。
     /// </summary>
     public class DefaultServiceInvoker : IServiceInvoker
     {
         private readonly ILogger<DefaultServiceInvoker> _logger;
-        private readonly ConcurrentDictionary<MethodInfo, Func<object, object?[], object?>> _compiledMethods = new();
+        private readonly ConditionalWeakTable<MethodInfo, Func<object, object?[], object?>> _compiledMethods = new();
+        private readonly ConditionalWeakTable<Type, Func<object, Task<object?>>> _valueTaskAdapters = new();
 
         public DefaultServiceInvoker(ILogger<DefaultServiceInvoker> logger)
         {
@@ -28,37 +29,58 @@ namespace ACLPlugins.Runtime.Routing.Services
             if (function == null) throw new ArgumentNullException(nameof(function));
             if (serviceProvider == null) throw new ArgumentNullException(nameof(serviceProvider));
 
-            // 1. 从 DI 容器解析或创建服务实例（支持构造函数注入）
             var instance = ActivatorUtilities.GetServiceOrCreateInstance(serviceProvider, function.ServiceType);
-
-            // 如果继承了 PluginEndpoint，自动注入当前请求的作用域容器上下文
             if (instance is ApiEndpoint endpoint)
             {
                 endpoint.AttachContext(serviceProvider);
             }
 
-            // 2. 获取或编译方法调用委托
-            var invoker = _compiledMethods.GetOrAdd(function.MethodInfo, CompileMethod);
-
-            // 3. 执行调用
+            var invoker = _compiledMethods.GetValue(function.MethodInfo, CompileMethod);
             var result = invoker(instance, parameters);
 
-            // 4. 处理异步返回值 Task / Task<T> / ValueTask
+            var declaredReturn = function.MethodInfo.ReturnType;
+
             if (result is Task task)
             {
                 await task.ConfigureAwait(false);
-
-                var resultProp = task.GetType().GetProperty("Result");
-                if (resultProp != null)
+                if (!declaredReturn.IsGenericType)
                 {
-                    return resultProp.GetValue(task);
+                    return null;
                 }
 
-                return null; // Task（无返回值）
+                return declaredReturn.GetProperty("Result")?.GetValue(task);
+            }
+
+            if (result is ValueTask voidValueTask)
+            {
+                await voidValueTask.ConfigureAwait(false);
+                return null;
+            }
+
+            if (result != null && declaredReturn.IsGenericType && declaredReturn.GetGenericTypeDefinition() == typeof(ValueTask<>))
+            {
+                var adapter = _valueTaskAdapters.GetValue(declaredReturn, BuildValueTaskAdapter);
+                return await adapter(result).ConfigureAwait(false);
             }
 
             return result;
         }
+
+        private static Func<object, Task<object?>> BuildValueTaskAdapter(Type valueTaskType)
+        {
+            var payloadType = valueTaskType.GetGenericArguments()[0];
+            var helper = typeof(DefaultServiceInvoker)
+                .GetMethod(nameof(AwaitGenericValueTaskAsync), BindingFlags.NonPublic | BindingFlags.Static)!
+                .MakeGenericMethod(payloadType);
+
+            var boxedParam = Expression.Parameter(typeof(object), "boxedValueTask");
+            var castValueTask = Expression.Convert(boxedParam, valueTaskType);
+            var call = Expression.Call(helper, castValueTask);
+            return Expression.Lambda<Func<object, Task<object?>>>(call, boxedParam).Compile();
+        }
+
+        private static async Task<object?> AwaitGenericValueTaskAsync<T>(ValueTask<T> valueTask)
+            => await valueTask.ConfigureAwait(false);
 
         private Func<object, object?[], object?> CompileMethod(MethodInfo method)
         {

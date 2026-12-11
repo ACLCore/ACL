@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Reflection;
 using System.Runtime.Loader;
 
@@ -13,6 +14,9 @@ public static class PluginAssemblyCatalog
     private static AssemblyLoadContext[] _activeContexts = Array.Empty<AssemblyLoadContext>();
     private static Assembly[]? _assemblies;
     private static Type[]? _types;
+    private static long _generationVersion;
+
+    public static long GenerationVersion => Interlocked.Read(ref _generationVersion);
 
     public static bool IsCandidateAssembly(Assembly assembly)
     {
@@ -52,10 +56,83 @@ public static class PluginAssemblyCatalog
             _activeContexts = snapshot;
             _assemblies = null;
             _types = null;
+            Interlocked.Increment(ref _generationVersion);
         }
 
         // 插件重载：以插件类型为键/值的静态缓存全部作废，避免旧插件 ALC 被框架缓存持有
         PluginTypeCaches.ResetAll();
+    }
+
+    /// <summary>判断类型所属的插件上下文是否仍在使用。</summary>
+    public static bool IsActiveContext(Type type)
+    {
+        ArgumentNullException.ThrowIfNull(type);
+        var alc = AssemblyLoadContext.GetLoadContext(type.Assembly);
+        if (alc == null || alc == AssemblyLoadContext.Default || !alc.IsCollectible)
+            return true;
+
+        AssemblyLoadContext[] snapshot;
+        lock (Gate)
+        {
+            snapshot = _activeContexts;
+        }
+        return Array.IndexOf(snapshot, alc) >= 0;
+    }
+
+    private static class CollectibleTypeAnchor<T>
+    {
+        public static readonly ConcurrentBag<object> Items = new();
+    }
+
+    /// <summary>找出类型里的可回收插件类型。</summary>
+    public static Type? FindCollectibleType(Type? type)
+    {
+        if (type == null) return null;
+        if (type.IsByRef || type.IsPointer || type.IsArray)
+            return FindCollectibleType(type.GetElementType());
+        if (type.Assembly.IsCollectible && !type.ContainsGenericParameters)
+            return type;
+        if (type.IsGenericType)
+        {
+            foreach (var arg in type.GetGenericArguments())
+            {
+                var found = FindCollectibleType(arg);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    /// <summary>把缓存对象挂到插件类型自己的泛型静态字段上，随插件程序集一起回收。</summary>
+    public static void AnchorToCollectibleType(Type collectibleType, object value)
+    {
+        ArgumentNullException.ThrowIfNull(collectibleType);
+        ArgumentNullException.ThrowIfNull(value);
+        if (!collectibleType.Assembly.IsCollectible)
+            return;
+
+        var anchorType = ResolveValidGenericArgument(collectibleType);
+        if (anchorType == null)
+            return;
+
+        var bag = (ConcurrentBag<object>)typeof(CollectibleTypeAnchor<>)
+            .MakeGenericType(anchorType)
+            .GetField(nameof(CollectibleTypeAnchor<object>.Items))!
+            .GetValue(null)!;
+        bag.Add(value);
+    }
+
+    private static Type? ResolveValidGenericArgument(Type type)
+    {
+        if (!type.IsByRef && !type.IsPointer && !type.ContainsGenericParameters && !type.IsByRefLike && !(type.IsAbstract && type.IsSealed))
+            return type;
+
+        foreach (var candidate in type.Assembly.GetTypes())
+        {
+            if (!candidate.ContainsGenericParameters && !candidate.IsByRefLike && !(candidate.IsAbstract && candidate.IsSealed))
+                return candidate;
+        }
+        return null;
     }
 
     public static IReadOnlyList<Assembly> EnumerateAssemblies()

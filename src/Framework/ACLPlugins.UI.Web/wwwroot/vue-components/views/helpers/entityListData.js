@@ -86,7 +86,8 @@ export async function exportEntityRows(request) {
   const response = await fetch(`/api/data/${encodeURIComponent(request.entityName)}/export${query}`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal
   });
-  if (!response.ok) {
+  const contentType = (response.headers.get('Content-Type') || '').toLowerCase();
+  if (!response.ok || contentType.includes('application/json')) {
     const api = await window.AclApi.readApi(response);
     throw new Error(api.message || `导出失败 (${response.status})`);
   }

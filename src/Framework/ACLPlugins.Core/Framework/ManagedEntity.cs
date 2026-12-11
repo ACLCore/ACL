@@ -210,15 +210,15 @@ namespace ACLPlugins.Core.Framework
             return current.GetPropertyValue(path.Leaf) ?? ((IManagedProperty)path).DefaultValue;
         }
 
-        private static readonly System.Collections.Concurrent.ConcurrentDictionary<(Type, string), Func<ManagedEntity, ManagedEntity?>> _navigationGetters = new();
+        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Type, System.Collections.Concurrent.ConcurrentDictionary<string, Func<ManagedEntity, ManagedEntity?>>> _navigationGetters = new();
 
         private static Func<ManagedEntity, ManagedEntity?> NavigationGetter(Type type, string name)
-            => _navigationGetters.GetOrAdd((type, name), key =>
+            => _navigationGetters.GetValue(type, static _ => new(StringComparer.Ordinal)).GetOrAdd(name, propName =>
             {
-                var clr = key.Item1.GetProperty(key.Item2)
-                    ?? throw new InvalidOperationException($"{key.Item1.Name} 没有导航属性 {key.Item2}。");
+                var clr = type.GetProperty(propName)
+                    ?? throw new InvalidOperationException($"{type.Name} 没有导航属性 {propName}。");
                 var entity = System.Linq.Expressions.Expression.Parameter(typeof(ManagedEntity), "e");
-                var read = System.Linq.Expressions.Expression.Property(System.Linq.Expressions.Expression.Convert(entity, key.Item1), clr);
+                var read = System.Linq.Expressions.Expression.Property(System.Linq.Expressions.Expression.Convert(entity, type), clr);
                 return System.Linq.Expressions.Expression.Lambda<Func<ManagedEntity, ManagedEntity?>>(
                     System.Linq.Expressions.Expression.Convert(read, typeof(ManagedEntity)), entity).Compile();
             });

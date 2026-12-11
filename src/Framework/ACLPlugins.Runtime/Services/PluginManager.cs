@@ -6,8 +6,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
-using Microsoft.AspNetCore.Mvc.Controllers;
-using Microsoft.AspNetCore.Mvc.Infrastructure;
 using ACLPlugins.Runtime.Services.Shell;
 
 namespace ACLPlugins.Runtime.Services
@@ -16,7 +14,6 @@ namespace ACLPlugins.Runtime.Services
     {
         private readonly IShellHost _shellHost;
         private readonly IPluginFileService _fileService;
-        private readonly IActionDescriptorCollectionProvider? _actionDescriptorProvider;
         private readonly IShellSwitchLog? _switchLog;
 
         public event Action? OnPluginsChanged;
@@ -24,12 +21,10 @@ namespace ACLPlugins.Runtime.Services
         public PluginManager(
             IShellHost shellHost,
             IPluginFileService fileService,
-            IActionDescriptorCollectionProvider? actionDescriptorProvider = null,
             IShellSwitchLog? switchLog = null)
         {
             _shellHost = shellHost;
             _fileService = fileService;
-            _actionDescriptorProvider = actionDescriptorProvider;
             _switchLog = switchLog ?? shellHost as IShellSwitchLog;
         }
 
@@ -51,37 +46,13 @@ namespace ACLPlugins.Runtime.Services
         }
 
         /// <summary>
-        /// 直接从 ASP.NET Core 原生已构建的 Action 描述符和 ACL 路由表中获取插件的所有 API 端点
+        /// 从当前活动 Shell 路由表中获取指定插件注册的 API 端点。
         /// </summary>
         public List<PluginApiEndpoint> GetPluginEndpoints(PluginInfo plugin)
         {
             var list = new List<PluginApiEndpoint>();
             if (plugin?.PluginAssembly == null) return list;
 
-            // 1. 直接读取 ASP.NET Core 原生已构建的 ActionDescriptors
-            var actionDescriptors = _actionDescriptorProvider?.ActionDescriptors?.Items;
-            if (actionDescriptors != null)
-            {
-                foreach (var ad in actionDescriptors.OfType<ControllerActionDescriptor>())
-                {
-                    if (ad.ControllerTypeInfo.Assembly == plugin.PluginAssembly)
-                    {
-                        var httpConstraint = ad.ActionConstraints?.OfType<Microsoft.AspNetCore.Mvc.ActionConstraints.HttpMethodActionConstraint>().FirstOrDefault();
-                        var httpMethod = httpConstraint?.HttpMethods.FirstOrDefault() ?? "GET/POST";
-                        var route = ad.AttributeRouteInfo?.Template ?? $"api/{ad.ControllerName}/{ad.ActionName}";
-                        list.Add(new PluginApiEndpoint
-                        {
-                            HttpMethod = httpMethod.ToUpperInvariant(),
-                            Route = route.StartsWith("/") ? route : "/" + route,
-                            ActionName = ad.ActionName,
-                            ControllerOrService = ad.ControllerName,
-                            Description = $"{ad.ControllerName}.{ad.ActionName}"
-                        });
-                    }
-                }
-            }
-
-            // 2. 读当前这代 Shell 自己的路由表
             var router = _shellHost.ActiveShell?.Router;
             if (router != null)
             {

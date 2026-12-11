@@ -1,28 +1,41 @@
 <template>
-  <section v-if="visible" class="acl-cascader" :aria-label="t('级联选择')" @keydown.esc.stop="close">
-    <p v-if="error" role="alert">{{ error }} <button type="button" @click="initialize">{{ t('重试') }}</button></p>
-    <span v-if="loading">{{ t('加载中…') }}</span>
-    <div class="levels">
-      <div v-for="(rows,level) in levels" :key="level" class="level" role="group" :aria-label="t('第{0}级', level+1)">
-        <div v-for="row in rows" :key="row.key" class="option">
-          <AclFluentCheckbox v-if="multiple" :aria-label="t('选择{0}', row.label)" :checked="selectedKeys.includes(row.key)" :disabled="!canSelect(row)" @change="checked=>choose(row,checked)" />
-          <fluent-radio v-else :aria-label="t('选择{0}', row.label)" :checked="selectedKeys.includes(row.key)" :disabled.attr="!canSelect(row) ? '' : null" @click.stop="choose(row,true)" />
-          <button type="button" :disabled="!ready || loading || !!error" :aria-pressed="path[level]===row.nodeKey" @click="navigate(row,level)">{{ row.label }}{{ children(row).length ? ' ›' : '' }}</button>
+  <Teleport to="body">
+    <section
+      v-if="visible"
+      ref="overlay"
+      class="acl-cascader"
+      :style="overlayStyle"
+      :aria-label="t('级联选择')"
+      @mousedown.stop
+      @click.stop
+      @keydown.esc.stop="close">
+      <p v-if="error" role="alert">{{ error }} <button type="button" @click="initialize">{{ t('重试') }}</button></p>
+      <span v-if="loading">{{ t('加载中…') }}</span>
+      <div class="levels">
+        <div v-for="(rows,level) in levels" :key="level" class="level" role="group" :aria-label="t('第{0}级', level+1)">
+          <div v-for="row in rows" :key="row.key" class="option">
+            <AclFluentCheckbox v-if="multiple" :aria-label="t('选择{0}', row.label)" :checked="selectedKeys.includes(row.key)" :disabled="!canSelect(row)" @change="checked=>choose(row,checked)" />
+            <fluent-radio v-else :aria-label="t('选择{0}', row.label)" :checked="selectedKeys.includes(row.key)" :disabled.attr="!canSelect(row) ? '' : null" @click.stop="choose(row,true)" />
+            <button type="button" :disabled="!ready || loading || !!error" :aria-pressed="path[level]===row.nodeKey" @click="navigate(row,level)">{{ row.label }}{{ children(row).length ? ' ›' : '' }}</button>
+          </div>
         </div>
       </div>
-    </div>
-    <span v-if="ready && !loading && !items.length">{{ t('无可选节点') }}</span>
-    <AclSelectionUnavailable :keys="unavailableKeys" :locked-keys="lockedKeys" :disabled="!ready || loading || !!error" @remove="removeUnavailable" />
-    <footer><span>{{ t('已选 {0} 项', selectedKeys.length) }}</span><button type="button" @click="close">{{ t('取消') }}</button><button type="button" :disabled="!ready || loading || !!error" @click="confirm">{{ t('确定') }}</button></footer>
-  </section>
+      <span v-if="ready && !loading && !items.length">{{ t('无可选节点') }}</span>
+      <AclSelectionUnavailable :keys="unavailableKeys" :locked-keys="lockedKeys" :disabled="!ready || loading || !!error" @remove="removeUnavailable" />
+      <footer><span>{{ t('已选 {0} 项', selectedKeys.length) }}</span><button type="button" @click="close">{{ t('取消') }}</button><button type="button" :disabled="!ready || loading || !!error" @click="confirm">{{ t('确定') }}</button></footer>
+    </section>
+  </Teleport>
 </template>
 <script>
 import AclSelectionUnavailable from './AclSelectionUnavailable.vue';
 import selectionPickerSession from './helpers/selectionPickerSession.js';
+import { createFloatingOverlayMixin } from './helpers/floatingOverlay.js';
 import AclFluentCheckbox from './AclFluentCheckbox.vue';
 import { cyclicTreeError, incompleteTreeError, needsCompleteTree } from './helpers/cascaderErrors.js';
 export default {
-  name:'AclCascader',mixins:[selectionPickerSession],components:{AclSelectionUnavailable,AclFluentCheckbox},
+  name:'AclCascader',
+  mixins:[selectionPickerSession, createFloatingOverlayMixin({ minWidth: 0, maxWidth: 720 })],
+  components:{AclSelectionUnavailable,AclFluentCheckbox},
   data:()=>({path:[]}),
   computed:{
     levels(){
@@ -53,7 +66,7 @@ export default {
 };
 </script>
 <style scoped>
-.acl-cascader{position:absolute;top:100%;left:0;z-index:1000;max-width:85vw;background:var(--acl-color-bg-card, #ffffff);color:var(--acl-color-text-primary, #333333);border:1px solid var(--acl-color-border, #d9d9d9);border-radius:var(--acl-btn-border-radius, 4px);padding:8px;box-shadow:var(--acl-context-menu-shadow, 0 4px 16px rgba(0, 0, 0, 0.12))}
-.levels{display:flex;overflow:auto}.level{min-width:140px;max-height:260px;overflow:auto;border-right:1px solid var(--acl-color-border-light, #e2e8f0)}.option{display:flex;align-items:center}.option button{flex:1;text-align:left;border:0;background:transparent;color:inherit;padding:8px;white-space:nowrap}.option button[aria-pressed=true]{background:var(--acl-color-bg-selected, #e6f7ff);color:var(--acl-color-primary, #0078d4)}footer{display:flex;gap:8px;margin-top:8px}footer span{flex:1}
+.acl-cascader{position:fixed;z-index:calc(var(--acl-dialog-z-index, 100000) + 20);max-width:85vw;background:var(--acl-color-bg-card);color:var(--acl-color-text-primary);border:1px solid var(--acl-color-border);border-radius:var(--acl-btn-border-radius);padding:var(--acl-gap-md);box-shadow:var(--acl-context-menu-shadow)}
+.levels{display:flex;overflow:auto}.level{min-width:140px;max-height:260px;overflow:auto;border-right:1px solid var(--acl-color-border-light)}.option{display:flex;align-items:center}.option button{flex:1;text-align:left;border:0;background:transparent;color:inherit;padding:var(--acl-gap-md);white-space:nowrap}.option button[aria-pressed=true]{background:var(--acl-color-bg-selected);color:var(--acl-color-primary)}footer{display:flex;gap:var(--acl-gap-md);margin-top:var(--acl-gap-md)}footer span{flex:1}
 </style>
 

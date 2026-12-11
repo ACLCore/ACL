@@ -29,12 +29,56 @@ public sealed class DataOperations
         _export = new ExcelExportExecutor(_ctx, _query);
     }
 
-    /// <summary>统一的 JSON 序列化配置（兼容字符串数字、字符串枚举、宽松日期格式）。</summary>
-    public static JsonSerializerOptions JsonOptions { get; } = CreateJsonOptions();
+    private static readonly object CollectibleJsonGate = new();
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<System.Runtime.Loader.AssemblyLoadContext, WeakReference<JsonSerializerOptions>> CollectibleJsonOptions = CreateCollectibleJsonTable();
 
-    private static JsonSerializerOptions CreateJsonOptions()
+    private static System.Runtime.CompilerServices.ConditionalWeakTable<System.Runtime.Loader.AssemblyLoadContext, WeakReference<JsonSerializerOptions>> CreateCollectibleJsonTable()
     {
-        var options = ACLPlugins.Abstractions.Json.AclJsonDefaults.CreateExtended();
+        var table = new System.Runtime.CompilerServices.ConditionalWeakTable<System.Runtime.Loader.AssemblyLoadContext, WeakReference<JsonSerializerOptions>>();
+        ACLPlugins.Abstractions.Reflection.PluginTypeCaches.Register(new JsonCacheResettable(table));
+        return table;
+    }
+
+    private sealed class JsonCacheResettable(System.Runtime.CompilerServices.ConditionalWeakTable<System.Runtime.Loader.AssemblyLoadContext, WeakReference<JsonSerializerOptions>> table)
+        : ACLPlugins.Abstractions.Reflection.PluginTypeCaches.IResettable
+    {
+        public void Reset() => table.Clear();
+    }
+
+    /// <summary>统一的 JSON 序列化配置（兼容字符串数字、字符串枚举、宽松日期格式）。</summary>
+    public static JsonSerializerOptions JsonOptions { get; } = CreateJsonOptions(freshResolver: false);
+
+    /// <summary>插件实体用独立的 JSON 配置，随插件一起卸载。</summary>
+    public static JsonSerializerOptions JsonOptionsFor(Type? type)
+    {
+        var collectibleType = ACLPlugins.Abstractions.Reflection.PluginAssemblyCatalog.FindCollectibleType(type);
+        if (collectibleType == null)
+            return JsonOptions;
+
+        var alc = System.Runtime.Loader.AssemblyLoadContext.GetLoadContext(collectibleType.Assembly);
+        if (alc == null || !alc.IsCollectible)
+            return JsonOptions;
+
+        if (CollectibleJsonOptions.TryGetValue(alc, out var weak) && weak.TryGetTarget(out var cached))
+            return cached;
+
+        lock (CollectibleJsonGate)
+        {
+            if (CollectibleJsonOptions.TryGetValue(alc, out weak) && weak.TryGetTarget(out cached))
+                return cached;
+
+            var created = CreateJsonOptions(freshResolver: true);
+            ACLPlugins.Abstractions.Reflection.PluginAssemblyCatalog.AnchorToCollectibleType(collectibleType, created);
+            CollectibleJsonOptions.AddOrUpdate(alc, new WeakReference<JsonSerializerOptions>(created));
+            return created;
+        }
+    }
+
+    private static JsonSerializerOptions CreateJsonOptions(bool freshResolver)
+    {
+        var options = freshResolver
+            ? ACLPlugins.Abstractions.Json.AclJsonDefaults.CreateFreshOptions()
+            : ACLPlugins.Abstractions.Json.AclJsonDefaults.CreateExtended();
         // 全局选项里的 JsonStringEnumConverter 会先接住枚举，null / "" 直接抛异常。
         // 保存走这里，未选的下拉要落到默认值，所以换成 FlexibleEnumConverter。
         for (var i = options.Converters.Count - 1; i >= 0; i--)
@@ -174,7 +218,10 @@ public sealed class DataOperations
         try
         {
             using (ManagedEntity.SuspendValidation())
-                entity = JsonSerializer.Deserialize(payload.GetRawText(), EntityType(entityName, viewCode), JsonOptions);
+            {
+                var targetType = EntityType(entityName, viewCode);
+                entity = JsonSerializer.Deserialize(payload.GetRawText(), targetType, JsonOptionsFor(targetType));
+            }
         }
         catch (JsonException)
         {

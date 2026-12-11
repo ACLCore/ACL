@@ -3,6 +3,7 @@ using ACLPlugins.Data.Services;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Linq;
 using System.Runtime.CompilerServices;
 using SqlSugar;
 
@@ -81,23 +82,98 @@ namespace ACLPlugins.Data
             };
         }
 
-        private sealed class DialectEntityCache : ICacheService
+        private sealed class DialectEntityCache : ICacheService, ACLPlugins.Abstractions.Reflection.PluginTypeCaches.IResettable
         {
-            private readonly ConcurrentDictionary<string, ConditionalWeakTable<Type, object?>> _store = new(StringComparer.Ordinal);
-            public void Add<V>(string key, V value) => _store.GetOrAdd(key, _ => new()).AddOrUpdate(typeof(V), value);
+            private readonly ConcurrentDictionary<string, object> _nonCollectible = new(StringComparer.Ordinal);
+            private readonly ConcurrentDictionary<string, WeakReference<object>> _collectible = new(StringComparer.Ordinal);
+
+            public DialectEntityCache()
+            {
+                ACLPlugins.Abstractions.Reflection.PluginTypeCaches.Register(this);
+            }
+
+            public void Reset() => _collectible.Clear();
+
+            public void Add<V>(string key, V value)
+            {
+                if (value == null) return;
+                StoreValue(key, value, ResolveAnchorType(typeof(V), value));
+            }
+
             public void Add<V>(string key, V value, int cacheDurationInSeconds) => Add(key, value);
-            public bool ContainsKey<V>(string key) => _store.TryGetValue(key, out var byType) && byType.TryGetValue(typeof(V), out _);
-            public V Get<V>(string key) => _store.TryGetValue(key, out var byType) && byType.TryGetValue(typeof(V), out var v) && v is V typed ? typed : default!;
-            public IEnumerable<string> GetAllKey<V>() => _store.Keys;
+
+            public bool ContainsKey<V>(string key) => TryReadValid<V>(key, out _);
+
+            public V Get<V>(string key) => TryReadValid<V>(key, out var val) ? val : default!;
+
+            public IEnumerable<string> GetAllKey<V>() => _nonCollectible.Keys.Concat(_collectible.Keys);
+
             public V GetOrCreate<V>(string cacheKey, Func<V> create, int cacheDurationInSeconds = int.MaxValue)
-                => (V)_store.GetOrAdd(cacheKey, _ => new()).GetValue(typeof(V), _ =>
+            {
+                if (TryReadValid<V>(cacheKey, out var cached))
+                    return cached;
+
+                var created = create();
+                if (created is EntityInfo info)
+                    info.Columns.RemoveAll(c => c.IsIgnore);
+
+                if (created != null)
+                    StoreValue(cacheKey, created, ResolveAnchorType(typeof(V), created));
+
+                return created;
+            }
+
+            public void Remove<V>(string key)
+            {
+                _nonCollectible.TryRemove(key, out _);
+                _collectible.TryRemove(key, out _);
+            }
+
+            private bool TryReadValid<V>(string key, out V value)
+            {
+                if (_nonCollectible.TryGetValue(key, out var permanent) && permanent is V permTyped)
                 {
-                    var created = create();
-                    if (created is EntityInfo info)
-                        info.Columns.RemoveAll(c => c.IsIgnore);
-                    return created!;
-                })!;
-            public void Remove<V>(string key) => _store.TryRemove(key, out _);
+                    value = permTyped;
+                    return true;
+                }
+
+                if (_collectible.TryGetValue(key, out var weak) && weak.TryGetTarget(out var target) && target is V weakTyped)
+                {
+                    // 旧插件停用后，不让新版本同名类型读到旧的列映射
+                    if (target is EntityInfo entityInfo && !ACLPlugins.Abstractions.Reflection.PluginAssemblyCatalog.IsActiveContext(entityInfo.Type))
+                    {
+                        _collectible.TryRemove(key, out _);
+                        value = default!;
+                        return false;
+                    }
+
+                    value = weakTyped;
+                    return true;
+                }
+
+                value = default!;
+                return false;
+            }
+
+            private void StoreValue(string key, object value, Type? collectibleOwner)
+            {
+                if (collectibleOwner == null)
+                {
+                    _nonCollectible[key] = value;
+                    return;
+                }
+
+                ACLPlugins.Abstractions.Reflection.PluginAssemblyCatalog.AnchorToCollectibleType(collectibleOwner, value);
+                _collectible[key] = new WeakReference<object>(value);
+            }
+
+            private static Type? ResolveAnchorType(Type valueType, object instance)
+            {
+                if (instance is EntityInfo info && info.Type?.Assembly.IsCollectible == true)
+                    return info.Type;
+                return ACLPlugins.Abstractions.Reflection.PluginAssemblyCatalog.FindCollectibleType(valueType)
+                    ?? ACLPlugins.Abstractions.Reflection.PluginAssemblyCatalog.FindCollectibleType(instance.GetType());
+            }
         }
     }
 }

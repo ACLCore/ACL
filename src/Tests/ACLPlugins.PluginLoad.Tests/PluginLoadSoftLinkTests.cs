@@ -16,6 +16,7 @@ using SqlSugar;
 namespace ACLPlugins.PluginLoad.Tests;
 
 /// <summary>经插件加载后保存，规则在实体上。</summary>
+[Collection("PluginCatalog")]
 public class PluginLoadSoftLinkTests : IDisposable
 {
     private const string EntityName = "ProbeBill";
@@ -75,8 +76,9 @@ public class PluginLoadSoftLinkTests : IDisposable
             AssemblyLoadContext.Default.Assemblies,
             a => a.GetName().Name == "ACLPlugins.PluginLoad.Probe");
 
+        var tfm = new DirectoryInfo(AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)).Name;
         var dll = Path.Combine(root, "Tests", "ACLPlugins.PluginLoad.Tests", "ProbePlugin",
-            "bin", "Debug", "net10.0", "ACLPlugins.PluginLoad.Probe.dll");
+            "bin", "Debug", tfm, "ACLPlugins.PluginLoad.Probe.dll");
         Assert.True(File.Exists(dll), $"探针插件还没编出来：{dll}");
 
         var loaded = LoadPlugin(dll);
@@ -163,7 +165,10 @@ public class PluginLoadSoftLinkTests : IDisposable
     }
 
     private static string ProbeDll(string root, string projectDir, string fileName)
-        => Path.Combine(root, "Tests", "ACLPlugins.PluginLoad.Tests", projectDir, "bin", "Debug", "net10.0", fileName);
+    {
+        var tfm = new DirectoryInfo(AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)).Name;
+        return Path.Combine(root, "Tests", "ACLPlugins.PluginLoad.Tests", projectDir, "bin", "Debug", tfm, fileName);
+    }
 
     private static object? ReadStamp(object saved)
         => saved.GetType().GetProperty("Stamp")?.GetValue(saved);

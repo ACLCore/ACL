@@ -1,23 +1,86 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
+using System.Runtime.CompilerServices;
 
 namespace ACLPlugins.Abstractions.Reflection;
 
-/// <summary>
-/// 以插件类型（Type、成员、委托、枚举值等）为键或值的进程级静态缓存。
-/// 随插件重载生命周期重置：<see cref="PluginAssemblyCatalog.ReplaceActiveContexts"/> 重载插件时全部清空，
-/// 不再持有旧插件 ALC 的类型，旧插件卸载后可以被回收；新加载的插件按需重新填充。
-/// 框架里所有这类静态缓存都用它，而不是裸的 <see cref="ConcurrentDictionary{TKey, TValue}"/>。
-/// </summary>
-public sealed class PluginTypeCache<TKey, TValue> : ConcurrentDictionary<TKey, TValue>, PluginTypeCaches.IResettable
+/// <summary>按插件类型索引的缓存，插件卸载时自动回收。</summary>
+public sealed class PluginTypeCache<TKey, TValue> : PluginTypeCaches.IResettable
     where TKey : notnull
 {
-    public PluginTypeCache() => PluginTypeCaches.Register(this);
+    private readonly IEqualityComparer<TKey>? _comparer;
+    private readonly ConditionalWeakTable<Type, ConcurrentDictionary<TKey, TValue>> _byType = new();
+    private readonly ConcurrentDictionary<TKey, TValue> _fallback;
 
-    public PluginTypeCache(IEqualityComparer<TKey> comparer) : base(comparer) => PluginTypeCaches.Register(this);
+    public PluginTypeCache()
+    {
+        _fallback = new ConcurrentDictionary<TKey, TValue>();
+        PluginTypeCaches.Register(this);
+    }
+
+    public PluginTypeCache(IEqualityComparer<TKey> comparer)
+    {
+        _comparer = comparer;
+        _fallback = new ConcurrentDictionary<TKey, TValue>(comparer);
+        PluginTypeCaches.Register(this);
+    }
+
+    public TValue this[TKey key]
+    {
+        get => BucketFor(key)[key];
+        set => BucketFor(key)[key] = value;
+    }
+
+    public bool TryGetValue(TKey key, [MaybeNullWhen(false)] out TValue value)
+        => BucketFor(key).TryGetValue(key, out value);
+
+    public bool TryAdd(TKey key, TValue value)
+        => BucketFor(key).TryAdd(key, value);
+
+    public bool TryRemove(TKey key, [MaybeNullWhen(false)] out TValue value)
+        => BucketFor(key).TryRemove(key, out value);
+
+    public TValue GetOrAdd(TKey key, Func<TKey, TValue> valueFactory)
+        => BucketFor(key).GetOrAdd(key, valueFactory);
+
+    public TValue GetOrAdd<TArg>(TKey key, Func<TKey, TArg, TValue> valueFactory, TArg factoryArgument)
+        => BucketFor(key).GetOrAdd(key, valueFactory, factoryArgument);
+
+    public TValue GetOrAdd(TKey key, TValue value)
+        => BucketFor(key).GetOrAdd(key, value);
+
+    public void Clear()
+    {
+        _byType.Clear();
+        _fallback.Clear();
+    }
 
     void PluginTypeCaches.IResettable.Reset() => Clear();
+
+    private ConcurrentDictionary<TKey, TValue> BucketFor(TKey key)
+    {
+        var owner = ExtractOwnerType(key);
+        if (owner == null)
+            return _fallback;
+
+        var table = _byType;
+        return table.GetValue(owner, _ => _comparer != null
+            ? new ConcurrentDictionary<TKey, TValue>(_comparer)
+            : new ConcurrentDictionary<TKey, TValue>());
+    }
+
+    private static Type? ExtractOwnerType(TKey key)
+    {
+        if (key is Type t)
+            return t;
+        if (key is Enum e)
+            return e.GetType();
+        if (key is ITuple { Length: > 0 } tuple && tuple[0] is Type tupleType)
+            return tupleType;
+        return null;
+    }
 }
 
 /// <summary>所有 <see cref="PluginTypeCache{TKey, TValue}"/> 的登记处（弱引用：缓存本身定义在插件里时不因登记而被钉住）。</summary>

@@ -1,4 +1,6 @@
 using System;
+using System.Runtime.CompilerServices;
+using System.Runtime.Loader;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -12,16 +14,78 @@ namespace ACLPlugins.Abstractions.Json
     /// </summary>
     public static class AclJsonDefaults
     {
+        private static readonly object CollectibleGate = new();
+        private static readonly ConditionalWeakTable<AssemblyLoadContext, WeakReference<JsonSerializerOptions>> CollectibleOptions = CreateCollectibleTable();
+        private static readonly ConditionalWeakTable<AssemblyLoadContext, WeakReference<JsonSerializerOptions>> CollectibleJsInteropOptions = CreateCollectibleTable();
+
+        private static ConditionalWeakTable<AssemblyLoadContext, WeakReference<JsonSerializerOptions>> CreateCollectibleTable()
+        {
+            var table = new ConditionalWeakTable<AssemblyLoadContext, WeakReference<JsonSerializerOptions>>();
+            ACLPlugins.Abstractions.Reflection.PluginTypeCaches.Register(new DelegateResettable(() => table.Clear()));
+            return table;
+        }
+
+        private sealed class DelegateResettable(Action reset) : ACLPlugins.Abstractions.Reflection.PluginTypeCaches.IResettable
+        {
+            public void Reset() => reset();
+        }
+
         /// <summary>
         /// 全框架共享的唯一 JsonSerializerOptions 实例。
         /// 涵盖输入（string→long）和输出（long→string）两个方向。
         /// </summary>
         public static JsonSerializerOptions Options { get; } = CreateOptions();
 
+        /// <summary>插件类型用独立的 JSON 配置，随插件一起卸载。</summary>
+        public static JsonSerializerOptions OptionsFor(Type? type)
+            => ResolveOptionsFor(type, Options, CollectibleOptions, CreateOptions);
+
+        private static JsonSerializerOptions ResolveOptionsFor(
+            Type? type,
+            JsonSerializerOptions fallback,
+            ConditionalWeakTable<AssemblyLoadContext, WeakReference<JsonSerializerOptions>> table,
+            Func<JsonSerializerOptions> factory)
+        {
+            var collectibleType = ACLPlugins.Abstractions.Reflection.PluginAssemblyCatalog.FindCollectibleType(type);
+            if (collectibleType == null)
+                return fallback;
+
+            var alc = AssemblyLoadContext.GetLoadContext(collectibleType.Assembly);
+            if (alc == null || !alc.IsCollectible)
+                return fallback;
+
+            if (table.TryGetValue(alc, out var weak) && weak.TryGetTarget(out var cached))
+                return cached;
+
+            lock (CollectibleGate)
+            {
+                if (table.TryGetValue(alc, out weak) && weak.TryGetTarget(out cached))
+                    return cached;
+
+                var created = factory();
+                ACLPlugins.Abstractions.Reflection.PluginAssemblyCatalog.AnchorToCollectibleType(collectibleType, created);
+                table.AddOrUpdate(alc, new WeakReference<JsonSerializerOptions>(created));
+                return created;
+            }
+        }
+
+        /// <summary>当前插件容器使用的 JSON 配置，随容器释放。</summary>
+        public sealed class ShellJsonOptions
+        {
+            public JsonSerializerOptions Options { get; } = CreateOptions();
+        }
+
+        /// <summary>新建独立的 JSON 配置实例。</summary>
+        public static JsonSerializerOptions CreateFreshOptions() => CreateOptions();
+
         /// <summary>
         /// Blazor ↔ Vue JSInterop 专用：long 输出为字符串，枚举保持数字（与列 options.value 对齐）。
         /// </summary>
         public static JsonSerializerOptions JsInteropOptions { get; } = CreateJsInteropOptions();
+
+        /// <summary>插件条目类型的 JSInterop 序列化配置，随插件一起卸载。</summary>
+        public static JsonSerializerOptions JsInteropOptionsFor(Type? type)
+            => ResolveOptionsFor(type, JsInteropOptions, CollectibleJsInteropOptions, CreateJsInteropOptions);
 
         private static JsonSerializerOptions CreateOptions()
         {

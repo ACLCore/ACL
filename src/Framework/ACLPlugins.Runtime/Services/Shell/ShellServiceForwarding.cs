@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Reflection;
+using System.Runtime.CompilerServices;
 using ACLPlugins.Abstractions.Localization;
 using ACLPlugins.Abstractions.Services;
 using ACLPlugins.Runtime.Errors;
@@ -21,6 +23,7 @@ namespace ACLPlugins.Runtime.Services.Shell
         {
             services.TryAddScoped<ShellScopeHolder>();
             services.TryAddScoped<IShellServiceResolver, ShellServiceResolver>();
+            services.TryAddSingleton<Microsoft.AspNetCore.Components.IComponentPropertyActivator, ShellComponentPropertyActivator>();
             return services;
         }
 
@@ -49,16 +52,37 @@ namespace ACLPlugins.Runtime.Services.Shell
             return ShellForwardingProxy<TService>.Create(holder, hostServices);
         }
 
+        private static readonly MethodInfo TryCreateProxyMethod =
+            typeof(ShellServiceForwarding).GetMethod(nameof(TryCreateProxy), BindingFlags.NonPublic | BindingFlags.Static)!;
+
+        private static readonly ConditionalWeakTable<Type, Func<ShellScopeHolder, IServiceProvider, object?>> DynamicProxyFactories = new();
+
         internal static TService? TryCreateProxy<TService>(ShellScopeHolder holder, IServiceProvider hostServices)
             where TService : class
         {
             if (!holder.TryGetServices(out var shellServices))
                 return null;
-            if (shellServices.GetService<IServiceProviderIsService>()?.IsService(typeof(TService)) == false)
+            var isService = shellServices.GetService<IServiceProviderIsService>();
+            if (isService != null ? !isService.IsService(typeof(TService)) : shellServices.GetService(typeof(TService)) == null)
                 return null;
             if (typeof(TService).Assembly.IsCollectible)
                 return shellServices.GetService<TService>();
             return ShellForwardingProxy<TService>.Create(holder, hostServices);
+        }
+
+        internal static object? TryCreateProxyDynamic(Type serviceType, ShellScopeHolder holder, IServiceProvider hostServices)
+        {
+            if (!serviceType.IsInterface || serviceType.IsGenericTypeDefinition)
+                return null;
+
+            var factory = DynamicProxyFactories.GetValue(serviceType, static type =>
+            {
+                var closed = TryCreateProxyMethod.MakeGenericMethod(type);
+                return (Func<ShellScopeHolder, IServiceProvider, object?>)closed.CreateDelegate(
+                    typeof(Func<ShellScopeHolder, IServiceProvider, object?>));
+            });
+
+            return factory(holder, hostServices);
         }
 
         /// <summary>将宿主单例实例共享给插件容器（不由插件容器释放）。</summary>
@@ -106,35 +130,41 @@ namespace ACLPlugins.Runtime.Services.Shell
                ?? throw new InvalidOperationException(DescribeMissingShellService<TService>(hostServices));
 
         private static string NotReadyOrLoadGap<TService>(IServiceProvider hostServices)
+            => NotReadyOrLoadGap(typeof(TService), hostServices);
+
+        private static string NotReadyOrLoadGap(Type serviceType, IServiceProvider hostServices)
         {
             var failed = hostServices.GetService<IShellSwitchLog>()?.Records.FirstOrDefault();
             if (string.IsNullOrWhiteSpace(failed?.Error))
                 return ShellScopeHolder.NotReadyMessage;
-            return DescribeMissingShellService<TService>(hostServices);
+            return DescribeMissingShellService(serviceType, hostServices);
         }
 
         private static string DescribeMissingShellService<TService>(IServiceProvider hostServices)
+            => DescribeMissingShellService(typeof(TService), hostServices);
+
+        private static string DescribeMissingShellService(Type serviceType, IServiceProvider hostServices)
         {
-            var detail = DescribeShellGap<TService>(hostServices);
+            var detail = DescribeShellGap(serviceType, hostServices);
             var env = hostServices.GetService<IHostEnvironment>();
             if (env != null && !env.IsDevelopment())
             {
                 hostServices.GetService<ILoggerFactory>()
                     ?.CreateLogger(typeof(ShellServiceForwarding))
-                    .LogError("无法从 Shell 解析 {Service}。{Detail}", typeof(TService).FullName, detail);
+                    .LogError("无法从 Shell 解析 {Service}。{Detail}", serviceType.FullName, detail);
                 return DefaultClientErrorMapper.GenericMessage;
             }
 
             return detail;
         }
 
-        private static string DescribeShellGap<TService>(IServiceProvider hostServices)
+        private static string DescribeShellGap(Type serviceType, IServiceProvider hostServices)
         {
             var plugins = hostServices.GetService<IShellHost>()?.ActiveShell?.LoadedPlugins;
             if (FoundationIsActive(plugins))
-                return Say("Shell 未注册 {0}。Core.Foundation 已在运行，但没有登记这个服务。", typeof(TService).FullName);
+                return Say("Shell 未注册 {0}。Core.Foundation 已在运行，但没有登记这个服务。", serviceType.FullName);
 
-            return Say("核心基础插件未加载（Core.Foundation），无法解析 {0}。{1}", typeof(TService).FullName, DescribeFoundationGap(hostServices, plugins));
+            return Say("核心基础插件未加载（Core.Foundation），无法解析 {0}。{1}", serviceType.FullName, DescribeFoundationGap(hostServices, plugins));
         }
 
         private static bool FoundationIsActive(IReadOnlyList<PluginInfo>? plugins) =>

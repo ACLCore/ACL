@@ -5,12 +5,12 @@ using ACLPlugins.Abstractions.Routing;
 using ACLPlugins.Abstractions.Security;
 using ACLPlugins.Core.Framework;
 using ACLPlugins.Core.Users.Pages.Profile;
+using ACLPlugins.Core.Users.Services;
 using ACLPlugins.Data;
 using ACLPlugins.Security;
 using ACLPlugins.UI.Definition.Services;
 using Microsoft.Extensions.Logging;
 using Microsoft.FluentUI.AspNetCore.Components;
-using Microsoft.JSInterop;
 using SqlSugar;
 
 namespace ACLPlugins.Core.Users.Pages;
@@ -34,21 +34,7 @@ public partial class UserProfilePage
 
     protected override async Task OnInitializedAsync()
     {
-        var userName = CurrentUser.UserName;
-        if (!string.IsNullOrWhiteSpace(userName))
-            await Finish(_load.RunOnce(() => FetchUserAsync(userName), RecordLoadFailure));
-        else if (long.TryParse(CurrentUser.UserId, out var uid) && uid > 0)
-            await Finish(_load.RunOnce(() => FetchUserByIdAsync(uid), RecordLoadFailure));
-    }
-
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        // 初始化里的查询还没写上 _user 时，Blazor 已经会进来。这里只能并入同一次加载。
-        if (!firstRender || _user != null)
-            return;
-
-        await Finish(_load.RunOnce(LoadFromBrowserAsync, RecordLoadFailure));
-        await InvokeAsync(StateHasChanged);
+        await Finish(_load.RunOnce(LoadAuthenticatedUserAsync, RecordLoadFailure));
     }
 
     private void RecordLoadFailure(Exception ex)
@@ -62,38 +48,9 @@ public partial class UserProfilePage
         _ready = true;
     }
 
-    private async Task LoadFromBrowserAsync()
+    private async Task LoadAuthenticatedUserAsync()
     {
-        string? targetUser = null;
-        try
-        {
-            var storedName = await JSRuntime.InvokeAsync<string>("localStorage.getItem", KnownStorageKeys.UserName);
-            if (!string.IsNullOrWhiteSpace(storedName))
-                targetUser = storedName.Trim();
-        }
-        catch
-        {
-            // 读不到浏览器里的用户名时，按未找到用户结束。
-        }
-
-        if (!string.IsNullOrWhiteSpace(targetUser))
-            await FetchUserAsync(targetUser);
-    }
-
-    private async Task FetchUserAsync(string userCodeOrName)
-    {
-        _user = await Db.Queryable<SysUser>()
-            .Where(u => (u.UserCode == userCodeOrName || u.UserName == userCodeOrName) && !u.IsDeleted)
-            .FirstAsync();
-        if (_user != null)
-            await PopulateUserExtraAsync();
-    }
-
-    private async Task FetchUserByIdAsync(long id)
-    {
-        _user = await Db.Queryable<SysUser>()
-            .Where(u => u.Id == id && !u.IsDeleted)
-            .FirstAsync();
+        _user = await UserProfileIdentityService.ResolveAuthenticatedUserAsync(Db, CurrentUser);
         if (_user != null)
             await PopulateUserExtraAsync();
     }
@@ -273,21 +230,17 @@ public partial class UserProfilePage
         _savingProfile = true;
         try
         {
+            var updated = await UserProfileIdentityService.UpdateOwnProfileAsync(Db, CurrentUser, _profileModel);
+            if (!updated)
+            {
+                AppNotificationService.ShowWarning("当前登录身份无效，无法更新个人资料");
+                return;
+            }
+
             _user.UserName = _profileModel.UserName.Trim();
             _user.Phone = _profileModel.Phone?.Trim();
             _user.Email = _profileModel.Email?.Trim();
             _user.Description = _profileModel.Description?.Trim();
-
-            await Db.Updateable<SysUser>()
-                .SetColumns(u => new SysUser
-                {
-                    UserName = _user.UserName,
-                    Phone = _user.Phone,
-                    Email = _user.Email,
-                    Description = _user.Description
-                })
-                .Where(u => u.Id == _user.Id)
-                .ExecuteCommandAsync();
 
             AppNotificationService.ShowSuccess("个人基本信息已更新");
         }

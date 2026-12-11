@@ -17,6 +17,9 @@ namespace ACLPlugins.Runtime.Services.Shell
         private static readonly MethodInfo OwnResultMethod =
             typeof(ShellForwardingProxy<TService>).GetMethod(nameof(OwnResultAsync), BindingFlags.NonPublic | BindingFlags.Static)!;
 
+        private static readonly MethodInfo OwnValueTaskResultMethod =
+            typeof(ShellForwardingProxy<TService>).GetMethod(nameof(OwnValueTaskResultAsync), BindingFlags.NonPublic | BindingFlags.Static)!;
+
         private ShellScopeHolder _holder = null!;
         private IServiceProvider _hostServices = null!;
 
@@ -32,7 +35,12 @@ namespace ACLPlugins.Runtime.Services.Shell
         protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
         {
             ArgumentNullException.ThrowIfNull(targetMethod);
-            if (!typeof(Task).IsAssignableFrom(targetMethod.ReturnType) || _holder.IsRequest)
+            var returnType = targetMethod.ReturnType;
+            var isTask = typeof(Task).IsAssignableFrom(returnType);
+            var isVoidValueTask = returnType == typeof(ValueTask);
+            var isGenericValueTask = returnType.IsGenericType && returnType.GetGenericTypeDefinition() == typeof(ValueTask<>);
+
+            if ((!isTask && !isVoidValueTask && !isGenericValueTask) || _holder.IsRequest)
                 return Call(ShellServiceForwarding.ResolveFromShell<TService>(_hostServices), targetMethod, args);
 
             var operation = _holder.CreateOperationScope();
@@ -41,11 +49,24 @@ namespace ACLPlugins.Runtime.Services.Shell
             {
                 AppServices.Current = operation.ServiceProvider;
                 var target = ShellServiceForwarding.ResolveFromShell<TService>(operation.ServiceProvider, _hostServices);
-                var task = (Task)Call(target, targetMethod, args)!;
-                return targetMethod.ReturnType.IsGenericType
-                    ? OwnResultMethod.MakeGenericMethod(targetMethod.ReturnType.GetGenericArguments()[0])
-                        .Invoke(null, new object[] { task, operation })
-                    : OwnAsync(task, operation);
+                var rawResult = Call(target, targetMethod, args)!;
+
+                if (isTask)
+                {
+                    var task = (Task)rawResult;
+                    return returnType.IsGenericType
+                        ? OwnResultMethod.MakeGenericMethod(returnType.GetGenericArguments()[0])
+                            .Invoke(null, new object[] { task, operation })
+                        : OwnAsync(task, operation);
+                }
+
+                if (isVoidValueTask)
+                {
+                    return OwnValueTaskAsync((ValueTask)rawResult, operation);
+                }
+
+                return OwnValueTaskResultMethod.MakeGenericMethod(returnType.GetGenericArguments()[0])
+                    .Invoke(null, new object[] { rawResult, operation });
             }
             catch
             {
@@ -79,6 +100,16 @@ namespace ACLPlugins.Runtime.Services.Shell
         private static async Task<T> OwnResultAsync<T>(Task task, IServiceScope operation)
         {
             using (operation) return await ((Task<T>)task).ConfigureAwait(false);
+        }
+
+        private static async ValueTask OwnValueTaskAsync(ValueTask valueTask, IServiceScope operation)
+        {
+            using (operation) await valueTask.ConfigureAwait(false);
+        }
+
+        private static async ValueTask<T> OwnValueTaskResultAsync<T>(ValueTask<T> valueTask, IServiceScope operation)
+        {
+            using (operation) return await valueTask.ConfigureAwait(false);
         }
     }
 }

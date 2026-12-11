@@ -40,8 +40,9 @@ public class FrameworkAssemblySharingTests : IDisposable
 
         Directory.CreateDirectory(_pluginDir);
         File.Copy(hostCopy.Location, Path.Combine(_pluginDir, Path.GetFileName(hostCopy.Location)));
+        var tfm = new DirectoryInfo(AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)).Name;
         var probe = Path.Combine(FindRepoRoot(), "Tests", "ACLPlugins.PluginLoad.Tests", "ProbePlugin",
-            "bin", "Debug", "net10.0", "ACLPlugins.PluginLoad.Probe.dll");
+            "bin", "Debug", tfm, "ACLPlugins.PluginLoad.Probe.dll");
         var pluginPath = Path.Combine(_pluginDir, Path.GetFileName(probe));
         File.Copy(probe, pluginPath);
 

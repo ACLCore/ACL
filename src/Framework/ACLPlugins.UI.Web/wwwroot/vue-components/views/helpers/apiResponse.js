@@ -58,14 +58,24 @@
     return Object.assign(parsed, paged);
   }
 
-  function errorText(json, fallback) {
-    const error = json && (json.error || json.Error);
-    const message = (error && (error.message || error.Message)) || fallback || '请求失败';
-    const code = error && (error.code || error.Code);
+  function extractErrorMessage(json) {
+    if (json == null || typeof json !== 'object') return '';
+    const error = json.error || json.Error || null;
+    const message = (error && (error.message || error.Message))
+      || json.message
+      || json.Message
+      || json.errorMessage
+      || '';
+    if (!message) return '';
+    const code = (error && (error.code || error.Code)) || json.code || json.errorCode || null;
     const traceId = error && (error.traceId || error.TraceId);
     const tail = [code ? '错误码 ' + code : null, traceId ? '追踪号 ' + traceId : null].filter(Boolean);
     return tail.length ? message + '（' + tail.join('，') + '）' : message;
   }
 
-  global.AclApi = { unwrapApi, readApi, extractPaged, readPagedApi, errorText };
+  function errorText(json, fallback) {
+    return extractErrorMessage(json) || (fallback !== undefined ? fallback : '请求失败');
+  }
+
+  global.AclApi = { unwrapApi, readApi, extractPaged, readPagedApi, extractErrorMessage, errorText };
 })(window);

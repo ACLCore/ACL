@@ -1,8 +1,8 @@
 ﻿using System.IO;
 using System.Linq;
+using ACLPlugins.Runtime.Services;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.StaticFiles;
-using Microsoft.Extensions.FileProviders;
 
 namespace ACLPlugins.Runtime.Extensions
 {
@@ -10,39 +10,28 @@ namespace ACLPlugins.Runtime.Extensions
     {
         public static IApplicationBuilder UsePluginStaticAssets(this IApplicationBuilder app, string pluginsDir)
         {
-            if (!Directory.Exists(pluginsDir))
+            if (string.IsNullOrWhiteSpace(pluginsDir))
             {
                 return app;
             }
 
-            var pluginDirs = Directory.GetDirectories(pluginsDir);
-            
-            // Set up our content type provider once
+            var markerKey = $"AclPluginStaticAssets:{Path.GetFullPath(pluginsDir)}";
+            if (app.Properties.ContainsKey(markerKey))
+            {
+                return app;
+            }
+            app.Properties[markerKey] = true;
+
             var provider = new FileExtensionContentTypeProvider();
             provider.Mappings[".vue"] = "text/plain";
             provider.Mappings[".jsx"] = "text/plain";
 
-            foreach (var dir in pluginDirs)
+            app.UseStaticFiles(new StaticFileOptions
             {
-                var pluginWwwRoot = Path.Combine(dir, "wwwroot");
-                if (Directory.Exists(pluginWwwRoot))
-                {
-                    // 路由前缀必须是插件自己的程序集名，和 Shell 加载入口一致。
-                    // 目录里还有 Azure / AWS 等依赖 dll，按文件系统顺序取第一个会把 /_content 指错。
-                    var assemblyName = ResolveContentAssemblyName(dir);
-                    if (!string.IsNullOrEmpty(assemblyName))
-                    {
-                        Serilog.Log.Information("[StaticFiles] Registering plugin assets: {WwwRoot} to /_content/{AssemblyName}", pluginWwwRoot, assemblyName);
-                        
-                        app.UseStaticFiles(new StaticFileOptions
-                        {
-                            FileProvider = new PhysicalFileProvider(pluginWwwRoot),
-                            RequestPath = $"/_content/{assemblyName}",
-                            ContentTypeProvider = provider
-                        });
-                    }
-                }
-            }
+                FileProvider = new PluginContentFileProvider(pluginsDir),
+                RequestPath = "/_content",
+                ContentTypeProvider = provider
+            });
 
             return app;
         }

@@ -255,7 +255,7 @@ namespace ACLPlugins.Runtime.Services.Shell
 
                 var shell = new ShellContext(
                     serviceProvider,
-                    _rootProvider.GetRequiredService<ApplicationPartManager>(),
+                    _rootProvider.GetService<ApplicationPartManager>() ?? new ApplicationPartManager(),
                     loadedPlugins,
                     shellRouter,
                     generation,

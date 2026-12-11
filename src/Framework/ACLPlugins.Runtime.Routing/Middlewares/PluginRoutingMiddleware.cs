@@ -12,6 +12,7 @@ using ACLPlugins.Abstractions.Routing;
 using ACLPlugins.Abstractions.Security;
 using ACLPlugins.Security;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -48,12 +49,13 @@ namespace ACLPlugins.Runtime.Routing.Middlewares
         public async Task InvokeAsync(HttpContext context)
         {
             var path = context.Request.Path.Value ?? string.Empty;
+            var rawPath = ResolveRawRequestPath(context, path);
 
-            // 1. 判断是否命中插件路由。
+            // 1. 传入原始路径匹配插件路由，由路由器统一解码路径参数。
             // 请求容器里的 IServiceRouter 是请求所钉那代 Shell 的路由表（见 ShellMiddleware），
             // 与后面解析端点用的容器同代；没有 Shell 时退回 Host 的表。
             var router = context.RequestServices?.GetService<IServiceRouter>() ?? _serviceRouter;
-            var routeResult = router.RouteByUri(path, context.Request.Method);
+            var routeResult = router.RouteByUri(rawPath, context.Request.Method);
             if (!routeResult.Found)
             {
                 // 未命中插件路由，放行给后续管道（如 Blazor、静态文件）
@@ -97,11 +99,9 @@ namespace ACLPlugins.Runtime.Routing.Middlewares
                 }
             }
 
-            // 4. 鉴权通过后才读取 Body（针对 POST / PUT / PATCH）
+            // 4. 只在有 JSON 请求体时读取字符串，不缓冲文件上传或空请求
             string? rawJsonBody = null;
-            if (context.Request.ContentLength > 0 ||
-                string.Equals(context.Request.ContentType, "application/json", StringComparison.OrdinalIgnoreCase) ||
-                (context.Request.ContentType?.Contains("application/json") == true))
+            if (ShouldReadJsonBody(context.Request))
             {
                 context.Request.EnableBuffering();
                 using var reader = new StreamReader(context.Request.Body, Encoding.UTF8, leaveOpen: true);
@@ -112,7 +112,7 @@ namespace ACLPlugins.Runtime.Routing.Middlewares
             // 5. 构建服务请求
             var request = new ServiceRequest
             {
-                UriPath = path,
+                UriPath = rawPath,
                 HttpMethod = context.Request.Method,
                 RequestId = context.TraceIdentifier,
                 Parameters = parameters,
@@ -189,7 +189,55 @@ namespace ACLPlugins.Runtime.Routing.Middlewares
                     context.Request.Method, path, elapsedMs, response.ErrorCode, response.ErrorMessage);
             }
 
-            await JsonSerializer.SerializeAsync(context.Response.Body, response, response.GetType(), _jsonOptions);
+            var responseType = response.GetType();
+            var responseJsonOptions = context.RequestServices?.GetService<AclJsonDefaults.ShellJsonOptions>()?.Options
+                ?? AclJsonDefaults.OptionsFor(response.Payload?.GetType() ?? routeResult.Function?.ServiceType ?? responseType);
+            await JsonSerializer.SerializeAsync(context.Response.Body, response, responseType, responseJsonOptions);
+        }
+
+        private static string ResolveRawRequestPath(HttpContext context, string fallbackPath)
+        {
+            var rawTarget = context.Features.Get<IHttpRequestFeature>()?.RawTarget;
+            if (string.IsNullOrWhiteSpace(rawTarget) || !rawTarget.StartsWith('/'))
+                return fallbackPath;
+
+            var queryIdx = rawTarget.IndexOf('?');
+            var rawPath = queryIdx >= 0 ? rawTarget[..queryIdx] : rawTarget;
+            if (string.IsNullOrEmpty(rawPath))
+                return fallbackPath;
+
+            var pathBase = context.Request.PathBase.Value;
+            if (!string.IsNullOrEmpty(pathBase) && rawPath.StartsWith(pathBase, StringComparison.OrdinalIgnoreCase))
+            {
+                var stripped = rawPath[pathBase.Length..];
+                return string.IsNullOrEmpty(stripped) ? "/" : stripped;
+            }
+
+            return rawPath;
+        }
+
+        private static bool ShouldReadJsonBody(HttpRequest request)
+        {
+            if (!IsJsonContentType(request.ContentType)) return false;
+            if (request.ContentLength > 0) return true;
+            if (request.ContentLength == 0) return false;
+
+            // ContentLength 为 null 时（如分块传输），仅对允许带请求体的 HTTP 方法读取
+            return !HttpMethods.IsGet(request.Method)
+                && !HttpMethods.IsHead(request.Method)
+                && !HttpMethods.IsOptions(request.Method);
+        }
+
+        private static bool IsJsonContentType(string? contentType)
+        {
+            if (string.IsNullOrWhiteSpace(contentType)) return false;
+            var span = contentType.AsSpan();
+            var semicolon = span.IndexOf(';');
+            if (semicolon >= 0) span = span[..semicolon];
+            span = span.Trim();
+            return span.Equals("application/json", StringComparison.OrdinalIgnoreCase)
+                || (span.StartsWith("application/", StringComparison.OrdinalIgnoreCase)
+                    && span.EndsWith("+json", StringComparison.OrdinalIgnoreCase));
         }
     }
 }

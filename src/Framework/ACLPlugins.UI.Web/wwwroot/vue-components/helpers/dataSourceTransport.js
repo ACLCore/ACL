@@ -104,7 +104,8 @@ export function createBrowserDataSourceRequest({ fetch: fetchRequest = globalThi
       method: 'POST', headers: { 'Content-Type':'application/json' }, body: JSON.stringify(payload), signal
     });
     const parsed = await readApi(response);
-    if (!parsed.ok) throw Object.assign(new Error(parsed.message || '数据源请求失败'), { status:response.status, code:parsed.code });
+    const fallbackMessage = globalThis.AclI18n?.t ? globalThis.AclI18n.t('数据源请求失败') : '数据源请求失败';
+    if (!parsed.ok) throw Object.assign(new Error(parsed.message || fallbackMessage), { status:response.status, code:parsed.code });
     return parsed.data;
   };
 }

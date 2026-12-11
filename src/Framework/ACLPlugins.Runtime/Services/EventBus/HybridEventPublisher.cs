@@ -42,7 +42,7 @@ namespace ACLPlugins.Runtime.Services.EventBus
             // 2. 通过传输层发布到远程中间件（RabbitMQ/Redis/...）
             try
             {
-                var payload = JsonSerializer.SerializeToUtf8Bytes(@event);
+                var payload = JsonSerializer.SerializeToUtf8Bytes(@event, ACLPlugins.Abstractions.Json.AclJsonDefaults.OptionsFor(typeof(TEvent)));
                 await _transport.PublishAsync(eventTypeName, payload, cancellationToken);
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)

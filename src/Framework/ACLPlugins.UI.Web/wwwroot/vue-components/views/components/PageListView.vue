@@ -541,7 +541,7 @@ export default {
       return this.fetchData(true, { treeSelectedId: row ? row.id : null, currentPage: 1 });
     },
     async onListSaved() {
-      await this.loadFilterTree();
+      try { await this.loadFilterTree(); } catch (_) { /* 树刷新失败已记录在 loadError，不阻断主表刷新 */ }
       await this.fetchData(true);
     },
     /** 弹窗已把这条未保存行写入数据库时，从表格里拿掉，避免刷新后再追加一份。 */
@@ -558,6 +558,9 @@ export default {
         const rows = await this.loadFilterRows(meta);
         if (!Array.isArray(rows)) throw new Error('loadFilterRows 必须返回树节点数组');
         this.treeRows = rows;
+        if (this.treeSelectedId != null && !rows.some(r => String(r.id) === String(this.treeSelectedId))) {
+          this.treeSelectedId = null;
+        }
       } catch (error) {
         this.loadError = error.message || '筛选树加载失败';
         throw error;
@@ -1544,6 +1547,7 @@ export default {
         if ($table.revertData) await $table.revertData();
         this.discardPendingChanges();
         this.saveCommitted = true;
+        try { await this.loadFilterTree(); } catch (_) { /* 树刷新失败不覆写已成功提交的保存结果 */ }
         await this.fetchData(true);
         this.$emit('saved');
       } catch (e) {

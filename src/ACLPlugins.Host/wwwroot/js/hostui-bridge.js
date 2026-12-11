@@ -120,13 +120,10 @@ window.AclSession = {
         const data = json.data || {};
         const tokenKey = window.AclStorageKeys.AccessToken;
         const currentOrgKey = window.AclStorageKeys.CurrentOrgId;
-        if (data.accessToken) {
-            localStorage.setItem(tokenKey, data.accessToken);
-            await window.AclSession.setAccessTokenCookie(data.accessToken);
-        }
-        if (data.token) {
-            localStorage.setItem(tokenKey, data.token);
-            await window.AclSession.setAccessTokenCookie(data.token);
+        const nextToken = data.accessToken || data.token;
+        if (nextToken) {
+            localStorage.setItem(tokenKey, nextToken);
+            await window.AclSession.setAccessTokenCookie(nextToken);
         }
         if (data.currentOrgId) localStorage.setItem(currentOrgKey, data.currentOrgId);
         const enterpriseKey = window.AclStorageKeys.CurrentEnterpriseId;

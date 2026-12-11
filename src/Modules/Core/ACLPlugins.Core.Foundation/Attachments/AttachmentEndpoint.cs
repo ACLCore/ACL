@@ -39,10 +39,11 @@ namespace ACLPlugins.Core.Foundation.Attachments
             var isUnrestricted = currentUser != null && await currentUser.IsUnrestrictedAsync();
             var visibleRows = isUnrestricted
                 ? rows
-                : rows.Where(x =>
-                    string.IsNullOrWhiteSpace(x.OrgId)
-                    || string.Equals(x.OrgId, IHasOrg.Global, StringComparison.OrdinalIgnoreCase)
-                    || string.Equals(x.OrgId, currentUser?.OrgId, StringComparison.OrdinalIgnoreCase));
+                : rows.Where(x => OrgScope.IsSharedRowVisibleTo(
+                    currentUser?.OrgId,
+                    currentUser?.EnterpriseId,
+                    x.OrgId,
+                    x.EnterpriseId));
 
             var items = visibleRows
                 .OrderByDescending(x => x.CreatedAt)
@@ -92,12 +93,17 @@ namespace ACLPlugins.Core.Foundation.Attachments
             if (ruleError != null)
                 return Fail<object>(ruleError, "INVALID_ATTACHMENT");
 
-            var currentOrgId = ServiceProvider.GetService<ICurrentUserService>()?.OrgId;
+            var currentUser = ServiceProvider.GetService<ICurrentUserService>();
+            var resolvedOrgId = OrgScope.OrGlobal(currentUser?.OrgId);
+            var resolvedEnterpriseId = resolvedOrgId == IHasOrg.Global
+                ? IHasOrg.Global
+                : OrgScope.OrGlobal(currentUser?.EnterpriseId);
             var ext = Path.GetExtension(fileName).ToLowerInvariant();
             var row = new SysAttachment
             {
                 Id = EntityRuntime.NextLongId(),
-                OrgId = string.IsNullOrWhiteSpace(currentOrgId) ? IHasOrg.Global : currentOrgId.Trim(),
+                OrgId = resolvedOrgId,
+                EnterpriseId = resolvedEnterpriseId,
                 OwnerType = type,
                 OwnerId = id,
                 Slot = string.IsNullOrWhiteSpace(slot) ? null : slot.Trim(),

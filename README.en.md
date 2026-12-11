@@ -1,12 +1,12 @@
 # ACLPlugins
 
 [![CI](https://github.com/ACLCore/ACL/actions/workflows/ci.yml/badge.svg)](https://github.com/ACLCore/ACL/actions/workflows/ci.yml)
-![.NET](https://img.shields.io/badge/.NET-10%2B-512BD4)
+![.NET](https://img.shields.io/badge/.NET-11%2B-512BD4)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
 
 [简体中文](./README.md) | English
 
-A modular, hot-pluggable enterprise application platform built on **.NET 10+** — **no backend/frontend split: start a single application to run everything (no separate frontend and backend servers to launch)**. Built for multi-organization **MES, MOM, WMS, QMS, ERP, and APS** systems.
+A modular, hot-pluggable enterprise application platform built on **.NET 11+** — **no backend/frontend split: start a single application to run everything (no separate frontend and backend servers to launch)**. Built for multi-organization **MES, MOM, WMS, QMS, ERP, and APS** systems.
 
 ![ACLPlugins Product Demo](./docs/images/demo.gif)
 
@@ -138,7 +138,7 @@ When you need a shop-floor dashboard, scheduling board, or rich interactive work
 
 ## Quick Start
 
-Prerequisite: [.NET 10 SDK](https://dotnet.microsoft.com/download) (uses SQLite by default — no external database or Redis required).
+Prerequisite: [.NET 11 SDK](https://dotnet.microsoft.com/download) (uses SQLite by default — no external database or Redis required).
 
 ### Option 1: Single-Command CLI
 

@@ -92,9 +92,10 @@ internal sealed class DataSaveExecutor(OperationContext ctx)
     private SaveRecord<T> ReadSaveRecord<T>(JsonElement payload, DataAction? forcedAction) where T : ManagedEntity, new()
     {
         using var validation = ManagedEntity.SuspendValidation();
-        var entity = JsonSerializer.Deserialize<T>(payload.GetRawText(), DataOperations.JsonOptions)
+        var jsonOptions = DataOperations.JsonOptionsFor(typeof(T));
+        var entity = JsonSerializer.Deserialize<T>(payload.GetRawText(), jsonOptions)
             ?? throw new InvalidRequestException("保存数据不能为空。");
-        return CreateSaveRecord(entity, forcedAction, _reconciler.ExtractChildren(entity, payload, DataOperations.JsonOptions));
+        return CreateSaveRecord(entity, forcedAction, _reconciler.ExtractChildren(entity, payload, jsonOptions));
     }
 
     private static SaveRecord<T> CreateSaveRecord<T>(T entity, DataAction? requestedAction, List<ChildListData> children) where T : ManagedEntity

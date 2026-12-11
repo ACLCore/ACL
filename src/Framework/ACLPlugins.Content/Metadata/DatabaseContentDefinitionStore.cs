@@ -120,23 +120,6 @@ namespace ACLPlugins.Core.Content.Metadata
         public async Task SaveAsync(ContentDefinitionDocument document)
         {
             ArgumentNullException.ThrowIfNull(document);
-            var catalog = await FindCatalogAsync();
-            if ((catalog?.ETag ?? NoDocumentIdentifier) != document.Identifier)
-                throw OptimisticConcurrencyException.StaleData();
-
-            // 字段 Id 是值索引的 FieldId、模型索引表的列名，模型 Id 是模型索引表的表名：整份重写时按编码沿用原 Id。
-            var typeIds = (await _db.Queryable<ContentTypeRecord>().ToListAsync())
-                .GroupBy(t => t.Code, StringComparer.OrdinalIgnoreCase)
-                .ToDictionary(g => g.Key, g => g.First().Id, StringComparer.OrdinalIgnoreCase);
-            var fieldIds = (await _db.Queryable<ContentFieldRecord>().ToListAsync())
-                .GroupBy(FieldKey, StringComparer.OrdinalIgnoreCase)
-                .ToDictionary(g => g.Key, g => g.First().Id, StringComparer.OrdinalIgnoreCase);
-            async Task InsertFieldAsync(ContentFieldRecord row)
-            {
-                if (fieldIds.TryGetValue(FieldKey(row), out var id))
-                    row.Id = id;
-                await _fields.InsertAsync(row);
-            }
 
             var ownPartNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var type in document.Record.ContentTypeDefinitionRecords)
@@ -156,72 +139,99 @@ namespace ACLPlugins.Core.Content.Metadata
                         $"模型 {part.Name} 有 {columns} 个可筛选的单值字段，最多 {ContentPartFieldSettings.MaxFilterableSingleValueFields} 个，请把用不到的字段改成不可筛选。");
             }
 
-            await _fields.HardDeleteAsync(_ => true);
-            await _attachments.HardDeleteAsync(_ => true);
-            await _parts.HardDeleteAsync(_ => true);
-            await _types.HardDeleteAsync(_ => true);
-
-            foreach (var part in document.Record.ContentPartDefinitionRecords)
+            // 先删旧记录再插入新记录和版本号更新，放在同一个事务里，避免中途报错把原有定义删空
+            using (var uow = new SqlSugarUnitOfWork<ContentCatalogRecord>(_db))
             {
-                var ownedOnly = ownPartNames.Contains(part.Name)
-                    && !document.Record.ContentTypeDefinitionRecords.Any(type =>
-                        type.ContentTypePartDefinitionRecords.Any(attach =>
-                            string.Equals(attach.PartName, part.Name, StringComparison.OrdinalIgnoreCase) && !IsOwn(type.Name, attach)));
-                if (ownedOnly)
+                await uow.BeginTransactionAsync();
+
+                var catalog = await FindCatalogAsync();
+                if ((catalog?.ETag ?? NoDocumentIdentifier) != document.Identifier)
+                    throw OptimisticConcurrencyException.StaleData();
+
+                // 字段 Id 是值索引的 FieldId、模型索引表的列名，模型 Id 是模型索引表的表名：整份重写时按编码沿用原 Id。
+                var typeIds = (await _db.Queryable<ContentTypeRecord>().ToListAsync())
+                    .GroupBy(t => t.Code, StringComparer.OrdinalIgnoreCase)
+                    .ToDictionary(g => g.Key, g => g.First().Id, StringComparer.OrdinalIgnoreCase);
+                var fieldIds = (await _db.Queryable<ContentFieldRecord>().ToListAsync())
+                    .GroupBy(FieldKey, StringComparer.OrdinalIgnoreCase)
+                    .ToDictionary(g => g.Key, g => g.First().Id, StringComparer.OrdinalIgnoreCase);
+
+                async Task InsertFieldAsync(ContentFieldRecord row)
                 {
-                    var owner = document.Record.ContentTypeDefinitionRecords.First(type =>
-                        type.ContentTypePartDefinitionRecords.Any(attach => IsOwn(type.Name, attach) && string.Equals(attach.PartName, part.Name, StringComparison.OrdinalIgnoreCase)));
-                    for (var i = 0; i < part.ContentPartFieldDefinitionRecords.Count; i++)
-                        await InsertFieldAsync(ToFieldRow(owner.Name, "", part.ContentPartFieldDefinitionRecords[i], i));
-                    continue;
+                    if (fieldIds.TryGetValue(FieldKey(row), out var id))
+                        row.Id = id;
+                    await _fields.InsertAsync(row);
                 }
 
-                await _parts.InsertAsync(new ContentPartRecord
-                {
-                    Code = part.Name,
-                    SettingsJson = part.Settings?.ToJsonString() ?? "{}"
-                });
-                for (var i = 0; i < part.ContentPartFieldDefinitionRecords.Count; i++)
-                    await InsertFieldAsync(ToFieldRow("", part.Name, part.ContentPartFieldDefinitionRecords[i], i));
-            }
+                await _fields.HardDeleteAsync(_ => true);
+                await _attachments.HardDeleteAsync(_ => true);
+                await _parts.HardDeleteAsync(_ => true);
+                await _types.HardDeleteAsync(_ => true);
 
-            foreach (var type in document.Record.ContentTypeDefinitionRecords)
-            {
-                var settings = type.Settings?.DeepClone() as JsonObject ?? new JsonObject();
-                var row = new ContentTypeRecord
+                foreach (var part in document.Record.ContentPartDefinitionRecords)
                 {
-                    Code = type.Name,
-                    Name = string.IsNullOrWhiteSpace(type.DisplayName) ? type.Name : type.DisplayName!,
-                    Description = ReadSetting(settings, nameof(ContentTypeSettings), nameof(ContentTypeSettings.Description)),
-                    Creatable = ReadBool(settings, nameof(ContentTypeSettings), nameof(ContentTypeSettings.Creatable)),
-                    Listable = ReadBool(settings, nameof(ContentTypeSettings), nameof(ContentTypeSettings.Listable)),
-                    IsSystemDefined = ReadBool(settings, nameof(ContentSettings), nameof(ContentSettings.IsSystemDefined)),
-                    GroupCode = await GroupCodeForAsync(settings)
-                };
-                StripTypeColumns(settings);
-                row.SettingsJson = settings.ToJsonString();
-                if (typeIds.TryGetValue(row.Code, out var typeId))
-                    row.Id = typeId;
-                await _types.InsertAsync(row);
-
-                foreach (var attach in type.ContentTypePartDefinitionRecords.Where(attach => !IsOwn(type.Name, attach)))
-                {
-                    await _attachments.InsertAsync(new ContentTypePartRecord
+                    var ownedOnly = ownPartNames.Contains(part.Name)
+                        && !document.Record.ContentTypeDefinitionRecords.Any(type =>
+                            type.ContentTypePartDefinitionRecords.Any(attach =>
+                                string.Equals(attach.PartName, part.Name, StringComparison.OrdinalIgnoreCase) && !IsOwn(type.Name, attach)));
+                    if (ownedOnly)
                     {
-                        TypeCode = type.Name,
-                        AttachName = string.IsNullOrWhiteSpace(attach.Name) ? attach.PartName : attach.Name,
-                        PartCode = attach.PartName,
-                        SettingsJson = attach.Settings?.ToJsonString() ?? "{}"
-                    });
-                }
-            }
+                        var owner = document.Record.ContentTypeDefinitionRecords.First(type =>
+                            type.ContentTypePartDefinitionRecords.Any(attach => IsOwn(type.Name, attach) && string.Equals(attach.PartName, part.Name, StringComparison.OrdinalIgnoreCase)));
+                        for (var i = 0; i < part.ContentPartFieldDefinitionRecords.Count; i++)
+                            await InsertFieldAsync(ToFieldRow(owner.Name, "", part.ContentPartFieldDefinitionRecords[i], i));
+                        continue;
+                    }
 
-            if (catalog == null)
-                await _catalogs.InsertAsync(new ContentCatalogRecord());
-            else
-            {
-                catalog.UpdatedAt = DateTime.UtcNow;
-                await _catalogs.UpdateAsync(catalog);
+                    await _parts.InsertAsync(new ContentPartRecord
+                    {
+                        Code = part.Name,
+                        SettingsJson = part.Settings?.ToJsonString() ?? "{}"
+                    });
+                    for (var i = 0; i < part.ContentPartFieldDefinitionRecords.Count; i++)
+                        await InsertFieldAsync(ToFieldRow("", part.Name, part.ContentPartFieldDefinitionRecords[i], i));
+                }
+
+                foreach (var type in document.Record.ContentTypeDefinitionRecords)
+                {
+                    var settings = type.Settings?.DeepClone() as JsonObject ?? new JsonObject();
+                    var row = new ContentTypeRecord
+                    {
+                        Code = type.Name,
+                        Name = string.IsNullOrWhiteSpace(type.DisplayName) ? type.Name : type.DisplayName!,
+                        Description = ReadSetting(settings, nameof(ContentTypeSettings), nameof(ContentTypeSettings.Description)),
+                        Creatable = ReadBool(settings, nameof(ContentTypeSettings), nameof(ContentTypeSettings.Creatable)),
+                        Listable = ReadBool(settings, nameof(ContentTypeSettings), nameof(ContentTypeSettings.Listable)),
+                        IsSystemDefined = ReadBool(settings, nameof(ContentSettings), nameof(ContentSettings.IsSystemDefined)),
+                        GroupCode = await GroupCodeForAsync(settings)
+                    };
+                    StripTypeColumns(settings);
+                    row.SettingsJson = settings.ToJsonString();
+                    if (typeIds.TryGetValue(row.Code, out var typeId))
+                        row.Id = typeId;
+                    await _types.InsertAsync(row);
+
+                    foreach (var attach in type.ContentTypePartDefinitionRecords.Where(attach => !IsOwn(type.Name, attach)))
+                    {
+                        await _attachments.InsertAsync(new ContentTypePartRecord
+                        {
+                            TypeCode = type.Name,
+                            AttachName = string.IsNullOrWhiteSpace(attach.Name) ? attach.PartName : attach.Name,
+                            PartCode = attach.PartName,
+                            SettingsJson = attach.Settings?.ToJsonString() ?? "{}"
+                        });
+                    }
+                }
+
+                if (catalog == null)
+                    await _catalogs.InsertAsync(new ContentCatalogRecord());
+                else
+                {
+                    catalog.UpdatedAt = DateTime.UtcNow;
+                    await _catalogs.UpdateAsync(catalog);
+                }
+
+                await uow.CommitTransactionAsync();
             }
 
             await ACLPlugins.Core.Content.ContentIndexTable.SyncAsync(_db);

@@ -86,7 +86,7 @@
       :aria-required="required"
       :value="modelValue"
       :disabled="disabled"
-      placeholder="图片 URL"
+      :placeholder="t('图片 URL')"
       @input="$emit('update:modelValue', $event.target.value)"
       autocomplete="off"
       style="width: 100%;"
@@ -94,8 +94,8 @@
     <img
       v-if="modelValue"
       :src="modelValue"
-      alt="预览"
-      style="max-width: 120px; max-height: 72px; object-fit: contain; border: 1px solid var(--acl-color-border-light); border-radius: 4px; background: #fff;"
+      :alt="t('预览')"
+      style="max-width: 120px; max-height: 72px; object-fit: contain; border: 1px solid var(--acl-color-border-light); border-radius: var(--acl-control-border-radius); background: var(--acl-color-bg-card);"
       @error="$event.target.style.display='none'"
     />
   </div>
@@ -123,7 +123,7 @@
     @change="onDropdownChange"
     :style="{ width: '100%', maxWidth }">
     <fluent-listbox>
-      <fluent-option value="" :selected="dropdownSelectedValue === ''">-- 请选择 --</fluent-option>
+      <fluent-option value="" :selected="dropdownSelectedValue === ''">{{ t('-- 请选择 --') }}</fluent-option>
       <fluent-option
         v-for="opt in options"
         :key="opt.value"

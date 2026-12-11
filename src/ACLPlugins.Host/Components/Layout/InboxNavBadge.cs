@@ -34,7 +34,8 @@ internal static class InboxNavBadge
             if (user == null || !await user.HasPermissionAsync(PermissionCodes.InboxView))
                 return null;
 
-            var inbox = services.GetService<IInAppInboxService>();
+            var inbox = services.GetService<ACLPlugins.Abstractions.Services.IShellServiceResolver>()?.TryResolve<IInAppInboxService>()
+                        ?? services.GetService<IInAppInboxService>();
             if (inbox == null)
                 return null;
 

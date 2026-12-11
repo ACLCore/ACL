@@ -78,80 +78,32 @@ namespace ACLPlugins.UI.Definition.ClientMetaModel
     public class ViewGroupBuilder<TEntity>
     {
         private readonly ViewBuilder<TEntity> _viewBuilder;
-        private readonly ViewGroupMeta _meta;
+        private readonly ViewGroupConfig _config;
 
         public ViewGroupBuilder(ViewBuilder<TEntity> viewBuilder, ViewGroupMeta meta)
         {
             _viewBuilder = viewBuilder;
-            _meta = meta;
+            Meta = meta;
+            _config = new ViewGroupConfig(meta);
         }
 
-        public ViewGroupMeta Meta => _meta;
+        public ViewGroupMeta Meta { get; }
 
-        public ViewGroupBuilder<TEntity> Style(GroupStyle style)
-        {
-            _meta.Style = style;
-            return this;
-        }
-
-        public ViewGroupBuilder<TEntity> Columns(int columns)
-        {
-            _meta.FormColumns = columns;
-            return this;
-        }
-
-        public ViewGroupBuilder<TEntity> ColumnDefinitions(params string[] columnDefs)
-        {
-            if (columnDefs != null && columnDefs.Length > 0)
-            {
-                _meta.ColumnDefinitions = GridColumnDefinitionNormalizer.ToCssGridTemplate(columnDefs);
-                _meta.FormColumns = columnDefs.Length;
-            }
-            return this;
-        }
-
-        public ViewGroupBuilder<TEntity> Collapsible(bool defaultCollapsed = false)
-        {
-            _meta.Collapsible = true;
-            _meta.DefaultCollapsed = defaultCollapsed;
-            return this;
-        }
-
-        public ViewGroupBuilder<TEntity> Description(string description)
-        {
-            _meta.Description = description;
-            return this;
-        }
-
-        public ViewGroupBuilder<TEntity> CustomClass(string cssClass)
-        {
-            _meta.CustomClass = cssClass;
-            return this;
-        }
-
-        public ViewGroupBuilder<TEntity> CustomStyle(string inlineStyle)
-        {
-            _meta.CustomStyle = inlineStyle;
-            return this;
-        }
+        public ViewGroupBuilder<TEntity> Style(GroupStyle style) { _config.Style(style); return this; }
+        public ViewGroupBuilder<TEntity> Columns(int columns) { _config.Columns(columns); return this; }
+        public ViewGroupBuilder<TEntity> ColumnDefinitions(params string[] columnDefs) { _config.ColumnDefinitions(columnDefs); return this; }
+        public ViewGroupBuilder<TEntity> Collapsible(bool defaultCollapsed = false) { _config.Collapsible(defaultCollapsed); return this; }
+        public ViewGroupBuilder<TEntity> Description(string description) { _config.Description(description); return this; }
+        public ViewGroupBuilder<TEntity> CustomClass(string cssClass) { _config.CustomClass(cssClass); return this; }
+        public ViewGroupBuilder<TEntity> CustomStyle(string inlineStyle) { _config.CustomStyle(inlineStyle); return this; }
 
         /// <summary>绑定属性并自动归入当前分组</summary>
         public PropertyBuilder<TEntity, TProperty> BindProperty<TProperty>(Expression<Func<TEntity, TProperty>> expression)
-        {
-            var builder = _viewBuilder.BindProperty(expression);
-            builder.Meta.Group = _meta.Name;
-            builder.Meta.GroupStyle = _meta.Style.ToString();
-            return builder;
-        }
+            => _viewBuilder.BindProperty(expression);
 
         /// <summary>绑定属性并自动归入当前分组</summary>
         public PropertyBuilder<TEntity, TProperty> BindProperty<TProperty>(IViewProperty<TProperty> property)
-        {
-            var builder = _viewBuilder.BindProperty(property);
-            builder.Meta.Group = _meta.Name;
-            builder.Meta.GroupStyle = _meta.Style.ToString();
-            return builder;
-        }
+            => _viewBuilder.BindProperty(property);
     }
 
     public partial class ViewBuilder<TEntity>
@@ -266,29 +218,13 @@ namespace ACLPlugins.UI.Definition.ClientMetaModel
             return group;
         }
 
-        /// <summary>分组包裹语法块（使用默认风格或整页默认风格）</summary>
+        /// <summary>分组包裹语法块（新建时使用整页默认风格，重入同名分组时保留既有风格）</summary>
         public ViewBuilder<TEntity> Group(string name, Action<ViewGroupBuilder<TEntity>> configure)
-        {
-            return Group(name, Meta.DefaultGroupStyle, configure);
-        }
+            => ExecuteInGroupScope(GetOrCreateGroupMeta(name), configure);
 
         /// <summary>分组包裹语法块（指定风格：GroupBox/FieldSet、Card、Line、Divider、Plain）</summary>
         public ViewBuilder<TEntity> Group(string name, GroupStyle style, Action<ViewGroupBuilder<TEntity>> configure)
-        {
-            var groupMeta = GetOrCreateGroupMeta(name, style);
-            var prevGroup = _activeGroup;
-            _activeGroup = groupMeta;
-            try
-            {
-                var groupBuilder = new ViewGroupBuilder<TEntity>(this, groupMeta);
-                configure(groupBuilder);
-            }
-            finally
-            {
-                _activeGroup = prevGroup;
-            }
-            return this;
-        }
+            => ExecuteInGroupScope(GetOrCreateGroupMeta(name, style), configure);
 
         /// <summary>分组包裹语法块（指定风格与是否可折叠）</summary>
         public ViewBuilder<TEntity> Group(string name, GroupStyle style, bool isCollapsible, Action<ViewGroupBuilder<TEntity>> configure, bool defaultCollapsed = false)
@@ -296,18 +232,7 @@ namespace ACLPlugins.UI.Definition.ClientMetaModel
             var groupMeta = GetOrCreateGroupMeta(name, style);
             groupMeta.Collapsible = isCollapsible;
             groupMeta.DefaultCollapsed = defaultCollapsed;
-            var prevGroup = _activeGroup;
-            _activeGroup = groupMeta;
-            try
-            {
-                var groupBuilder = new ViewGroupBuilder<TEntity>(this, groupMeta);
-                configure(groupBuilder);
-            }
-            finally
-            {
-                _activeGroup = prevGroup;
-            }
-            return this;
+            return ExecuteInGroupScope(groupMeta, configure);
         }
 
         /// <summary>分组包裹语法块（高级配置委托，如列数、可折叠、自定义样式）</summary>
@@ -315,18 +240,36 @@ namespace ACLPlugins.UI.Definition.ClientMetaModel
         {
             var groupMeta = GetOrCreateGroupMeta(name);
             groupConfig(new ViewGroupConfig(groupMeta));
+            return ExecuteInGroupScope(groupMeta, configure);
+        }
+
+        private ViewBuilder<TEntity> ExecuteInGroupScope(ViewGroupMeta groupMeta, Action<ViewGroupBuilder<TEntity>> configure)
+        {
             var prevGroup = _activeGroup;
             _activeGroup = groupMeta;
             try
             {
-                var groupBuilder = new ViewGroupBuilder<TEntity>(this, groupMeta);
-                configure(groupBuilder);
+                configure(new ViewGroupBuilder<TEntity>(this, groupMeta));
             }
             finally
             {
+                SyncGroupStyleToProperties(groupMeta);
                 _activeGroup = prevGroup;
             }
             return this;
+        }
+
+        private void SyncGroupStyleToProperties(ViewGroupMeta groupMeta)
+        {
+            var styleName = groupMeta.Style.ToString();
+            foreach (var list in new[] { Meta.Properties, Meta.QueryProperties, Meta.ListProperties, Meta.DetailProperties, Meta.ImportProperties })
+            {
+                foreach (var prop in list)
+                {
+                    if (string.Equals(prop.Group, groupMeta.Name, StringComparison.Ordinal))
+                        prop.GroupStyle = styleName;
+                }
+            }
         }
 
         /// <summary>经典 using 作用域语法声明分组（离开 using 块后自动恢复默认上下文）</summary>

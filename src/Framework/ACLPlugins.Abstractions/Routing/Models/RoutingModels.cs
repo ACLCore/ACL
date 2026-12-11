@@ -64,6 +64,7 @@ namespace ACLPlugins.Abstractions.Routing
         public bool Found { get; set; }
         public ApiFunctionInfo? Function { get; set; }
         public string? MatchedTemplate { get; set; }
+        public IReadOnlyDictionary<string, string>? PathParameters { get; set; }
         public string? ErrorMessage { get; set; }
     }
 

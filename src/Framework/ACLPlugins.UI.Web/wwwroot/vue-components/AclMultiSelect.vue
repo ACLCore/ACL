@@ -16,7 +16,7 @@
           <span 
             v-if="!disabled"
             class="acl-tag-close" 
-            title="移除"
+            :title="t('移除')"
             @click.stop.prevent="removeValue(val)">✕</span>
         </fluent-badge>
         
@@ -24,7 +24,7 @@
           ref="inputRef"
           :disabled="disabled"
           v-model="searchQuery" 
-          :placeholder="selectedArray.length === 0 ? placeholder : ''"
+          :placeholder="selectedArray.length === 0 ? (placeholder || t('请选择...')) : ''"
           class="acl-search-input"
           @input="onSearchInput"
           @focus="!disabled && (isOpen = true)"
@@ -60,7 +60,7 @@
         </div>
       </div>
       <div v-else class="acl-dropdown-empty">
-        无匹配结果
+        {{ t('无匹配项') }}
       </div>
     </div>
   </div>
@@ -80,7 +80,7 @@ export default {
     },
     placeholder: {
       type: String,
-      default: '请选择...'
+      default: ''
     },
     disabled: { type: Boolean, default: false },
     multiple: {

@@ -47,6 +47,11 @@ namespace ACLPlugins.Core.Framework
                 {
                     var parts = normalized.Split("*10^", StringSplitOptions.None);
                     if (parts.Length == 2
+                        && decimal.TryParse($"{parts[0]}e{parts[1]}", NumberStyles.Float, CultureInfo.InvariantCulture, out var exactSci))
+                    {
+                        computed = exactSci;
+                    }
+                    else if (parts.Length == 2
                         && double.TryParse(parts[0], NumberStyles.Float, CultureInfo.InvariantCulture, out var coeff)
                         && double.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out var exp))
                     {
@@ -57,6 +62,12 @@ namespace ACLPlugins.Core.Framework
                 {
                     var parts = normalized.Split('^');
                     if (parts.Length == 2
+                        && parts[0] == "10"
+                        && decimal.TryParse($"1e{parts[1]}", NumberStyles.Float, CultureInfo.InvariantCulture, out var exactPow10))
+                    {
+                        computed = exactPow10;
+                    }
+                    else if (parts.Length == 2
                         && double.TryParse(parts[0], NumberStyles.Float, CultureInfo.InvariantCulture, out var baseNum)
                         && double.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out var exp))
                     {

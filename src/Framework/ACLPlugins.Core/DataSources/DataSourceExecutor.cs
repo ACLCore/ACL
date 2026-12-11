@@ -60,7 +60,7 @@ public sealed class DataSourceRegistry
             if(binding.Multiple && binding.FillMappings.Count>0)throw new InvalidOperationException("Scalar fill from multiple selections is not supported.");
         }
     }
-    internal FieldDataSource Get(string key)=>sources.TryGetValue(key,out var source)?source:throw new NotFoundException("数据源不存在。");
+    internal FieldDataSource Get(string key)=>sources.TryGetValue(key,out var source)?source:throw new NotFoundException(ACLPlugins.Abstractions.Localization.UiText.T("数据源不存在。"));
 }
 
 public sealed class DataSourceExecutor(DataSourceRegistry registry,IServiceProvider services)
@@ -68,7 +68,7 @@ public sealed class DataSourceExecutor(DataSourceRegistry registry,IServiceProvi
     private async Task<FieldDataSource> AuthorizeAsync(string key)
     {
         var user=services.GetService<ICurrentUserService>();
-        if(user==null || string.IsNullOrWhiteSpace(user.UserId))throw new UnauthenticatedException("请先登录。");
+        if(user==null || string.IsNullOrWhiteSpace(user.UserId))throw new UnauthenticatedException(ACLPlugins.Abstractions.Localization.UiText.T("请先登录。"));
         var source=registry.Get(key);
         if(!await user.HasPermissionAsync(source.PermissionCode))throw ForbiddenException.NoPermission(source.PermissionCode,source.Key);
         return source;
@@ -116,7 +116,7 @@ public sealed class DataSourceExecutor(DataSourceRegistry registry,IServiceProvi
                         throw new ArgumentException("Selection key is not in canonical format.");
                 }
             }
-        } catch(Exception error) when(error is ArgumentException or FormatException or OverflowException or InvalidCastException){throw new InvalidRequestException("数据源请求参数无效，请检查参数类型、分页和选中值。");}
+        } catch(Exception error) when(error is ArgumentException or FormatException or OverflowException or InvalidCastException){throw new InvalidRequestException(ACLPlugins.Abstractions.Localization.UiText.T("数据源请求参数无效，请检查参数类型、分页和选中值。"));}
         return await source.ExecuteAsync(new DataSourceContext(services,request,parameters));
     }
 }

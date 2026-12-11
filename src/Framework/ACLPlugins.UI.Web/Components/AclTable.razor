@@ -41,7 +41,7 @@
 </div>
 
 @code {
-    private static readonly JsonSerializerOptions JsJson = AclJsonDefaults.JsInteropOptions;
+    private static JsonSerializerOptions JsJson => AclJsonDefaults.JsInteropOptionsFor(typeof(TItem));
     private static readonly List<int> DefaultPageSizes = new() { 25, 50, 100, 500, 1000, 2500, 5000 };
 
     private string _containerId = "acl-tbl-" + Guid.NewGuid().ToString("N");

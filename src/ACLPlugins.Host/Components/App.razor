@@ -81,9 +81,6 @@
     <script src="_content/ACLPlugins.Core/vue-components/views/helpers/apiResponse.js"></script>
     <script src="_content/ACLPlugins.Core/vue-components/views/helpers/uiRuleEvaluator.js"></script>
     <script src="_content/ACLPlugins.Core/vue-components/views/helpers/billNo.js"></script>
-    <script src="lib/react/umd/react.development.js"></script>
-    <script src="lib/react/umd/react-dom.development.js"></script>
-    <script src="lib/babel/babel.min.js"></script>
     <!-- vxe-table & vxe-pc-ui -->
     <script src="lib/xe-utils/dist/xe-utils.umd.min.js"></script>
     <link rel="stylesheet" href="lib/vxe-pc-ui/lib/style.css">
@@ -93,7 +90,7 @@
     <script src="js/attachment-preview.js"></script>
     <script src="js/hostui-bridge.js"></script>
     <script src="js/acl-host-ui.js"></script>
-    <script src="js/acl-plugin-mount.js?v=639286674974602225"></script>
+    <script src="js/acl-plugin-mount.js?v=639286680000000002"></script>
     <script src="_content/ACLPlugins.Core/js/acl-table-blazor.js"></script>
     <script src="_content/ACLPlugins.Core/js/acl-resizer.js"></script>
     <script type="module" src="_content/ACLPlugins.Core/vue-components/helpers/infoPopover.js"></script>
@@ -166,8 +163,13 @@
                 } else if (response.status === 500) {
                     try {
                         const errData = await response.clone().json();
-                        if (window.HostUI) window.HostUI.showError(errData.message);
-                        else console.error(errData.message);
+                        const errMsg = window.AclApi?.extractErrorMessage
+                            ? window.AclApi.extractErrorMessage(errData)
+                            : (errData?.error?.message || errData?.message || '');
+                        if (errMsg) {
+                            if (window.HostUI) window.HostUI.showError(errMsg);
+                            else console.error(errMsg);
+                        }
                     } catch (e) { /* 非 JSON 的 500 忽略 */ }
                 }
                 return response;
@@ -318,37 +320,10 @@
 
     private List<string> DiscoverPluginStyleHrefs()
     {
-        var result = new List<string>();
-        var pluginsRoot = Path.Combine(HostEnv.ContentRootPath, "plugins");
-        if (!Directory.Exists(pluginsRoot)) return result;
-
-        foreach (var pluginDir in Directory.GetDirectories(pluginsRoot))
-        {
-            var wwwroot = Path.Combine(pluginDir, "wwwroot");
-            if (!Directory.Exists(wwwroot)) continue;
-
-            var dll = Directory.GetFiles(pluginDir, "ACLPlugins.*.dll")
-                .Select(Path.GetFileNameWithoutExtension)
-                .FirstOrDefault(n => n != null && !n.Contains("Host", StringComparison.OrdinalIgnoreCase));
-            if (string.IsNullOrEmpty(dll)) continue;
-
-            foreach (var css in Directory.GetFiles(wwwroot, "*.styles.css"))
-            {
-                var v = File.GetLastWriteTimeUtc(css).Ticks;
-                result.Add($"/_content/{dll}/{Path.GetFileName(css)}?v={v}");
-            }
-
-            var cssDir = Path.Combine(wwwroot, "css");
-            if (Directory.Exists(cssDir))
-            {
-                foreach (var css in Directory.GetFiles(cssDir, "*.css"))
-                {
-                    var v = File.GetLastWriteTimeUtc(css).Ticks;
-                    result.Add($"/_content/{dll}/css/{Path.GetFileName(css)}?v={v}");
-                }
-            }
-        }
-
-        return result;
+        var pluginsRoot = Services.GetService(typeof(ACLPlugins.Runtime.Services.IPluginFileService))
+            is ACLPlugins.Runtime.Services.IPluginFileService pluginFiles
+                ? pluginFiles.PluginsDir
+                : Path.Combine(HostEnv.ContentRootPath, "plugins");
+        return ACLPlugins.Runtime.Services.PluginStyleCatalog.DiscoverHrefs(pluginsRoot);
     }
 }

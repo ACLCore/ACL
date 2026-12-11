@@ -7,8 +7,6 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Localization;
-using Microsoft.AspNetCore.Mvc.Infrastructure;
-using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -57,21 +55,19 @@ namespace ACLPlugins.Runtime.Extensions
             services.AddSingleton(configuration);
             services.AddLogging();
 
-            // 1. Web API 与 JSON 格式化配置
-            services.AddControllers()
-                .AddApplicationPart(typeof(AclRuntimeExtensions).Assembly)
-                .AddJsonOptions(opt =>
-                {
-                    // 复用全局配置，确保与插件路由中间件完全一致
-                    var shared = AclJsonDefaults.Options;
-                    opt.JsonSerializerOptions.PropertyNameCaseInsensitive = shared.PropertyNameCaseInsensitive;
-                    opt.JsonSerializerOptions.PropertyNamingPolicy = shared.PropertyNamingPolicy;
-                    opt.JsonSerializerOptions.NumberHandling = shared.NumberHandling;
-                    opt.JsonSerializerOptions.DefaultIgnoreCondition = shared.DefaultIgnoreCondition;
-                    opt.JsonSerializerOptions.Encoder = shared.Encoder;
-                    foreach (var c in shared.Converters)
-                        opt.JsonSerializerOptions.Converters.Add(c);
-                });
+            // 1. 端点路由与 HTTP JSON 格式化配置（业务接口统一经 ApiEndpoint 路由分发，无 MVC 控制器）
+            services.AddRouting();
+            services.ConfigureHttpJsonOptions(opt =>
+            {
+                var shared = AclJsonDefaults.Options;
+                opt.SerializerOptions.PropertyNameCaseInsensitive = shared.PropertyNameCaseInsensitive;
+                opt.SerializerOptions.PropertyNamingPolicy = shared.PropertyNamingPolicy;
+                opt.SerializerOptions.NumberHandling = shared.NumberHandling;
+                opt.SerializerOptions.DefaultIgnoreCondition = shared.DefaultIgnoreCondition;
+                opt.SerializerOptions.Encoder = shared.Encoder;
+                foreach (var c in shared.Converters)
+                    opt.SerializerOptions.Converters.Add(c);
+            });
 
             // 2. Commands & Core Framework
             services.AddShellServiceForwarding();
@@ -81,11 +77,8 @@ namespace ACLPlugins.Runtime.Extensions
                 return HostCommandDispatcher.Create(sp, () => shellHolder.Services);
             });
 
-            // 3. MVC Dynamic Plugins & Modular DI
-            services.AddSingleton<MyActionDescriptorChangeProvider>();
-            services.AddSingleton<IActionDescriptorChangeProvider>(sp => sp.GetRequiredService<MyActionDescriptorChangeProvider>());
+            // 3. Dynamic Plugins & Modular Shell DI
             services.AddSingleton<RazorComponentEndpointRefresher>();
-            services.AddSingleton<IControllerActivator, ModularControllerActivator>();
             services.AddSingleton<IPluginAssemblyLoader, PluginAssemblyLoader>();
             services.AddSingleton<IPluginFileService, PluginFileService>();
             services.AddSingleton<IShellHost, ShellHost>();
@@ -197,9 +190,7 @@ namespace ACLPlugins.Runtime.Extensions
                 locOptions.RequestCultureProviders = new IRequestCultureProvider[]
                 {
                     new CookieRequestCultureProvider(),
-                    new SiteDefaultCultureProvider(ctx =>
-                        ctx.RequestServices.GetService<ACLPlugins.Content.Settings.ISiteSettingsService>()
-                        ?? ctx.RequestServices.GetService<IShellHost>()?.ActiveShell?.ServiceProvider.GetService<ACLPlugins.Content.Settings.ISiteSettingsService>())
+                    new SiteDefaultCultureProvider()
                 };
             });
 
@@ -296,6 +287,14 @@ namespace ACLPlugins.Runtime.Extensions
             }
 
             app.UseMiddleware<ACLPlugins.Runtime.Errors.AclTraceMiddleware>();
+            if (!string.IsNullOrEmpty(errorPagePath))
+                app.UseExceptionHandler(errorPagePath, createScopeForErrors: true);
+            app.UseMiddleware<ACLPlugins.Runtime.Errors.AclPipelineExceptionMiddleware>();
+
+            // 静态文件放在本地化与鉴权之前，命中文件直接返回。
+            app.UsePluginStaticAssets(pluginsDir);
+            app.UseStaticFiles();
+
             app.UseRequestLocalization();
             app.Use(async (ctx, next) =>
             {
@@ -332,11 +331,10 @@ namespace ACLPlugins.Runtime.Extensions
 
                 await next();
             });
-            if (!string.IsNullOrEmpty(errorPagePath))
-                app.UseExceptionHandler(errorPagePath, createScopeForErrors: true);
-            app.UseMiddleware<ACLPlugins.Runtime.Errors.AclPipelineExceptionMiddleware>();
+
             app.UseAuthentication();
             app.UseAuthorization();
+
             // SignalR 在自己的端点管道里才开 WebSocket；ShellMiddleware 要先认出长连接，才不会让它占着租约
             app.UseWebSockets();
             app.UseMiddleware<ShellMiddleware>();

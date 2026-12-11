@@ -151,18 +151,19 @@ export default {
       return this.modelValue === true || this.modelValue === 1;
     },
     switchStateText() {
+      const translate = typeof this.t === 'function' ? this.t : (s => s);
       const name = propertyNameOf(this.prop).toLowerCase();
       const lbl = (this.label || '').toLowerCase();
       if (name.includes('enable') || lbl.includes('启用')) {
-        return this.boolValue ? '已启用' : '已停用';
+        return this.boolValue ? translate('已启用') : translate('已停用');
       }
       if (name.includes('valid') || lbl.includes('有效')) {
-        return this.boolValue ? '有效' : '无效';
+        return this.boolValue ? translate('有效') : translate('无效');
       }
       if (name.includes('visible') || lbl.includes('显示')) {
-        return this.boolValue ? '显示' : '隐藏';
+        return this.boolValue ? translate('显示') : translate('隐藏');
       }
-      return this.boolValue ? '开启' : '关闭';
+      return this.boolValue ? translate('开启') : translate('关闭');
     },
     dateFieldType() {
       if (this.editorType === 'datetime') return 'datetime-local';
@@ -173,8 +174,9 @@ export default {
       return toSiteInputValue(this.modelValue, this.editorType);
     },
     readonlyDisplay() {
-      if (this.editorType === 'bool' || this.editorType === 'switch' || this.editorType === 'checkbox') return this.boolValue ? '是' : '否';
-      if (this.editorType === 'password') return '已设置';
+      const translate = typeof this.t === 'function' ? this.t : (s => s);
+      if (this.editorType === 'bool' || this.editorType === 'switch' || this.editorType === 'checkbox') return this.boolValue ? translate('是') : translate('否');
+      if (this.editorType === 'password') return translate('已设置');
       if (this.editorType === 'date' || this.editorType === 'datetime' || this.editorType === 'time') {
         const type = this.editorType === 'datetime' ? 'DateTime' : (this.editorType === 'date' ? 'Date' : 'Time');
         const fmt = this.prop.format || this.prop.Format || '';
@@ -249,7 +251,7 @@ export default {
     dependencyHint() {
       if (!this.isBlockedByDependency) return '';
       const names = this.missingDependencies.map(dep => this.resolveFieldLabel(dep));
-      return `请先选择${names.join('、')}`;
+      return typeof this.t === 'function' ? this.t('请先选择{0}', names.join('、')) : `请先选择${names.join('、')}`;
     }
   },
   methods: {

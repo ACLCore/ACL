@@ -12,7 +12,8 @@ namespace ACLPlugins.Commands;
 /// <typeparam name="TResult">命令执行返回结果的类型</typeparam>
 public abstract class ViewCommandHandler<TData, TResult> : ICommandHandler
 {
-    private static readonly JsonSerializerOptions JsonOptions = ACLPlugins.Abstractions.Json.AclJsonDefaults.Options;
+    private static readonly JsonSerializerOptions ArgsJsonOptions = ACLPlugins.Abstractions.Json.AclJsonDefaults.Options;
+    private static JsonSerializerOptions DataJsonOptions => ACLPlugins.Abstractions.Json.AclJsonDefaults.OptionsFor(typeof(TData));
 
     public async Task<object?> HandleAsync(string payloadJson)
     {
@@ -37,7 +38,7 @@ public abstract class ViewCommandHandler<TData, TResult> : ICommandHandler
                 }
                 else
                 {
-                    var parsedArgs = JsonSerializer.Deserialize<ViewCommandArgs>(payloadJson, JsonOptions);
+                    var parsedArgs = JsonSerializer.Deserialize<ViewCommandArgs>(payloadJson, ArgsJsonOptions);
                     if (parsedArgs != null && (!string.IsNullOrEmpty(parsedArgs.DataJson) || parsedArgs.SelectedIds.Count > 0 || !string.IsNullOrEmpty(parsedArgs.ViewCode)))
                     {
                         args = parsedArgs;
@@ -47,7 +48,7 @@ public abstract class ViewCommandHandler<TData, TResult> : ICommandHandler
                     else
                     {
                         args = new ViewCommandArgs { DataJson = payloadJson };
-                        data = JsonSerializer.Deserialize<TData>(payloadJson, JsonOptions);
+                        data = JsonSerializer.Deserialize<TData>(payloadJson, DataJsonOptions);
                     }
                 }
             }
@@ -102,7 +103,7 @@ public abstract class ViewCommandHandler<TData, TResult> : ICommandHandler
     {
         try
         {
-            return JsonSerializer.Deserialize<T>(json, JsonOptions);
+            return JsonSerializer.Deserialize<T>(json, ACLPlugins.Abstractions.Json.AclJsonDefaults.OptionsFor(typeof(T)));
         }
         catch
         {

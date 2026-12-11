@@ -12,8 +12,7 @@ namespace ACLPlugins.Runtime.Services
     /// <summary>
     /// Blazor 的组件路由表在启动时按当时已加载的插件程序集建一次：
     /// 之后热加载进来的插件页面匹配不到路由，直接 404。
-    /// 这里在每次插件重载后按当前活动插件程序集重建这张表，和 MVC 控制器走
-    /// <see cref="MyActionDescriptorChangeProvider"/> 是同一件事。
+    /// 这里在每次插件重载后按当前活动插件程序集重建这张表。
     /// </summary>
     public sealed class RazorComponentEndpointRefresher : IDisposable
     {

@@ -73,8 +73,6 @@ namespace ACLPlugins.Runtime.Services
         public System.Reflection.Assembly? PluginAssembly { get; set; }
         public IServiceProvider? ServiceProvider { get; set; }
         public PluginStartupOptions StartupOptions { get; set; } = new();
-
-        public ServiceProvider? RawPluginServiceProvider { get; set; }
         public string? ErrorMessage { get; set; }
     }
 

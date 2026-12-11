@@ -57,18 +57,25 @@ namespace ACLPlugins.Runtime.Services.Shell
                 var isComponentEndpoint = context.GetEndpoint()?.Metadata
                     .GetMetadata<Microsoft.AspNetCore.Components.Endpoints.ComponentTypeMetadata>() != null;
                 holder.Bind(shell, shareRequestScope: !isComponentEndpoint);
+                if (isComponentEndpoint)
+                {
+                    await RunWithProviderAsync(context, ShellComponentPropertyActivator.CreateComponentServiceProvider(context.RequestServices, holder));
+                    return;
+                }
                 await RunAsync(context, holder.Services);
             }
         }
 
         private async Task RunAsync(HttpContext context, IServiceProvider shellServices)
+            => await RunWithProviderAsync(context, new CompositeServiceProvider(shellServices, context.RequestServices));
+
+        private async Task RunWithProviderAsync(HttpContext context, IServiceProvider requestServices)
         {
             var originalServices = context.RequestServices;
-            var composite = new CompositeServiceProvider(shellServices, originalServices);
             try
             {
-                context.RequestServices = composite;
-                ACLPlugins.Abstractions.AppServices.Current = composite;
+                context.RequestServices = requestServices;
+                ACLPlugins.Abstractions.AppServices.Current = requestServices;
                 await _next(context);
             }
             finally

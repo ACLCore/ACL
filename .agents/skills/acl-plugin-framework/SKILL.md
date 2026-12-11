@@ -30,7 +30,6 @@ description: ACLPlugins 框架业务插件开发全套核心规范与避坑指�
 | **侧栏菜单 Code 规范** | `acl-menu-code-conventions` | 四层模型（SuperRoot / Root / Folder / Module）、`CustomMenuCatalog` |
 | **雪花 ID 全链路规范** | `acl-snowflake-id-conventions` | 前端 JS 永远保持 `String`、禁止 `Number(id)` / `parseInt(id)` |
 | **CSS Token 与样式规范** | `acl-css-token-conventions` | 禁止硬编码色值、ACL Token、Web Components v3 标签 |
-| **运行时 AI / [AiTool]** | `acl-plugin-ai-copilot` | 助手 SystemPrompt、插件根 `SKILL.md`、`[AiTool]` 命名 |
 | **分布式缓存、锁、事件与 Redis** | `acl-plugin-distributed` | `IDistributedCache`、`IDistributedLock`、`IEventPublisher`、`IRedisService`、单机/多实例切换与死信幂等 |
 
 ---

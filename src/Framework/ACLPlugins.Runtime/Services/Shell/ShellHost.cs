@@ -222,22 +222,7 @@ namespace ACLPlugins.Runtime.Services.Shell
             ACLPlugins.UI.Definition.ClientMetaModel.PageViewLocator.ServiceProviderAccessor =
                 () => ACLPlugins.Abstractions.AppServices.Current;
 
-            // MVC 控制器程序集：换成本代插件
-            var rootPartManager = newShell.ApplicationPartManager;
-            var partsToRemove = rootPartManager.ApplicationParts.Where(p =>
-                p != null && !string.IsNullOrEmpty(p.Name) && p.Name.StartsWith("ACLPlugins.") && p.Name != "ACLPlugins.Runtime" && p.Name != "ACLPlugins.Core"
-            ).ToList();
-            foreach (var part in partsToRemove) rootPartManager.ApplicationParts.Remove(part);
-            foreach (var plugin in newShell.LoadedPlugins)
-            {
-                if (plugin.PluginAssembly != null && plugin.State == PluginState.Active)
-                {
-                    rootPartManager.ApplicationParts.Add(new AssemblyPart(plugin.PluginAssembly));
-                }
-            }
-            _rootProvider.GetService<MyActionDescriptorChangeProvider>()?.HasChanged();
-
-            // Blazor 组件路由表和 MVC 控制器一样，按当前这代插件重建：
+            // Blazor 组件路由表按当前这代插件重建：
             // 热加载进来的插件页面才匹配得到路由，卸掉的页面不再可访问。
             _rootProvider.GetService<RazorComponentEndpointRefresher>()?.Refresh(
                 newShell.LoadedPlugins

@@ -13,8 +13,6 @@ namespace ACLPlugins.Runtime.Routing.Services
     {
         private readonly ILogger<DefaultParameterBinder> _logger;
 
-        private static readonly JsonSerializerOptions _jsonOptions = ACLPlugins.Abstractions.Json.AclJsonDefaults.Options;
-
         public DefaultParameterBinder(ILogger<DefaultParameterBinder> logger)
         {
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));
@@ -54,7 +52,7 @@ namespace ACLPlugins.Runtime.Routing.Services
                     // 2. 如果是复杂引用类型且提供了 rawJsonBody，尝试 JSON 反序列化
                     if (!IsSimpleType(pType) && !string.IsNullOrWhiteSpace(rawJsonBody))
                     {
-                        var deserialized = JsonSerializer.Deserialize(rawJsonBody, pType, _jsonOptions);
+                        var deserialized = JsonSerializer.Deserialize(rawJsonBody, pType, ACLPlugins.Abstractions.Json.AclJsonDefaults.OptionsFor(pType));
                         bound[i] = deserialized;
                         continue;
                     }
@@ -139,13 +137,16 @@ namespace ACLPlugins.Runtime.Routing.Services
 
             if (value is JsonElement jsonElem)
             {
-                return JsonSerializer.Deserialize(jsonElem.GetRawText(), targetType, _jsonOptions);
+                return JsonSerializer.Deserialize(jsonElem.GetRawText(), targetType, ACLPlugins.Abstractions.Json.AclJsonDefaults.OptionsFor(targetType));
             }
 
-            var converter = TypeDescriptor.GetConverter(actualTarget);
-            if (converter.CanConvertFrom(value.GetType()))
+            if (!actualTarget.Assembly.IsCollectible)
             {
-                return converter.ConvertFrom(value);
+                var converter = TypeDescriptor.GetConverter(actualTarget);
+                if (converter.CanConvertFrom(value.GetType()))
+                {
+                    return converter.ConvertFrom(value);
+                }
             }
 
             return Convert.ChangeType(value, actualTarget);

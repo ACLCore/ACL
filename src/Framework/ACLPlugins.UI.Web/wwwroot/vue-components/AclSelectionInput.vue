@@ -1,11 +1,12 @@
 <template>
-  <div class="acl-selection-input-wrapper" style="position:relative;display:flex;align-items:center;width:100%;height:100%;box-sizing:border-box">
+  <div ref="anchorRef" class="acl-selection-input-wrapper" style="position:relative;display:flex;align-items:center;width:100%;height:100%;box-sizing:border-box">
     <AclSelectionField :text="displayText" :disabled="effectiveDisabled" :disabled-hint="effectiveDisabledHint"
-      :placeholder="placeholder || (keys.length ? '' : '请选择...')" :clearable="keys.length > 0 || !!displayText"
-      :icon="triggerIconName" :error="error" @open="open" @clear="clear" />
+      :placeholder="placeholder || (keys.length ? '' : t('请选择...'))" :clearable="keys.length > 0 || !!displayText"
+      :icon="triggerIconName" :open-label="openActionLabel" :error="error" @open="open" @clear="clear" />
     <component
       :is="selectionComponent"
       v-model:visible="visible"
+      :anchor-el="() => $refs.anchorRef"
       :transport="transport"
       :source-key="selection.sourceKey"
       :initial-keys="keys"
@@ -77,14 +78,23 @@ export default {
       return this.disabled || this.loading || (this.missing && this.missing.length > 0);
     },
     effectiveDisabledHint() {
-      if (this.loading) return '正在加载已选内容…';
+      if (this.loading) return this.t('正在加载已选内容…');
       if (this.disabledHint) return this.disabledHint;
-      if (this.missing && this.missing.length > 0) return `请先填写上游字段: ${this.missing.join(', ')}`;
+      if (this.missing && this.missing.length > 0) return this.t('请先填写上游字段: {0}', this.missing.join(', '));
       return '';
+    },
+    isDropdownPresentation() {
+      return this.selection.presentation === 'Dropdown' || this.selection.presentation === 'Cascader';
+    },
+    openActionLabel() {
+      return this.isDropdownPresentation ? this.t('展开下拉选项') : this.t('打开选择窗口');
     },
     triggerIconName() {
       if (this.selection.icon) {
         return this.selection.icon.includes(':') ? this.selection.icon : `fluent:${this.selection.icon}`;
+      }
+      if (this.isDropdownPresentation) {
+        return this.visible ? 'fluent:chevron-up-16-regular' : 'fluent:chevron-down-16-regular';
       }
       return this.selection.multiple
         ? 'fluent:window-bullet-list-20-regular'
@@ -157,7 +167,7 @@ export default {
       this.loading = true;
       this.error = '';
       try {
-        if (!this.loadSelectionField) throw new Error('页面未提供集合字段读取方法');
+        if (!this.loadSelectionField) throw new Error(this.t('页面未提供集合字段读取方法'));
         const rows = await this.loadSelectionField({ row: this.hostRow, field: this.selection.targetField,
           signal: this._readAbort.signal });
         if (version !== this._readVersion || context !== this.contextSignature || this.disabled) return false;
@@ -178,6 +188,10 @@ export default {
       this.accept({ keys: [], items: [], unavailableKeys: [] });
     },
     async open() {
+      if (this.visible) {
+        this.visible = false;
+        return;
+      }
       if (await this.prepare()) this.visible = true;
     },
     async resolveLabels() {
@@ -206,7 +220,7 @@ export default {
       if (this.effectiveDisabled) return;
       try {
         if (this.selection.storage === 'collection' && this.snapshotContext !== this.contextSignature)
-          throw new Error('集合未完整加载，请重新打开选择');
+          throw new Error(this.t('集合未完整加载，请重新打开选择'));
         if (this.selection.storage === 'collection' && JSON.stringify(this.keys) === JSON.stringify(result.keys)) return;
         this.$emit('selection-change', selectionEdit(this.selection, result, this.snapshotRows || []));
       } catch (error) {

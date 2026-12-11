@@ -3,7 +3,6 @@ using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
-using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 
 namespace ACLPlugins.Runtime.Routing.Services
@@ -18,6 +17,7 @@ namespace ACLPlugins.Runtime.Routing.Services
         private readonly IServiceInvoker _serviceInvoker;
         private readonly ILogger<DefaultServiceExecutor> _logger;
         private readonly IClientErrorMapper _errorMapper;
+        private readonly RouteTemplateMatcher _fallbackTemplateMatcher = new();
 
         public DefaultServiceExecutor(
             IServiceRouter serviceRouter,
@@ -56,12 +56,18 @@ namespace ACLPlugins.Runtime.Routing.Services
 
                 var function = routeResult.Function;
 
-                // 2. 如果是 URI 模板路由，从实际路径中提取动态路径参数（如 {id}）
+                // 2. 复用路由匹配时已提取的路径参数
                 var requestParams = request.Parameters ?? new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
-                if (!string.IsNullOrEmpty(routeResult.MatchedTemplate) && !string.IsNullOrEmpty(request.UriPath))
+                if (routeResult.PathParameters != null)
                 {
-                    var pathParams = ExtractPathParameters(routeResult.MatchedTemplate, request.UriPath);
-                    foreach (var kvp in pathParams)
+                    foreach (var kvp in routeResult.PathParameters)
+                    {
+                        requestParams[kvp.Key] = kvp.Value;
+                    }
+                }
+                else if (!string.IsNullOrEmpty(routeResult.MatchedTemplate) && !string.IsNullOrEmpty(request.UriPath))
+                {
+                    foreach (var kvp in _fallbackTemplateMatcher.ExtractParameters(routeResult.MatchedTemplate, request.UriPath))
                     {
                         requestParams[kvp.Key] = kvp.Value;
                     }
@@ -85,6 +91,13 @@ namespace ACLPlugins.Runtime.Routing.Services
                     return apiResp;
                 }
 
+                var returnType = function.MethodInfo.ReturnType;
+                if (invocationResult == null &&
+                    (returnType == typeof(void) || returnType == typeof(Task) || returnType == typeof(ValueTask)))
+                {
+                    return ApiResponse.Success();
+                }
+
                 // 如果返回的是普通对象或基本类型，自动包装为 ApiResponse<T>
                 var responseType = typeof(ApiResponse<>).MakeGenericType(invocationResult?.GetType() ?? typeof(object));
                 var wrapped = (ApiResponse)Activator.CreateInstance(responseType, invocationResult)!;
@@ -96,35 +109,6 @@ namespace ACLPlugins.Runtime.Routing.Services
                     new ClientErrorContext("ServiceExecutor", $"{request.HttpMethod} {request.UriPath}"),
                     _logger);
             }
-        }
-
-        private static Dictionary<string, object?> ExtractPathParameters(string template, string path)
-        {
-            var result = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
-            if (string.IsNullOrEmpty(template) || string.IsNullOrEmpty(path)) return result;
-
-            var pattern = "^" + Regex.Escape(template)
-                .Replace("\\{", "{")
-                .Replace("\\}", "}")
-                .Replace("{", "(?<")
-                .Replace("}", ">[^/]+)") + "$";
-
-            var match = Regex.Match(path, pattern, RegexOptions.IgnoreCase);
-            if (match.Success)
-            {
-                var templateNames = Regex.Matches(template, @"\{([^}]+)\}");
-                foreach (Match m in templateNames)
-                {
-                    var paramName = m.Groups[1].Value;
-                    if (match.Groups[paramName].Success)
-                    {
-                        var rawValue = match.Groups[paramName].Value;
-                        result[paramName] = !string.IsNullOrEmpty(rawValue) ? Uri.UnescapeDataString(rawValue) : rawValue;
-                    }
-                }
-            }
-
-            return result;
         }
     }
 }

@@ -9,7 +9,7 @@ namespace ACLPlugins.Host.Services;
 /// <summary>
 /// 本地离线 Iconify API 端点（/api/icons/{prefix}.json），直接从已引用的
 /// Microsoft.FluentUI.AspNetCore.Components.Icons 程序集按需解析 SVG，
-/// 彻底消除内网环境对 https://api.iconify.design 的外网请求。
+/// 避免内网环境请求外网 https://api.iconify.design。
 /// </summary>
 public static class LocalIconifyEndpoint
 {
@@ -60,7 +60,7 @@ public static class LocalIconifyEndpoint
                 icons = found,
                 not_found = notFound
             });
-        }).AllowAnonymous();
+        }).AllowAnonymous().ShortCircuit();
     }
 
     private static IEnumerable<string> ParseNames(string? icons)

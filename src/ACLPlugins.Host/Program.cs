@@ -58,22 +58,18 @@ builder.Services.Configure<Microsoft.AspNetCore.Builder.ForwardedHeadersOptions>
 var app = builder.Build();
 
 app.UseForwardedHeaders();
-
-// 3. 启用 ACL 运行时管道与插件生命周期
-await app.UseAclRuntimeAsync(errorPagePath: app.Environment.IsDevelopment() ? null : "/Error");
-
-// 4. 配置 HTTP 请求与 Blazor 管道
 if (!app.Environment.IsDevelopment())
 {
     app.UseHsts();
     app.UseHttpsRedirection();
 }
 
-var pluginsDir = app.Services.GetRequiredService<IPluginFileService>().PluginsDir;
-app.UsePluginStaticAssets(pluginsDir);
+// 3. 启用 ACL 运行时管道与插件生命周期（含插件静态文件挂载）
+await app.UseAclRuntimeAsync(errorPagePath: app.Environment.IsDevelopment() ? null : "/Error");
 
+// 4. 配置 Blazor 与宿主端点管道
 app.UseAntiforgery();
-app.MapStaticAssets();
+app.MapStaticAssets().ShortCircuit();
 
 var pluginManager = app.Services.GetRequiredService<PluginManager>();
 var activePluginAssemblies = pluginManager.GetActivePlugins().Where(p => p.PluginAssembly != null).Select(p => p.PluginAssembly!).ToArray();
@@ -86,13 +82,13 @@ app.MapRazorComponents<App>()
 // 得在每次插件重载后按当前插件重建，见 RazorComponentEndpointRefresher。
 app.Services.GetRequiredService<RazorComponentEndpointRefresher>().Attach(app.Services.GetRequiredService<IEnumerable<EndpointDataSource>>(), app.Logger);
 
-app.MapControllers();
 app.MapLocalIconify();
 app.MapGet("/healthz", (ACLPlugins.Runtime.Services.Shell.IShellHost shellHost) =>
     shellHost.ActiveShell != null
         ? Results.Ok(new { status = "ok" })
         : Results.StatusCode(StatusCodes.Status503ServiceUnavailable))
-    .AllowAnonymous();
+    .AllowAnonymous()
+    .ShortCircuit();
 
 app.Lifetime.ApplicationStarted.Register(() =>
 {

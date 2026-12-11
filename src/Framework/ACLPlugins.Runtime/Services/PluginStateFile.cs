@@ -17,6 +17,9 @@ namespace ACLPlugins.Runtime.Services
         public const string FileName = ".state.json";
 
         private static readonly object Gate = new();
+        private static long _changeVersion;
+
+        internal static long ChangeVersion => System.Threading.Volatile.Read(ref _changeVersion);
 
         public static IReadOnlySet<string> LoadDisabled(string pluginsDirectory)
         {
@@ -64,6 +67,7 @@ namespace ACLPlugins.Runtime.Services
                     ["disabled"] = new JsonArray(current.OrderBy(n => n, StringComparer.OrdinalIgnoreCase).Select(n => (JsonNode)n).ToArray())
                 };
                 File.WriteAllText(path, root.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
+                System.Threading.Interlocked.Increment(ref _changeVersion);
             }
         }
 

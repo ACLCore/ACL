@@ -61,8 +61,9 @@ namespace ACLPlugins.Runtime.Services.Shell
             // Shell 有自己的容器，Blazor 页面会话的身份进不来，由 ShellScopeHolder 接上 Host 侧同名服务。
             services.AddScoped<ACLPlugins.Security.ICurrentPrincipalAccessor, ACLPlugins.Runtime.Security.CurrentPrincipalAccessor>();
 
-            // 本代路由表：请求容器里解析 IServiceRouter 拿到的就是与本容器同代的表
+            // 当前插件版本的路由表与 JSON 配置
             services.AddSingleton(shellRouter);
+            services.AddSingleton<ACLPlugins.Abstractions.Json.AclJsonDefaults.ShellJsonOptions>();
 
             // Host Blazor UI（Fluent Dialog 等）仅注册在 Host；插件命令经 BridgeHostScoped 转发解析。
             services.BridgeHostScoped<IDialogService>();

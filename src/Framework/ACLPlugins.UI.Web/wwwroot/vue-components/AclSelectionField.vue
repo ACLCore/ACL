@@ -2,18 +2,18 @@
   <div class="acl-selection-field" :class="{'is-disabled':disabled,'is-focused':focused,'is-hovered':hovered}"
     @mouseenter="hovered=true" @mouseleave="hovered=false" @click="open">
     <fluent-text-input class="acl-lookup-fluent-field" :value="text" readonly :disabled="disabled"
-      :placeholder="disabled ? (disabledHint || '请先选择上游字段') : placeholder"
+      :placeholder="disabled ? (disabledHint || t('请先选择上游字段')) : (placeholder || t('请选择...'))"
       :title="disabled ? disabledHint : text" :style="{cursor:disabled?'not-allowed':'pointer'}"
       @focus="focused=true" @blur="blur" @keyup.enter.stop="open" @click.stop="open">
       <fluent-button v-if="clearable && !disabled && (focused || hovered)" slot="end" appearance="transparent"
-        class="acl-lookup-fluent-btn acl-clear-btn" title="清空" aria-label="清空选择" tabindex="-1"
+        class="acl-lookup-fluent-btn acl-clear-btn" :title="t('清空')" :aria-label="t('清空选择')" tabindex="-1"
         @mousedown.prevent.stop @click.prevent.stop="$emit('clear')">
         <iconify-icon icon="fluent:dismiss-circle-16-regular" class="acl-clear-icon"></iconify-icon>
       </fluent-button>
       <fluent-button slot="end" appearance="transparent" class="acl-lookup-fluent-btn" :disabled="disabled"
-        :title="disabled ? disabledHint : openLabel" :aria-label="openLabel" tabindex="-1"
+        :title="disabled ? disabledHint : (openLabel || t('打开选择窗口'))" :aria-label="openLabel || t('打开选择窗口')" tabindex="-1"
         @mousedown.prevent.stop @click.prevent.stop="open">
-        <iconify-icon :icon="icon" class="acl-lookup-icon"></iconify-icon>
+        <iconify-icon :icon="icon" :class="['acl-lookup-icon', { 'is-compact': icon && icon.includes('-16-') }]"></iconify-icon>
       </fluent-button>
     </fluent-text-input>
     <span v-if="error" role="alert" class="acl-selection-error">{{ error }}</span>
@@ -24,8 +24,8 @@
 export default {
   name:'AclSelectionField',emits:['open','clear'],
   props:{text:{type:String,default:''},disabled:Boolean,disabledHint:{type:String,default:''},
-    placeholder:{type:String,default:'请选择...'},clearable:Boolean,error:String,
-    icon:{type:String,default:'fluent:window-ad-20-regular'},openLabel:{type:String,default:'打开选择窗口'}},
+    placeholder:{type:String,default:''},clearable:Boolean,error:String,
+    icon:{type:String,default:'fluent:window-ad-20-regular'},openLabel:{type:String,default:''}},
   data:()=>({focused:false,hovered:false}),
   beforeUnmount(){clearTimeout(this._blurTimer);},
   methods:{
@@ -85,6 +85,12 @@ export default {
   transition: color 0.12s ease;
 }
 
+.acl-lookup-icon.is-compact {
+  font-size: 16px;
+  width: 16px;
+  height: 16px !important;
+}
+
 .acl-lookup-fluent-btn:hover:not(:disabled) .acl-lookup-icon {
   color: var(--acl-color-primary, #0078d4);
 }
@@ -99,6 +105,12 @@ export default {
   align-items: center !important;
   justify-content: center !important;
   transition: color 0.12s ease;
+}
+
+.acl-lookup-icon.is-compact {
+  font-size: 16px;
+  width: 16px;
+  height: 16px !important;
 }
 
 .acl-clear-btn:hover:not(:disabled) .acl-clear-icon {

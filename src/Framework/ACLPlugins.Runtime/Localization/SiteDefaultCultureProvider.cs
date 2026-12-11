@@ -4,6 +4,7 @@ using System.Text.Json.Nodes;
 using System.Threading.Tasks;
 using ACLPlugins.Abstractions.Localization;
 using ACLPlugins.Content.Settings;
+using ACLPlugins.Runtime.Services.Shell;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.Extensions.DependencyInjection;
@@ -23,10 +24,22 @@ public sealed class SiteDefaultCultureProvider : RequestCultureProvider
     {
         if (httpContext == null) return null;
 
+        IServiceScope? fallbackScope = null;
         try
         {
             var settings = _settingsAccessor?.Invoke(httpContext)
                            ?? httpContext.RequestServices?.GetService<ISiteSettingsService>();
+            if (settings == null)
+            {
+                var shellRoot = httpContext.RequestServices?.GetService<IShellHost>()?.ActiveShell?.ServiceProvider;
+                if (shellRoot != null)
+                {
+                    // ActiveShell 根容器不能直接解析 Scoped 服务，必须创建独立作用域用完即释放
+                    fallbackScope = shellRoot.CreateScope();
+                    settings = fallbackScope.ServiceProvider.GetService<ISiteSettingsService>();
+                }
+            }
+
             if (settings == null) return null;
 
             var section = await settings.GetSectionAsync("GeneralSiteSettings");
@@ -58,6 +71,10 @@ public sealed class SiteDefaultCultureProvider : RequestCultureProvider
         catch
         {
             return null;
+        }
+        finally
+        {
+            fallbackScope?.Dispose();
         }
     }
 }

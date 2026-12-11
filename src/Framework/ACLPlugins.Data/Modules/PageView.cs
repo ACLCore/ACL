@@ -19,8 +19,13 @@ namespace ACLPlugins.Data
     {
         public ValidationRuleSet RuleSet { get; } = new ValidationRuleSet();
 
+        private EntityViewMeta? _cachedViewMeta;
+        private IServiceProvider? _cachedServices;
+        private IServiceProvider? _cachedAmbientServices;
+        private string? _cachedCultureName;
+
         /// <summary>
-        /// 当前页的 UI 元数据。每次访问都会重新 Build，避免首次无 SP 的扫描结果被冻住。
+        /// 当前页的 UI 元数据。在同一个服务容器和语言下直接复用，切换容器或语言时重新生成。
         /// </summary>
         public EntityViewMeta ViewMeta
         {
@@ -29,10 +34,31 @@ namespace ACLPlugins.Data
                 var ambient = ACLPlugins.Abstractions.AppServices.Current;
                 if (ambient != null)
                     AttachServices(ambient);
+
+                var cultureName = System.Globalization.CultureInfo.CurrentUICulture.Name;
+                if (_cachedViewMeta != null
+                    && ReferenceEquals(_cachedServices, ServiceProvider)
+                    && ReferenceEquals(_cachedAmbientServices, ambient)
+                    && string.Equals(_cachedCultureName, cultureName, StringComparison.OrdinalIgnoreCase))
+                {
+                    return _cachedViewMeta;
+                }
+
                 var meta = Build();
                 ACLPlugins.Core.Localization.MetaTextLocalizer.Apply(meta, GetType().Assembly);
+
+                _cachedViewMeta = meta;
+                _cachedServices = ServiceProvider;
+                _cachedAmbientServices = ambient;
+                _cachedCultureName = cultureName;
                 return meta;
             }
+        }
+
+        public override EntityViewMeta Build()
+        {
+            _cachedViewMeta = null;
+            return base.Build();
         }
 
         protected PageView()

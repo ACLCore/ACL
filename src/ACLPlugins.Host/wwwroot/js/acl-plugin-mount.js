@@ -253,7 +253,80 @@
         return typeof Component === 'function' ? Component : null;
     }
 
+    let reactRuntimePromise = null;
+
+    function appendRuntimeScript(relativeSrc) {
+        const doc = global.document;
+        if (!doc?.head || typeof doc.createElement !== 'function') {
+            return Promise.reject(new Error(`无法动态加载脚本: ${relativeSrc}`));
+        }
+        const resolvedSrc = doc.baseURI ? new URL(relativeSrc, doc.baseURI).href : `/${relativeSrc}`;
+        const script = doc.createElement('script');
+        script.src = resolvedSrc;
+        script.async = false;
+        return new Promise((resolve, reject) => {
+            script.onload = () => resolve();
+            script.onerror = () => {
+                if (typeof script.remove === 'function') script.remove();
+                else if (typeof doc.head.removeChild === 'function') {
+                    try { doc.head.removeChild(script); } catch (_) { /* ignore */ }
+                }
+                reject(new Error(`脚本加载失败: ${resolvedSrc}`));
+            };
+            doc.head.appendChild(script);
+        });
+    }
+
+    function ensureReactRuntime() {
+        if (global.React && global.ReactDOM && global.Babel?.transform) {
+            return Promise.resolve();
+        }
+        if (reactRuntimePromise) {
+            return reactRuntimePromise;
+        }
+        const loadReactPair = (async () => {
+            if (!global.React) {
+                await appendRuntimeScript('lib/react/umd/react.development.js');
+            }
+            if (!global.ReactDOM) {
+                await appendRuntimeScript('lib/react/umd/react-dom.development.js');
+            }
+        })();
+        const loadBabel = global.Babel?.transform
+            ? Promise.resolve()
+            : appendRuntimeScript('lib/babel/babel.min.js');
+
+        reactRuntimePromise = Promise.all([loadReactPair, loadBabel]).catch((err) => {
+            reactRuntimePromise = null;
+            throw err;
+        });
+        return reactRuntimePromise;
+    }
+
+    function bumpReactLoadGen(containerId) {
+        global.__reactLoadGen = global.__reactLoadGen || {};
+        global.__reactLoadGen[containerId] = (global.__reactLoadGen[containerId] || 0) + 1;
+        return global.__reactLoadGen[containerId];
+    }
+
+    function isCurrentReactLoad(containerId, gen) {
+        return global.__reactLoadGen?.[containerId] === gen
+            && !!global.document?.getElementById(containerId);
+    }
+
+    function unmountStoredReactRoot(containerId) {
+        if (global.__reactRoots?.[containerId]) {
+            try { global.__reactRoots[containerId].unmount(); } catch (_) { /* ignore */ }
+            delete global.__reactRoots[containerId];
+        }
+    }
+
     global.loadReactPlugin = async function loadReactPlugin(containerId, scriptUrl, initialProps = null) {
+        const gen = bumpReactLoadGen(containerId);
+        unmountStoredReactRoot(containerId);
+
+        await ensureReactRuntime();
+        if (!isCurrentReactLoad(containerId, gen)) return;
         if (!global.React || !global.ReactDOM) {
             throw new Error('React 运行时未加载');
         }
@@ -261,19 +334,17 @@
             throw new Error('Babel 未加载，无法编译 JSX');
         }
 
-        if (global.__reactRoots?.[containerId]) {
-            global.__reactRoots[containerId].unmount();
-            delete global.__reactRoots[containerId];
-        }
-
         const fetchUrl = scriptUrl.includes('?') ? scriptUrl : `${scriptUrl}?t=${Date.now()}`;
         const res = await fetch(fetchUrl);
         const jsxContent = await res.text();
+        if (!isCurrentReactLoad(containerId, gen)) return;
         const compiled = compileJsx(jsxContent);
         const container = document.getElementById(containerId);
         if (!container) {
             throw new Error(`React 挂载容器不存在: #${containerId}`);
         }
+
+        unmountStoredReactRoot(containerId);
 
         const hostProps = global.AclHostUi?.getHostProps
             ? global.AclHostUi.getHostProps(normalizeInitialProps(initialProps))
