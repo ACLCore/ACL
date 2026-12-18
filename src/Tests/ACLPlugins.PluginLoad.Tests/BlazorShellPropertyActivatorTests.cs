@@ -237,4 +237,48 @@ public class BlazorShellPropertyActivatorTests
 
         Assert.Equal("1|True|1", html);
     }
+
+    public sealed class DisposedScopeProbeComponent : ComponentBase
+    {
+        [Inject]
+        public IServiceProvider Services { get; set; } = default!;
+
+        [Parameter]
+        public Action<IServiceProvider>? OnCaptured { get; set; }
+
+        protected override void OnInitialized() => OnCaptured?.Invoke(Services);
+    }
+
+    [Fact]
+    public async Task Net11_AppComponentServiceProvider_PreservesObjectDisposedExceptionAfterScopeDisposed()
+    {
+        var shellServices = new ServiceCollection();
+        shellServices.AddScoped<ScopeToken>();
+        using var shellProvider = shellServices.BuildServiceProvider();
+        var shellContext = new ShellContext(shellProvider, new ApplicationPartManager(), Array.Empty<PluginInfo>());
+
+        var hostServices = new ServiceCollection();
+        hostServices.AddLogging();
+        hostServices.AddSingleton<IShellHost>(new FixedShellHost(shellContext));
+        hostServices.AddShellServiceForwarding();
+
+        await using var hostRoot = hostServices.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
+        IServiceProvider? captured = null;
+
+        await using (var scope = hostRoot.CreateAsyncScope())
+        {
+            await using var htmlRenderer = new HtmlRenderer(scope.ServiceProvider, scope.ServiceProvider.GetRequiredService<ILoggerFactory>());
+            await htmlRenderer.Dispatcher.InvokeAsync(async () =>
+            {
+                var parameters = ParameterView.FromDictionary(new Dictionary<string, object?>
+                {
+                    [nameof(DisposedScopeProbeComponent.OnCaptured)] = (Action<IServiceProvider>)(sp => captured = sp)
+                });
+                _ = (await htmlRenderer.RenderComponentAsync<DisposedScopeProbeComponent>(parameters)).ToHtmlString();
+            });
+        }
+
+        Assert.NotNull(captured);
+        Assert.Throws<ObjectDisposedException>(() => captured!.GetService<ILoggerFactory>());
+    }
 }

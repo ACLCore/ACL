@@ -70,7 +70,7 @@
     </script>
     <script src="lib/iconify-icon/dist/iconify-icon.min.js"></script>
     <link rel="icon" type="image/png" href="favicon.png" />
-    <HeadOutlet @rendermode="InteractiveServer" />
+    <HeadOutlet @rendermode="InteractiveNoPrerender" />
     <!-- Vue 3 -->
     <script src="lib/vue/dist/vue.global.js"></script>
     
@@ -253,7 +253,7 @@
 </head>
 
 <body>
-    <Routes @rendermode="InteractiveServer" />
+    <Routes @rendermode="InteractiveNoPrerender" />
     <ReconnectModal />
     <script src="@Assets["_framework/blazor.web.js"]" autostart="false"></script>
     <script>
@@ -287,6 +287,10 @@
 @inject IWebHostEnvironment HostEnv
 @inject IServiceProvider Services
 @code {
+    // 后台壳层依赖 localStorage 令牌与 SignalR 会话，禁用预渲染避免首屏双重初始化及释放时序倒置
+    private static readonly IComponentRenderMode InteractiveNoPrerender =
+        new InteractiveServerRenderMode(prerender: false);
+
     private List<string> _pluginStyleHrefs = new();
     private string _siteTimeJson = "{\"timeZone\":\"Asia/Shanghai\",\"dateFormat\":\"yyyy-MM-dd HH:mm:ss\"}";
 
