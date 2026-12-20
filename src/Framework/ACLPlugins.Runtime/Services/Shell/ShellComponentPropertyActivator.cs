@@ -36,7 +36,6 @@ public sealed class ShellComponentPropertyActivator : IComponentPropertyActivato
 
         var typeName = componentType.FullName ?? componentType.Name;
         var entries = props.ToArray();
-        var wrapProvider = !IsFrameworkAssembly(componentType.Assembly);
 
         return (serviceProvider, component) =>
         {
@@ -47,18 +46,10 @@ public sealed class ShellComponentPropertyActivator : IComponentPropertyActivato
             {
                 var value = entry.ServiceKey != null
                     ? ResolveKeyed(serviceProvider, holder, entry, typeName)
-                    : ResolveUnkeyed(serviceProvider, holder, entry, typeName, wrapProvider);
+                    : ResolveUnkeyed(serviceProvider, holder, entry, typeName);
                 entry.Setter(component, value);
             }
         };
-    }
-
-    private static bool IsFrameworkAssembly(Assembly assembly)
-    {
-        var name = assembly.GetName().Name;
-        return name != null
-            && (name.StartsWith("Microsoft.", StringComparison.Ordinal)
-                || name.StartsWith("System.", StringComparison.Ordinal));
     }
 
     private static object ResolveKeyed(
@@ -94,7 +85,7 @@ public sealed class ShellComponentPropertyActivator : IComponentPropertyActivato
         : IServiceProvider, IKeyedServiceProvider
     {
         public object? GetService(Type serviceType)
-            => TryResolveService(hostProvider, holder, serviceType, wrapProvider: true, out var resolved) ? resolved : null;
+            => TryResolveService(hostProvider, holder, serviceType, out var resolved) ? resolved : null;
 
         public object? GetKeyedService(Type serviceType, object? serviceKey)
         {
@@ -123,10 +114,9 @@ public sealed class ShellComponentPropertyActivator : IComponentPropertyActivato
         IServiceProvider hostProvider,
         ShellScopeHolder? holder,
         InjectableProperty entry,
-        string componentTypeName,
-        bool wrapProvider)
+        string componentTypeName)
     {
-        if (TryResolveService(hostProvider, holder, entry.PropertyType, wrapProvider, out var resolved) && resolved != null)
+        if (TryResolveService(hostProvider, holder, entry.PropertyType, out var resolved) && resolved != null)
             return resolved;
 
         throw new InvalidOperationException(
@@ -137,12 +127,11 @@ public sealed class ShellComponentPropertyActivator : IComponentPropertyActivato
         IServiceProvider hostProvider,
         ShellScopeHolder? holder,
         Type serviceType,
-        bool wrapProvider,
         out object? resolved)
     {
         if (serviceType == typeof(IServiceProvider))
         {
-            resolved = wrapProvider && holder != null ? new ComponentShellServiceProvider(hostProvider, holder) : hostProvider;
+            resolved = holder != null ? new ComponentShellServiceProvider(hostProvider, holder) : hostProvider;
             return true;
         }
 

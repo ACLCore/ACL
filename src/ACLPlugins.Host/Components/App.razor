@@ -287,7 +287,7 @@
 @inject IWebHostEnvironment HostEnv
 @inject IServiceProvider Services
 @code {
-    // 后台壳层依赖 localStorage 令牌与 SignalR 会话，禁用预渲染避免首屏双重初始化及释放时序倒置
+    // 登录身份要等浏览器建立连接后才有，预渲染只会多跑一遍组件
     private static readonly IComponentRenderMode InteractiveNoPrerender =
         new InteractiveServerRenderMode(prerender: false);
 
